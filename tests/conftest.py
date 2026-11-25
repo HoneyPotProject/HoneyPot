@@ -15,7 +15,7 @@ os.environ.setdefault('HONEYPOT_HOST', '127.0.0.1')
 os.environ['HONEYPOT_PORT'] = os.environ.get('TEST_HONEYPOT_PORT', '18080')
 os.environ['DATABASE_URL'] = 'sqlite+aiosqlite:///' + str(ROOT / 'data' / 'database' / 'test_honeypot.db')
 os.environ['ENABLE_DECOY_PORTS'] = 'false'
-
+ 
 from backend.config import settings  # noqa: E402
 
 settings.API_KEY = 'test-api-key'

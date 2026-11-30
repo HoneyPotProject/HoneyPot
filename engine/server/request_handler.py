@@ -1,0 +1,59 @@
+"""Strict HTTP/1.1 request parser -> collector -> engine -> event processor -> simulator."""
+
+from engine.collectors.request_collector import build_context
+from engine.core.config import EngineConfig
+from engine.core.engine import DetectionEngine
+from engine.events.event_processor import EventProcessor
+from engine.server.response_simulator import ResponseSimulator
+
+_DEFAULT_CONFIG = EngineConfig()
+
+
+def _parse_raw_http(raw: bytes, config: EngineConfig) -> tuple[str, str, dict[str, str], bytes]:
+    head, _, body = raw.partition(b"\r\n\r\n")
+    lines = head.split(b"\r\n")
+    request_line = lines[0].decode("latin-1", errors="replace").strip() if lines else ""
+    parts = request_line.split(" ")
+    method = parts[0] if len(parts) >= 1 and parts[0] else "GET"
+    target = parts[1] if len(parts) >= 2 and parts[1] else "/"
+
+    headers: dict[str, str] = {}
+    for line in lines[1 : config.max_header_count + 1]:
+        if b":" not in line:
+            continue
+        k, v = line.split(b":", 1)
+        headers[k.decode("latin-1", errors="replace").strip().lower()] = v.decode(
+            "latin-1", errors="replace"
+        ).strip()
+
+    return method, target, headers, body[: config.max_body_bytes]
+
+
+class RequestHandler:
+    """Handles a single raw HTTP request safely end-to-end."""
+
+    def __init__(
+        self,
+        engine: DetectionEngine,
+        processor: EventProcessor,
+        simulator: ResponseSimulator | None = None,
+        config: EngineConfig | None = None,
+    ) -> None:
+        self._engine = engine
+        self._processor = processor
+        self._simulator = simulator or ResponseSimulator()
+        self._config = config or _DEFAULT_CONFIG
+
+    async def handle(self, raw: bytes, source_ip: str) -> bytes:
+        method, target, headers, body = _parse_raw_http(raw, self._config)
+        ctx = build_context(
+            source_ip=source_ip,
+            method=method,
+            target=target,
+            headers=headers,
+            body=body,
+            config=self._config,
+        )
+        results = self._engine.analyze(ctx)
+        await self._processor.process(ctx, results)
+        return self._simulator.build_response(ctx.method, ctx.path).to_bytes()

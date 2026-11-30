@@ -13,8 +13,9 @@ class EngineConfig:
     request_timeout_seconds: float = 10.0
     max_connections: int = 100
 
-    # Normalizer
+    # Normalizer & inspection
     max_decode_rounds: int = 3
+    max_query_params: int = 50
     max_inspected_query_values: int = 50
     # Bounded memory for stateful detectors
     max_tracked_sources: int = 10_000

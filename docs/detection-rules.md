@@ -36,3 +36,23 @@ All signature patterns and metadata constants live in `engine/rules/signatures.p
   - Weak signals: missing `Host` header, scanner-style `User-Agent` (`SCANNER_USER_AGENT_TOKENS`).
 - **Scoring:** Always `Severity.LOW`, confidence capped at `0.60`. Silent when only a single weak signal fires.
 - **False positives & limits:** Custom clients or health checks may omit headers or use non-standard User-Agents; metadata alone never produces high-severity alerts.
+
+---
+
+## SQL Injection (`SqlInjectionDetector`)
+
+- **Rules (`SQLI_RULES`):** `union_select`, `boolean_tautology`, `quote_comment`, `stacked_query`, `time_delay`, `file_access` (`Severity.HIGH`, confidence `0.60–0.85`).
+- **Wording:** Always reports `"matched a SQL injection pattern"` (never `"succeeded"`).
+
+## Cross-Site Scripting (`XSSDetector`)
+
+- **Rules (`XSS_RULES`):** `script_tag`, `event_handler`, `javascript_scheme`, `vbscript_scheme`, `dangerous_tag` (`Severity.MEDIUM`, confidence `0.50–0.80`), with one-pass `html.unescape` support.
+
+---
+
+## Known Limits (All Signature Detectors)
+
+- Regex signatures cannot tell whether an attack would work, and new obfuscation can evade them.
+- Text that discusses SQL or HTML (e.g., rich-text fields or technical blog comments) can match; confidence stays moderate for that reason.
+- Redacted password fields and repeated query keys (where only one value is kept) are not inspected.
+- The normalizer has a decode-round limit (`max_rounds=3`), so exotic multi-round encodings can slip through.

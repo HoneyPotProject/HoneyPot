@@ -6,6 +6,7 @@ from engine.core.engine import DetectionEngine
 from engine.detectors.command_injection import CommandInjectionDetector
 from engine.detectors.directory_enum import DirectoryEnumerationDetector
 from engine.detectors.path_traversal import PathTraversalDetector
+from engine.detectors.sql_injection import SqlInjectionDetector
 from engine.detectors.suspicious_request import SuspiciousRequestDetector
 from engine.detectors.xss import XSSDetector
 
@@ -27,6 +28,7 @@ LEGIT_PATHS = [
 def _full_engine() -> DetectionEngine:
     engine = DetectionEngine()
     engine.register_detector(DirectoryEnumerationDetector())
+    engine.register_detector(SqlInjectionDetector())
     engine.register_detector(XSSDetector())
     engine.register_detector(PathTraversalDetector())
     engine.register_detector(CommandInjectionDetector())
@@ -47,15 +49,27 @@ def test_legit_login_and_search_and_headers_produce_no_detections(context):
         context,
         method="POST",
         path="/login",
-        headers={"host": "localhost", "user-agent": "Mozilla/5.0", "content-type": "application/x-www-form-urlencoded"},
+        headers={
+            "host": "localhost",
+            "user-agent": "Mozilla/5.0",
+            "content-type": "application/x-www-form-urlencoded",
+        },
         body="username=alice&password=[REDACTED]",
     )
     search_ctx = dataclasses.replace(
         context,
         method="GET",
         path="/search",
-        query_params={"q": "select a laptop", "page": "catalog", "id": "3"},
+        query_params={
+            "q": "select a laptop",
+            "name": "O'Brien",
+            "onboarding": "true",
+            "math": "2 < 3 and 5 > 4",
+            "page": "catalog",
+            "id": "3",
+        },
         headers={"host": "localhost", "user-agent": "Mozilla/5.0"},
+        body="comment=I love SQL and union rules",
     )
 
     assert engine.analyze(login_ctx) == []

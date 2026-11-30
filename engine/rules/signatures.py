@@ -151,3 +151,124 @@ XSS_RULES: tuple[PatternRule, ...] = (
         description="embedded-content tag",
     ),
 )
+
+# ---------------------------------------------------------------------------
+# Path Traversal rules
+# ---------------------------------------------------------------------------
+PATH_TRAVERSAL_RULES: tuple[PatternRule, ...] = (
+    PatternRule(
+        name="dot_dot_segment",
+        # Matches ../ or ..\ as whole path segments; ignores filenames like report..final.pdf or 1..10.
+        pattern=re.compile(r"(?:^|[\\/])\.\.(?:[\\/]|$)"),
+        severity=Severity.HIGH,
+        confidence=0.85,
+        description="parent-directory traversal segment",
+    ),
+    PatternRule(
+        name="filter_bypass_traversal",
+        # Matches filter-evasion forms such as ....// or ....\\
+        pattern=re.compile(r"\.{3,}[\\/]{1,2}"),
+        severity=Severity.HIGH,
+        confidence=0.85,
+        description="multi-dot traversal bypass",
+    ),
+    PatternRule(
+        name="sensitive_target_file",
+        # Matches well-known OS target files commonly probed after traversal.
+        pattern=re.compile(
+            r"(?:/etc/(?:passwd|shadow|hosts)|/proc/self/environ|windows[/\\]win\.ini|boot\.ini)",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.9,
+        description="sensitive OS file target",
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# Command Injection rules
+# ---------------------------------------------------------------------------
+_CMD_WORDS = (
+    r"id|whoami|uname|cat|ls|dir|pwd|echo|sh|bash|zsh|dash|ksh|"
+    r"curl|wget|nc|ncat|netcat|python3?|perl|ruby|php|ping|nslookup|dig|"
+    r"chmod|chown|rm|mv|cp|kill|ps|env|printenv|head|tail|grep|awk|sed|"
+    r"find|touch|mkdir|sleep|ifconfig|ip|netstat|ss"
+)
+
+COMMAND_INJECTION_RULES: tuple[PatternRule, ...] = (
+    PatternRule(
+        name="chained_shell_command",
+        # Requires a shell separator/operator followed by a bounded command word on a word boundary.
+        pattern=re.compile(
+            rf"(?:;|&&|\|\||\||`|\$\()\s{{0,10}}(?:/(?:usr/)?(?:bin|sbin)/)?(?:{_CMD_WORDS})\b(?!\s*=)",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.85,
+        description="shell operator followed by command word",
+    ),
+    PatternRule(
+        name="shell_binary_path",
+        # Explicit shell or interpreter binary path.
+        pattern=re.compile(
+            r"(?:/bin/(?:sh|bash|dash|zsh|ksh)|/usr/bin/(?:env|python3?|perl|nc|curl|wget))\b",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.85,
+        description="explicit shell binary path",
+    ),
+    PatternRule(
+        name="reverse_shell_idiom",
+        # Common reverse-shell idioms.
+        pattern=re.compile(
+            r"(?:bash\s{1,5}-i\b|nc\s{1,5}-e\b|/dev/tcp/|mkfifo\s)",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.9,
+        description="reverse shell idiom",
+    ),
+    PatternRule(
+        name="shellshock_idiom",
+        # Shellshock function-definition header/payload pattern.
+        pattern=re.compile(r"\(\)\s{0,3}\{\s{0,3}:;\s{0,3}\}"),
+        severity=Severity.HIGH,
+        confidence=0.9,
+        description="Shellshock pattern",
+    ),
+    PatternRule(
+        name="ifs_evasion",
+        # $IFS or ${IFS} used to bypass space filters.
+        pattern=re.compile(r"\$ifs\b|\$\{ifs\}", re.IGNORECASE),
+        severity=Severity.HIGH,
+        confidence=0.85,
+        description="$IFS whitespace evasion",
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# Suspicious Request metadata constants
+# ---------------------------------------------------------------------------
+ALLOWED_HTTP_METHODS: frozenset[str] = frozenset(
+    {"GET", "POST", "HEAD", "PUT", "DELETE", "OPTIONS", "PATCH"}
+)
+
+SCANNER_USER_AGENT_TOKENS: tuple[str, ...] = (
+    "sqlmap",
+    "nikto",
+    "nmap",
+    "masscan",
+    "dirbuster",
+    "gobuster",
+    "feroxbuster",
+    "wfuzz",
+    "ffuf",
+    "nuclei",
+    "acunetix",
+    "nessus",
+    "burp",
+    "zaproxy",
+    "hydra",
+    "wpscan",
+)

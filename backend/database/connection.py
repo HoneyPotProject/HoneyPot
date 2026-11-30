@@ -25,7 +25,7 @@ class Base(DeclarativeBase):
 engine = create_async_engine(
     settings.DATABASE_URL,
     echo=False,
-    connect_args={'check_same_thread': False},  # Required for SQLite.
+    connect_args={"check_same_thread": False},  # Required for SQLite.
 )
 
 # Session factory — each request gets its own session.
@@ -59,7 +59,7 @@ async def init_db():
     Called once at application startup.
     """
     # Ensure the data directory exists.
-    db_path = settings.DATABASE_URL.replace('sqlite+aiosqlite:///', '')
+    db_path = settings.DATABASE_URL.replace("sqlite+aiosqlite:///", "")
     db_dir = os.path.dirname(db_path)
     if db_dir:
         os.makedirs(db_dir, exist_ok=True)
@@ -70,4 +70,4 @@ async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-    logger.info('Database initialized.')
+    logger.info("Database initialized.")

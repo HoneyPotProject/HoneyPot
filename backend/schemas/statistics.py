@@ -15,10 +15,10 @@ class StatisticsOut(BaseModel):
 class DetectorOut(BaseModel):
     name: str
     category: str
-    description: str = ''
+    description: str = ""
     enabled: bool = True
     detection_count: int = 0
-    version: str = '1.0'
+    version: str = "1.0"
 
 
 class SystemStatusOut(BaseModel):

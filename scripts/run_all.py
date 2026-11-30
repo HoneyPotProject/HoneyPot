@@ -11,11 +11,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main() -> None:
     cmd = [
-        sys.executable, '-m', 'uvicorn', 'backend.main:app',
-        '--host', '127.0.0.1', '--port', '8000',
+        sys.executable,
+        "-m",
+        "uvicorn",
+        "backend.main:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000",
     ]
     raise SystemExit(subprocess.call(cmd, cwd=ROOT))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

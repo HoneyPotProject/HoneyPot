@@ -1,0 +1,184 @@
+/* Sidebar.module.css — Neobrutalism */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  min-height: 100dvh;
+  background: var(--cream-dark);
+  border-right: var(--border);
+  padding: var(--space-5) var(--space-3);
+  gap: var(--space-5);
+  transition: width 200ms ease;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+}
+
+.collapsed {
+  width: 68px;
+}
+
+/* Logo */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  overflow: hidden;
+}
+.logoIcon {
+  width: 36px;
+  height: 36px;
+  background: var(--yellow);
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--black);
+}
+.logoText {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--black);
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+/* Nav */
+.nav { flex: 1; }
+.navList { display: flex; flex-direction: column; gap: var(--space-1); }
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0.65rem var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+  white-space: nowrap;
+  overflow: hidden;
+  border: 1.5px solid transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .navLink:hover {
+    color: var(--black);
+    background: var(--white);
+    border-color: var(--black);
+    box-shadow: var(--shadow-sm);
+    transform: translate(-1px, -1px);
+  }
+}
+
+.navLink:hover {
+  color: var(--black);
+  background: var(--white);
+  border-color: var(--black);
+}
+
+.navLink.active {
+  color: var(--black);
+  background: var(--yellow);
+  border-color: var(--black);
+  box-shadow: var(--shadow-sm);
+  font-weight: 700;
+}
+
+.navIcon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+}
+.navLabel { line-height: 1; }
+
+/* Bottom */
+.bottom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border-top: var(--border);
+  padding-top: var(--space-4);
+}
+
+.userCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2);
+  overflow: hidden;
+}
+.userInfo {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+.userName {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--black);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.userEmail {
+  font-size: 0.75rem;
+  color: var(--text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.logoutBtn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 0.65rem var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1.5px solid transparent;
+  background: none;
+  color: var(--text-faint);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logoutBtn:hover {
+    color: var(--black);
+    background: var(--pink);
+    border-color: var(--black);
+    box-shadow: var(--shadow-sm);
+    transform: translate(-1px, -1px);
+  }
+}
+.logoutBtn:hover {
+  color: var(--black);
+  background: var(--pink);
+  border-color: var(--black);
+}

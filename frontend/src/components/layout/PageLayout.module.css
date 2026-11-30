@@ -1,0 +1,29 @@
+/* PageLayout.module.css — Neobrutalism */
+.shell {
+  display: flex;
+  min-height: 100dvh;
+  background: var(--cream);
+}
+
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.content {
+  flex: 1;
+  padding: var(--space-6);
+  animation: fadeIn 250ms ease both;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 768px) {
+  .content { padding: var(--space-4); }
+}

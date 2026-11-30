@@ -10,18 +10,18 @@ from engine.events.event import SecurityEvent
 def _event() -> SecurityEvent:
     return SecurityEvent(
         event_id=uuid.uuid4(),
-        source_ip='1.2.3.4',
+        source_ip="1.2.3.4",
         timestamp=datetime.now(timezone.utc),
         attack_category=AttackCategory.XSS,
         severity=Severity.LOW,
         confidence=0.4,
-        detection_reasons=['t'],
+        detection_reasons=["t"],
         evidence={},
-        target='/',
-        method='GET',
-        path='/',
-        request_id='r',
-        detector_names=['XSSDetector'],
+        target="/",
+        method="GET",
+        path="/",
+        request_id="r",
+        detector_names=["XSSDetector"],
     )
 
 

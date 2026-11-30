@@ -43,11 +43,11 @@ class BackendEventSink(EventSink):
         except asyncio.QueueFull:
             self._dropped[0] += 1
             logger.warning(
-                'Event queue full — event dropped. event_id=%s source_ip=%s dropped_total=%d',
+                "Event queue full — event dropped. event_id=%s source_ip=%s dropped_total=%d",
                 str(event.event_id),
                 event.source_ip,
                 self._dropped[0],
             )
         except Exception as exc:
             # Catch-all: the engine must keep running even if something unexpected happens.
-            logger.error('Unexpected error in BackendEventSink.save(): %s', exc)
+            logger.error("Unexpected error in BackendEventSink.save(): %s", exc)

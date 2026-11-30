@@ -16,31 +16,25 @@ from backend.database.models import (
     AuditLogModel,
     UserModel,
 )
+
 logger = logging.getLogger(__name__)
 
-class UserRepository:
 
+class UserRepository:
     @staticmethod
     async def get_by_email(
         session: AsyncSession,
         email: str,
     ) -> Optional[UserModel]:
 
-        result = await session.execute(
-            select(UserModel).where(
-                UserModel.email == email
-            )
-        )
+        result = await session.execute(select(UserModel).where(UserModel.email == email))
 
         return result.scalar_one_or_none()
 
     @staticmethod
     async def count_users(session: AsyncSession) -> int:
 
-        result = await session.execute(
-            select(func.count(UserModel.id)
-            )
-        )
+        result = await session.execute(select(func.count(UserModel.id)))
 
         return result.scalar_one()
 
@@ -48,7 +42,7 @@ class UserRepository:
     async def create(
         session: AsyncSession,
         username: str,
-        email:str,
+        email: str,
         password_hash: str,
     ) -> UserModel:
 
@@ -56,17 +50,16 @@ class UserRepository:
             username=username,
             email=email,
             password_hash=password_hash,
-            role='administrator',
+            role="administrator",
         )
-        print(user,"hello brooooooooooooooooooooo")
+        print(user, "hello brooooooooooooooooooooo")
         session.add(user)
         await session.flush()
 
         return user
-    
-    
-    
-#from now on these class are for honeypot engine 
+
+
+# from now on these class are for honeypot engine
 class EventRepository:
     """
     All database operations for security events.
@@ -79,20 +72,20 @@ class EventRepository:
     async def create(session: AsyncSession, event_data: dict) -> SecurityEventModel:
         """Insert a new security event row."""
         row = SecurityEventModel(
-            event_id=event_data['event_id'],
-            source_ip=event_data['source_ip'],
-            timestamp=event_data['timestamp'],
-            attack_category=event_data['attack_category'],
-            severity=event_data['severity'],
-            confidence=event_data.get('confidence', 0.0),
-            detector_names=json.dumps(event_data.get('detector_names', [])),
-            detection_reasons=json.dumps(event_data.get('detection_reasons', [])),
-            evidence=json.dumps(event_data.get('evidence', {})),
-            target=event_data.get('target', '/'),
-            method=event_data.get('method', 'GET'),
-            path=event_data.get('path', '/'),
-            request_id=event_data.get('request_id', ''),
-            metadata_json=json.dumps(event_data.get('metadata', {})),
+            event_id=event_data["event_id"],
+            source_ip=event_data["source_ip"],
+            timestamp=event_data["timestamp"],
+            attack_category=event_data["attack_category"],
+            severity=event_data["severity"],
+            confidence=event_data.get("confidence", 0.0),
+            detector_names=json.dumps(event_data.get("detector_names", [])),
+            detection_reasons=json.dumps(event_data.get("detection_reasons", [])),
+            evidence=json.dumps(event_data.get("evidence", {})),
+            target=event_data.get("target", "/"),
+            method=event_data.get("method", "GET"),
+            path=event_data.get("path", "/"),
+            request_id=event_data.get("request_id", ""),
+            metadata_json=json.dumps(event_data.get("metadata", {})),
         )
         session.add(row)
         await session.flush()  # Assign the auto-increment ID.
@@ -119,8 +112,8 @@ class EventRepository:
         start_time: datetime = None,
         end_time: datetime = None,
         search: str = None,
-        sort_by: str = 'timestamp',
-        sort_dir: str = 'desc',
+        sort_by: str = "timestamp",
+        sort_dir: str = "desc",
     ) -> tuple:
         """
         Return (list_of_events, total_count) with optional filters.
@@ -142,11 +135,11 @@ class EventRepository:
             query = query.where(SecurityEventModel.timestamp <= end_time)
         if search:
             # Simple text search across path, source_ip, and detection_reasons.
-            like = f'%{search}%'
+            like = f"%{search}%"
             query = query.where(
-                SecurityEventModel.path.like(like) |
-                SecurityEventModel.source_ip.like(like) |
-                SecurityEventModel.detection_reasons.like(like)
+                SecurityEventModel.path.like(like)
+                | SecurityEventModel.source_ip.like(like)
+                | SecurityEventModel.detection_reasons.like(like)
             )
 
         # Count total matching rows.
@@ -154,14 +147,14 @@ class EventRepository:
         total = (await session.execute(count_q)).scalar_one()
 
         sort_map = {
-            'timestamp': SecurityEventModel.timestamp,
-            'severity': SecurityEventModel.severity,
-            'source_ip': SecurityEventModel.source_ip,
-            'attack_category': SecurityEventModel.attack_category,
-            'path': SecurityEventModel.path,
+            "timestamp": SecurityEventModel.timestamp,
+            "severity": SecurityEventModel.severity,
+            "source_ip": SecurityEventModel.source_ip,
+            "attack_category": SecurityEventModel.attack_category,
+            "path": SecurityEventModel.path,
         }
         sort_col = sort_map.get(sort_by, SecurityEventModel.timestamp)
-        query = query.order_by(sort_col.asc() if sort_dir == 'asc' else desc(sort_col))
+        query = query.order_by(sort_col.asc() if sort_dir == "asc" else desc(sort_col))
         query = query.offset((page - 1) * page_size).limit(page_size)
 
         rows = (await session.execute(query)).scalars().all()
@@ -176,8 +169,9 @@ class EventRepository:
     async def count_by_severity(session: AsyncSession) -> dict:
         """Return {severity: count} dictionary."""
         result = await session.execute(
-            select(SecurityEventModel.severity, func.count(SecurityEventModel.id))
-            .group_by(SecurityEventModel.severity)
+            select(SecurityEventModel.severity, func.count(SecurityEventModel.id)).group_by(
+                SecurityEventModel.severity
+            )
         )
         return {row[0]: row[1] for row in result.fetchall()}
 
@@ -185,18 +179,19 @@ class EventRepository:
     async def count_by_category(session: AsyncSession) -> dict:
         """Return {category: count} dictionary."""
         result = await session.execute(
-            select(SecurityEventModel.attack_category, func.count(SecurityEventModel.id))
-            .group_by(SecurityEventModel.attack_category)
+            select(SecurityEventModel.attack_category, func.count(SecurityEventModel.id)).group_by(
+                SecurityEventModel.attack_category
+            )
         )
         return {row[0]: row[1] for row in result.fetchall()}
 
     @staticmethod
     async def count_last_24h(session: AsyncSession) -> int:
         from datetime import timedelta
+
         cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
         result = await session.execute(
-            select(func.count(SecurityEventModel.id))
-            .where(SecurityEventModel.timestamp >= cutoff)
+            select(func.count(SecurityEventModel.id)).where(SecurityEventModel.timestamp >= cutoff)
         )
         return result.scalar_one()
 
@@ -204,9 +199,9 @@ class EventRepository:
     async def top_targets(session: AsyncSession, limit: int = 10) -> list:
         """Return [(path, count)] for the most targeted endpoints."""
         result = await session.execute(
-            select(SecurityEventModel.path, func.count(SecurityEventModel.id).label('cnt'))
+            select(SecurityEventModel.path, func.count(SecurityEventModel.id).label("cnt"))
             .group_by(SecurityEventModel.path)
-            .order_by(desc('cnt'))
+            .order_by(desc("cnt"))
             .limit(limit)
         )
         return result.fetchall()
@@ -220,10 +215,9 @@ class EventRepository:
     ) -> list:
         """Return hourly event counts for the timeline chart."""
         from datetime import timedelta
+
         cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
-        query = select(SecurityEventModel.timestamp).where(
-            SecurityEventModel.timestamp >= cutoff
-        )
+        query = select(SecurityEventModel.timestamp).where(SecurityEventModel.timestamp >= cutoff)
         if source_ip:
             query = query.where(SecurityEventModel.source_ip == source_ip)
         result = await session.execute(query.order_by(SecurityEventModel.timestamp))
@@ -237,10 +231,7 @@ class EventRepository:
             bucket_str = bucket_key.isoformat()
             buckets[bucket_str] = buckets.get(bucket_str, 0) + 1
 
-        return [
-            {'time': k, 'count': v}
-            for k, v in sorted(buckets.items())
-        ]
+        return [{"time": k, "count": v} for k, v in sorted(buckets.items())]
 
     @staticmethod
     async def related_events(
@@ -265,10 +256,10 @@ class EventRepository:
         result = await session.execute(
             select(
                 SecurityEventModel.source_ip,
-                func.count(SecurityEventModel.id).label('cnt'),
+                func.count(SecurityEventModel.id).label("cnt"),
             )
             .group_by(SecurityEventModel.source_ip)
-            .order_by(desc('cnt'))
+            .order_by(desc("cnt"))
             .limit(limit)
         )
         return result.fetchall()
@@ -276,16 +267,16 @@ class EventRepository:
     @staticmethod
     async def hourly_activity(session: AsyncSession, hours: int = 24) -> list:
         from datetime import timedelta
+
         cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
         result = await session.execute(
-            select(SecurityEventModel.timestamp)
-            .where(SecurityEventModel.timestamp >= cutoff)
+            select(SecurityEventModel.timestamp).where(SecurityEventModel.timestamp >= cutoff)
         )
         hours_map = {i: 0 for i in range(24)}
         for (ts,) in result.fetchall():
             if ts is not None:
                 hours_map[ts.hour] = hours_map.get(ts.hour, 0) + 1
-        return [{'hour': h, 'count': hours_map[h]} for h in range(24)]
+        return [{"hour": h, "count": hours_map[h]} for h in range(24)]
 
 
 class SourceRepository:
@@ -295,9 +286,7 @@ class SourceRepository:
     async def upsert(session: AsyncSession, source_ip: str, event_data: dict):
         """Create or update the aggregated stats for a source IP."""
         result = await session.execute(
-            select(SourceObservationModel).where(
-                SourceObservationModel.source_ip == source_ip
-            )
+            select(SourceObservationModel).where(SourceObservationModel.source_ip == source_ip)
         )
         obs = result.scalar_one_or_none()
         now = datetime.now(timezone.utc)
@@ -309,26 +298,26 @@ class SourceRepository:
                 first_seen=now,
                 last_seen=now,
                 total_events=1,
-                last_category=event_data.get('attack_category'),
-                category_counts=json.dumps({event_data.get('attack_category', 'unknown'): 1}),
-                severity_counts=json.dumps({event_data.get('severity', 'low'): 1}),
+                last_category=event_data.get("attack_category"),
+                category_counts=json.dumps({event_data.get("attack_category", "unknown"): 1}),
+                severity_counts=json.dumps({event_data.get("severity", "low"): 1}),
             )
             session.add(obs)
         else:
             # Update existing record.
             obs.last_seen = now
             obs.total_events += 1
-            obs.last_category = event_data.get('attack_category')
+            obs.last_category = event_data.get("attack_category")
 
             # Update category counts.
             cats = json.loads(obs.category_counts)
-            cat = event_data.get('attack_category', 'unknown')
+            cat = event_data.get("attack_category", "unknown")
             cats[cat] = cats.get(cat, 0) + 1
             obs.category_counts = json.dumps(cats)
 
             # Update severity counts.
             sevs = json.loads(obs.severity_counts)
-            sev = event_data.get('severity', 'low')
+            sev = event_data.get("severity", "low")
             sevs[sev] = sevs.get(sev, 0) + 1
             obs.severity_counts = json.dumps(sevs)
 
@@ -361,9 +350,11 @@ class SourceRepository:
         detail: str | None = None,
         source_ip: str | None = None,
     ) -> None:
-        session.add(AuditLogModel(
-            actor=actor,
-            action=action,
-            detail=detail,
-            source_ip=source_ip,
-        ))
+        session.add(
+            AuditLogModel(
+                actor=actor,
+                action=action,
+                detail=detail,
+                source_ip=source_ip,
+            )
+        )

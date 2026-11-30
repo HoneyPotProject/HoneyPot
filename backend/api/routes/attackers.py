@@ -12,17 +12,17 @@ router = APIRouter()
 
 def _decode_source(row) -> dict:
     return {
-        'source_ip': row.source_ip,
-        'first_seen': row.first_seen,
-        'last_seen': row.last_seen,
-        'total_events': row.total_events,
-        'last_category': row.last_category,
-        'category_counts': json.loads(row.category_counts or '{}'),
-        'severity_counts': json.loads(row.severity_counts or '{}'),
+        "source_ip": row.source_ip,
+        "first_seen": row.first_seen,
+        "last_seen": row.last_seen,
+        "total_events": row.total_events,
+        "last_category": row.last_category,
+        "category_counts": json.loads(row.category_counts or "{}"),
+        "severity_counts": json.loads(row.severity_counts or "{}"),
     }
 
 
-@router.get('/api/attackers', tags=['Sources'])
+@router.get("/api/attackers", tags=["Sources"])
 async def list_attackers(
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
@@ -32,14 +32,14 @@ async def list_attackers(
     """List all observed source IPs with their aggregated stats."""
     rows, total = await SourceRepository.list_sources(db, page=page, page_size=page_size)
     return {
-        'sources': [_decode_source(r) for r in rows],
-        'total': total,
-        'page': page,
-        'page_size': page_size,
+        "sources": [_decode_source(r) for r in rows],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
     }
 
 
-@router.get('/api/attackers/{source_ip}', tags=['Sources'])
+@router.get("/api/attackers/{source_ip}", tags=["Sources"])
 async def get_attacker(
     source_ip: str,
     db: AsyncSession = Depends(get_db),
@@ -48,11 +48,11 @@ async def get_attacker(
     """Get aggregated stats for a specific source IP."""
     row = await SourceRepository.get_by_ip(db, source_ip)
     if not row:
-        raise HTTPException(status_code=404, detail='Source IP not found')
+        raise HTTPException(status_code=404, detail="Source IP not found")
     return _decode_source(row)
 
 
-@router.get('/api/attackers/{source_ip}/events', tags=['Sources'])
+@router.get("/api/attackers/{source_ip}/events", tags=["Sources"])
 async def get_attacker_events(
     source_ip: str,
     page: int = Query(1, ge=1),
@@ -66,18 +66,20 @@ async def get_attacker_events(
     )
     events = []
     for r in rows:
-        events.append({
-            'event_id': r.event_id,
-            'timestamp': r.timestamp,
-            'attack_category': r.attack_category,
-            'severity': r.severity,
-            'path': r.path,
-            'method': r.method,
-        })
-    return {'events': events, 'total': total, 'page': page, 'page_size': page_size}
+        events.append(
+            {
+                "event_id": r.event_id,
+                "timestamp": r.timestamp,
+                "attack_category": r.attack_category,
+                "severity": r.severity,
+                "path": r.path,
+                "method": r.method,
+            }
+        )
+    return {"events": events, "total": total, "page": page, "page_size": page_size}
 
 
-@router.get('/api/attackers/{source_ip}/timeline', tags=['Sources'])
+@router.get("/api/attackers/{source_ip}/timeline", tags=["Sources"])
 async def get_attacker_timeline(
     source_ip: str,
     hours: int = Query(24, ge=1, le=168),
@@ -86,6 +88,6 @@ async def get_attacker_timeline(
 ):
     row = await SourceRepository.get_by_ip(db, source_ip)
     if not row:
-        raise HTTPException(status_code=404, detail='Source IP not found')
+        raise HTTPException(status_code=404, detail="Source IP not found")
     data = await EventRepository.timeline(db, hours=hours, source_ip=source_ip)
-    return {'source_ip': source_ip, 'timeline': data}
+    return {"source_ip": source_ip, "timeline": data}

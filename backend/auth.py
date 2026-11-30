@@ -17,39 +17,39 @@ from backend.passwords import hash_password, verify_password  # re-exported for 
 
 logger = logging.getLogger(__name__)
 
-api_key_header = APIKeyHeader(name='X-API-Key', auto_error=False)
-COOKIE_NAME = 'hp_session'
+api_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
+COOKIE_NAME = "hp_session"
 
 _ADMIN_PASSWORD_HASH = hash_password(settings.ADMIN_PASSWORD)
 
 
 def _safe_equals(a: str, b: str) -> bool:
     """Constant-time comparison that cannot crash on non-ASCII input."""
-    return hmac.compare_digest(a.encode('utf-8'), b.encode('utf-8'))
+    return hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
 
 
 def _sign(payload: str) -> str:
     return hmac.new(
-        settings.SESSION_SECRET.encode('utf-8'),
-        payload.encode('utf-8'),
+        settings.SESSION_SECRET.encode("utf-8"),
+        payload.encode("utf-8"),
         hashlib.sha256,
     ).hexdigest()
 
 
 def create_session_token(username: str) -> str:
     expiry = int(time.time()) + settings.SESSION_TTL_SECONDS
-    payload = f'{username}|{expiry}'
-    return f'{payload}|{_sign(payload)}'
+    payload = f"{username}|{expiry}"
+    return f"{payload}|{_sign(payload)}"
 
 
 def parse_session_token(token: str | None) -> Optional[str]:
     if not token:
         return None
-    parts = token.split('|')
+    parts = token.split("|")
     if len(parts) != 3:
         return None
     username, expiry_s, signature = parts
-    if not _safe_equals(signature, _sign(f'{username}|{expiry_s}')):
+    if not _safe_equals(signature, _sign(f"{username}|{expiry_s}")):
         return None
     try:
         expiry = int(expiry_s)
@@ -72,15 +72,17 @@ async def require_auth(
 ) -> str:
     if api_key:
         if _safe_equals(api_key, settings.API_KEY):
-            return 'api-key'
-        logger.warning('Invalid API key attempt from %s', request.client.host if request.client else '?')
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Invalid API key')
+            return "api-key"
+        logger.warning(
+            "Invalid API key attempt from %s", request.client.host if request.client else "?"
+        )
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid API key")
 
     username = parse_session_token(request.cookies.get(COOKIE_NAME))
     if username:
         return username
 
-    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail='Authentication required')
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
 
 
 def authenticate_websocket(api_key: str | None, cookie_header: str | None) -> bool:
@@ -88,8 +90,8 @@ def authenticate_websocket(api_key: str | None, cookie_header: str | None) -> bo
         return True
     if not cookie_header:
         return False
-    for part in cookie_header.split(';'):
-        name, _, value = part.strip().partition('=')
+    for part in cookie_header.split(";"):
+        name, _, value = part.strip().partition("=")
         if name == COOKIE_NAME:
             return parse_session_token(value) is not None
     return False

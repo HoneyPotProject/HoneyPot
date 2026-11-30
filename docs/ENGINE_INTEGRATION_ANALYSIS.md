@@ -532,6 +532,7 @@ from engine.events.event import SecurityEvent
 
 logger = logging.getLogger(__name__)
 
+
 class BackendEventSink(EventSink):
     def __init__(self, queue: asyncio.Queue, dropped_counter: list[int]):
         self._queue = queue
@@ -544,7 +545,7 @@ class BackendEventSink(EventSink):
             self._dropped[0] += 1
             logger.warning(
                 "Event queue full — event dropped",
-                extra={"event_id": str(event.event_id), "source_ip": event.source_ip}
+                extra={"event_id": str(event.event_id), "source_ip": event.source_ip},
             )
         except Exception as exc:
             logger.error("Unexpected error enqueuing event: %s", exc)
@@ -575,11 +576,11 @@ class SecurityEvent:
     timestamp: datetime
     attack_category: AttackCategory
     severity: Severity
-    confidence: float               # 0.0 – 1.0
+    confidence: float  # 0.0 – 1.0
     detection_reasons: list[str]
     evidence: dict[str, Any]
-    target: str                     # e.g. "/wp-admin" or "port 22"
-    method: str                     # HTTP method or "TCP" for port events
+    target: str  # e.g. "/wp-admin" or "port 22"
+    method: str  # HTTP method or "TCP" for port events
     path: str
     request_id: str
     detector_names: list[str]
@@ -607,8 +608,8 @@ class RequestContext:
     method: str
     path: str
     query_params: dict[str, str]
-    headers: dict[str, str]        # Authorization, Cookie already redacted
-    body: bytes                    # Truncated to body size limit
+    headers: dict[str, str]  # Authorization, Cookie already redacted
+    body: bytes  # Truncated to body size limit
     timestamp: datetime
     request_id: str = field(default_factory=lambda: str(uuid.uuid4()))
 ```

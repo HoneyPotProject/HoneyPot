@@ -64,10 +64,13 @@ async def init_db():
     if db_dir:
         os.makedirs(db_dir, exist_ok=True)
 
-    # Import models so SQLAlchemy knows about them.
+    from sqlalchemy import text
     from backend.database import models  # noqa: F401
 
     async with engine.begin() as conn:
+        if settings.DATABASE_URL.startswith("sqlite"):
+            await conn.execute(text("PRAGMA journal_mode=WAL"))
+            await conn.execute(text("PRAGMA busy_timeout=5000"))
         await conn.run_sync(Base.metadata.create_all)
 
     logger.info("Database initialized.")

@@ -12,14 +12,14 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.websocket('/ws/events')
+@router.websocket("/ws/events")
 async def websocket_events(
     websocket: WebSocket,
     api_key: str = Query(None),
 ):
-    cookie = websocket.headers.get('cookie')
+    cookie = websocket.headers.get("cookie")
     if not authenticate_websocket(api_key, cookie):
-        await websocket.close(code=4001, reason='Invalid credentials')
+        await websocket.close(code=4001, reason="Invalid credentials")
         return
 
     await ws_manager.connect(websocket)
@@ -28,10 +28,10 @@ async def websocket_events(
             try:
                 await asyncio.wait_for(websocket.receive_text(), timeout=30.0)
             except asyncio.TimeoutError:
-                await websocket.send_json({'type': 'ping'})
+                await websocket.send_json({"type": "ping"})
             except WebSocketDisconnect:
                 break
     except Exception as exc:
-        logger.debug('WebSocket connection closed: %s', exc)
+        logger.debug("WebSocket connection closed: %s", exc)
     finally:
         ws_manager.disconnect(websocket)

@@ -28,12 +28,12 @@ class WebSocketManager:
         """Accept and register a new client."""
         await websocket.accept()
         self._connections.add(websocket)
-        logger.info('WebSocket client connected. Total: %d', self.connection_count)
+        logger.info("WebSocket client connected. Total: %d", self.connection_count)
 
     def disconnect(self, websocket: WebSocket):
         """Remove a client (called on disconnect or error)."""
         self._connections.discard(websocket)
-        logger.info('WebSocket client disconnected. Total: %d', self.connection_count)
+        logger.info("WebSocket client disconnected. Total: %d", self.connection_count)
 
     async def broadcast(self, message: dict):
         """
@@ -51,7 +51,7 @@ class WebSocketManager:
             try:
                 await ws.send_text(message_str)
             except Exception as exc:
-                logger.debug('WebSocket send failed: %s', exc)
+                logger.debug("WebSocket send failed: %s", exc)
                 dead.add(ws)
 
         # Clean up dead connections.

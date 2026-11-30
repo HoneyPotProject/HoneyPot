@@ -1054,8 +1054,7 @@ The ultimate objective is a working local-first honeypot system with a reliable 
 `EventSink` is an abstract asynchronous interface with:
 
 ```python
-async def save(self, event: SecurityEvent) -> None:
-    ...
+async def save(self, event: SecurityEvent) -> None: ...
 ```
 
 The engine does not import backend modules.

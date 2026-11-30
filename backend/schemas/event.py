@@ -30,9 +30,9 @@ class EventListOut(BaseModel):
 
 
 class AnnotationIn(BaseModel):
-    status: str = 'new'
+    status: str = "new"
     notes: Optional[str] = None
-    analyst_id: str = 'analyst'
+    analyst_id: str = "analyst"
 
 
 class AnnotationOut(BaseModel):

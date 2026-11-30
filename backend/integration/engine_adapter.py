@@ -53,9 +53,9 @@ class EngineAdapter:
         self._sink = BackendEventSink(self._queue, self._dropped)
         self._worker_task = asyncio.create_task(
             self._worker_loop(session_factory),
-            name='event-worker',
+            name="event-worker",
         )
-        logger.info('EngineAdapter started. Queue capacity: %d', self._queue_size)
+        logger.info("EngineAdapter started. Queue capacity: %d", self._queue_size)
         return self._sink
 
     async def stop(self):
@@ -67,8 +67,7 @@ class EngineAdapter:
             except asyncio.CancelledError:
                 pass
         logger.info(
-            'EngineAdapter stopped. Dropped=%d Errors=%d',
-            self._dropped[0], self._errors[0]
+            "EngineAdapter stopped. Dropped=%d Errors=%d", self._dropped[0], self._errors[0]
         )
 
     @property
@@ -123,7 +122,7 @@ class EngineAdapter:
 
                 if saved:
                     self._processed[0] += 1
-                    self._last_event_id = event_dict.get('event_id')
+                    self._last_event_id = event_dict.get("event_id")
                 else:
                     self._errors[0] += 1
                 self._queue.task_done()
@@ -133,5 +132,5 @@ class EngineAdapter:
                 break
             except Exception as exc:
                 self._errors[0] += 1
-                logger.error('EventWorker error: %s', exc, exc_info=True)
+                logger.error("EventWorker error: %s", exc, exc_info=True)
                 # Continue running — one failure must not kill the worker.

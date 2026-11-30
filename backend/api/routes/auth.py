@@ -1,10 +1,9 @@
-
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
-EMAIL_PATTERN = r'^[^@\s]+@[^@\s]+\.[^@\s]+$'
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 from backend.api.dependencies import get_db, require_auth
 from backend.auth import (
     COOKIE_NAME,
@@ -23,7 +22,7 @@ router = APIRouter()
 
 
 class SignupIn(BaseModel):
-    username: str = Field(min_length=2, max_length=100, pattern=r'^[A-Za-z0-9_.\- ]+$')
+    username: str = Field(min_length=2, max_length=100, pattern=r"^[A-Za-z0-9_.\- ]+$")
     email: str = Field(min_length=5, max_length=100, pattern=EMAIL_PATTERN)
     password: str = Field(min_length=12, max_length=200)
 
@@ -42,14 +41,14 @@ def set_session_cookie(response: Response, username: str):
         key=COOKIE_NAME,
         value=token,
         httponly=True,
-        samesite='lax',
+        samesite="lax",
         secure=False,
         max_age=settings.SESSION_TTL_SECONDS,
-        path='/',
+        path="/",
     )
 
 
-@router.post('/api/auth/signup', tags=['Auth'])
+@router.post("/api/auth/signup", tags=["Auth"])
 async def signup(
     payload: SignupIn,
     request: Request,
@@ -62,13 +61,13 @@ async def signup(
     Public registration is disabled after the first account.
     """
 
-    #Check whether an administrator already exists.
+    # Check whether an administrator already exists.
     user_count = await UserRepository.count_users(db)
 
     if user_count > 0:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail='Registration is disabled. An administrator already exists.',
+            detail="Registration is disabled. An administrator already exists.",
         )
 
     password_hash = hash_password(payload.password)
@@ -91,7 +90,7 @@ async def signup(
     await SourceRepository.write_audit(
         db,
         actor=user.username,
-        action='signup_success',
+        action="signup_success",
         source_ip=request.client.host if request.client else None,
     )
 
@@ -99,14 +98,14 @@ async def signup(
     set_session_cookie(response, user.username)
 
     return {
-        'status': 'ok',
-        'message': 'Administrator account created successfully.',
-        'username': user.username,
-        'role': user.role,
+        "status": "ok",
+        "message": "Administrator account created successfully.",
+        "username": user.username,
+        "role": user.role,
     }
 
 
-@router.post('/api/auth/login', tags=['Auth'])
+@router.post("/api/auth/login", tags=["Auth"])
 async def login(
     payload: LoginIn,
     request: Request,
@@ -136,13 +135,13 @@ async def login(
         await SourceRepository.write_audit(
             db,
             actor=payload.email,
-            action='login_failed',
+            action="login_failed",
             source_ip=request.client.host if request.client else None,
         )
 
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail='Invalid credentials',
+            detail="Invalid credentials",
         )
 
     # Use the authenticated database account's username.
@@ -153,16 +152,17 @@ async def login(
     await SourceRepository.write_audit(
         db,
         actor=username,
-        action='login_success',
+        action="login_success",
         source_ip=request.client.host if request.client else None,
     )
 
     return {
-        'status': 'ok',
-        'username': username,
+        "status": "ok",
+        "username": username,
     }
 
-@router.post('/api/auth/logout', tags=['Auth'])
+
+@router.post("/api/auth/logout", tags=["Auth"])
 async def logout(
     request: Request,
     response: Response,
@@ -171,20 +171,20 @@ async def logout(
 ):
     response.delete_cookie(
         key=COOKIE_NAME,
-        path='/',
+        path="/",
     )
 
     await SourceRepository.write_audit(
         db,
         actor=user,
-        action='logout',
+        action="logout",
         source_ip=request.client.host if request.client else None,
     )
 
-    return {'status': 'ok'}
+    return {"status": "ok"}
 
 
-@router.get('/api/auth/me', tags=['Auth'])
+@router.get("/api/auth/me", tags=["Auth"])
 async def me(
     user: str = Depends(require_auth),
     db: AsyncSession = Depends(get_db),
@@ -192,6 +192,6 @@ async def me(
     account = await UserRepository.get_by_email(db, user)
 
     return {
-        'username': user,
-        'role': account.role if account else 'administrator',
+        "username": user,
+        "role": account.role if account else "administrator",
     }

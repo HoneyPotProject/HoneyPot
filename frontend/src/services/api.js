@@ -13,20 +13,33 @@ export async function apiRequest(endpoint, options = {}) {
     },
   });
 
-  if (!response.ok) {
-    let message = 'Something went wrong';
+  const contentType = response.headers.get('content-type');
+  const rawBody = await response.text();
 
-    try {
-      const data = await response.json();
-      message = data.detail || data.message || message;
-    } catch {
-      // Response was not JSON.
+  let data = null;
+
+  if (rawBody.trim()) {
+    if (contentType?.includes('application/json')) {
+      try {
+        data = JSON.parse(rawBody);
+      } catch {
+        throw new Error(
+          `Invalid JSON response (${response.status}): ${rawBody.slice(0, 200)}`
+        );
+      }
+    } else {
+      data = rawBody;
     }
-
-    throw new Error(message);
   }
 
-  if (response.status === 204) return null;
+  if (!response.ok) {
+    throw new Error(
+      data?.detail ||
+      data?.message ||
+      (typeof data === 'string' ? data : null) ||
+      `Request failed (${response.status})`
+    );
+  }
 
-  return response.json();
+  return data;
 }

@@ -2,6 +2,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
+import os
+IS_PRODUCTION = os.getenv("ENVIRONMENT") == "production"
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 from backend.api.dependencies import get_db, require_auth
@@ -34,8 +36,6 @@ class LoginIn(BaseModel):
 
 
 def set_session_cookie(response: Response, username: str):
-    """Create and attach an authenticated session cookie."""
-
     token = create_session_token(username)
 
     response.set_cookie(
@@ -43,11 +43,10 @@ def set_session_cookie(response: Response, username: str):
         value=token,
         httponly=True,
         samesite="lax",
-        secure=False,
+        secure=IS_PRODUCTION,
         max_age=settings.SESSION_TTL_SECONDS,
         path="/",
     )
-
 
 @router.post("/api/auth/signup", tags=["Auth"])
 async def signup(

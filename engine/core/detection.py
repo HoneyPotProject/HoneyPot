@@ -40,3 +40,9 @@ class DetectionResult:
             raise TypeError("confidence must be a number")
         if not 0.0 <= self.confidence <= 1.0:
             raise ValueError("confidence must be between 0.0 and 1.0")
+        if not isinstance(self.evidence, str):
+            object.__setattr__(self, "evidence", str(self.evidence)[:500])
+
+    @property
+    def detector_name(self) -> str:
+        return self.detector

@@ -18,7 +18,7 @@ async def test_events_require_auth(client):
 async def test_login_and_list_events(client):
     bad = await client.post('/api/auth/login', json={'username': 'admin', 'password': 'nope'})
     assert bad.status_code == 401
-    ok = await client.post('/api/auth/login', json={'username': 'admin', 'password': 'admin'})
+    ok = await client.post('/api/auth/login', json={'username': 'admin', 'password': 'adminHoneyPot1'})
     assert ok.status_code == 200
     events = await client.get('/api/events')
     assert events.status_code == 200

@@ -18,3 +18,5 @@ class RequestContext:
     def __post_init__(self) -> None:
         object.__setattr__(self, "query_params", MappingProxyType(dict(self.query_params)))
         object.__setattr__(self, "headers", MappingProxyType(dict(self.headers)))
+        if isinstance(self.body, bytes):
+            object.__setattr__(self, "body", self.body.decode("utf-8", "replace"))

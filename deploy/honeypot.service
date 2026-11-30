@@ -1,0 +1,23 @@
+[Unit]
+Description=HoneyPot decoy engine
+After=network.target
+
+[Service]
+Type=simple
+User=honeypot
+Group=honeypot
+WorkingDirectory=/opt/honeypot
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/honeypot/.venv/bin/python scripts/run_honeypot.py
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/honeypot/data
+CapabilityBoundingSet=
+LockPersonality=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

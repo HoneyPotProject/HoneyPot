@@ -3,6 +3,7 @@
 
 import logging
 import os
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import (
     create_async_engine,
     async_sessionmaker,
@@ -27,6 +28,15 @@ engine = create_async_engine(
     echo=False,
     connect_args={'check_same_thread': False},  # Required for SQLite.
 )
+
+
+@event.listens_for(engine.sync_engine, 'connect')
+def _set_sqlite_pragma(dbapi_connection, _connection_record):
+    cursor = dbapi_connection.cursor()
+    cursor.execute('PRAGMA journal_mode=WAL')
+    cursor.execute('PRAGMA busy_timeout=5000')
+    cursor.execute('PRAGMA foreign_keys=ON')
+    cursor.close()
 
 # Session factory — each request gets its own session.
 AsyncSessionLocal = async_sessionmaker(

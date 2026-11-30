@@ -45,6 +45,9 @@ class EngineAdapter:
         Returns the BackendEventSink so it can be passed to EventProcessor.
         session_factory is a callable that returns an AsyncSession context.
         """
+        if self._worker_task is not None and not self._worker_task.done():
+            return self._sink
+
         self._queue = asyncio.Queue(maxsize=self._queue_size)
         self._dropped = [0]
         self._errors = [0]
@@ -60,12 +63,18 @@ class EngineAdapter:
 
     async def stop(self):
         """Gracefully drain the queue and cancel the worker."""
+        if self._queue is not None:
+            try:
+                await asyncio.wait_for(self._queue.join(), timeout=2.0)
+            except (asyncio.TimeoutError, Exception):
+                pass
         if self._worker_task:
             self._worker_task.cancel()
             try:
                 await self._worker_task
             except asyncio.CancelledError:
                 pass
+            self._worker_task = None
         logger.info(
             'EngineAdapter stopped. Dropped=%d Errors=%d',
             self._dropped[0], self._errors[0]
@@ -110,13 +119,12 @@ class EngineAdapter:
 
         while True:
             try:
-                # Wait until an event is available.
                 engine_event = await self._queue.get()
+            except asyncio.CancelledError:
+                break
 
-                # Convert engine object to plain dict.
+            try:
                 event_dict = to_db_dict(engine_event)
-
-                # Persist and broadcast using a fresh DB session.
                 async with session_factory() as session:
                     service = EventService(session)
                     saved = await service.persist_and_broadcast(event_dict)
@@ -126,12 +134,14 @@ class EngineAdapter:
                     self._last_event_id = event_dict.get('event_id')
                 else:
                     self._errors[0] += 1
-                self._queue.task_done()
-
             except asyncio.CancelledError:
-                # Graceful shutdown.
+                self._queue.task_done()
                 break
             except Exception as exc:
                 self._errors[0] += 1
                 logger.error('EventWorker error: %s', exc, exc_info=True)
-                # Continue running — one failure must not kill the worker.
+            finally:
+                try:
+                    self._queue.task_done()
+                except ValueError:
+                    pass

@@ -17,6 +17,10 @@ class DirectoryEnumerationDetector(BaseDetector):
     name = "directory_enumeration"
     category = AttackCategory.DIRECTORY_ENUMERATION
     description = "Flags requests to sensitive or commonly scanned paths"
+    version = "1.0"
+
+    def __init__(self) -> None:
+        super().__init__()
 
     def analyze(self, context: RequestContext) -> list[DetectionResult]:
         path = normalize(context.path.split("?", 1)[0])

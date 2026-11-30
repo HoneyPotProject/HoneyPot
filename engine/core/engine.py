@@ -14,16 +14,11 @@ class DetectionEngine:
 
     def __init__(self) -> None:
         self._detectors: dict[str, BaseDetector] = {}
-        self.running: bool = False
 
     @property
     def detectors(self) -> list[BaseDetector]:
         """Return a snapshot list of all registered detectors in registration order."""
         return list(self._detectors.values())
-
-    def register(self, detector: BaseDetector) -> None:
-        """Alias used by some tests and composition roots."""
-        self.register_detector(detector)
 
     def register_detector(self, detector: BaseDetector) -> None:
         """Register a BaseDetector instance.

@@ -3,7 +3,6 @@
 
 import logging
 import os
-from sqlalchemy import event
 from sqlalchemy.ext.asyncio import (
     create_async_engine,
     async_sessionmaker,
@@ -26,17 +25,8 @@ class Base(DeclarativeBase):
 engine = create_async_engine(
     settings.DATABASE_URL,
     echo=False,
-    connect_args={'check_same_thread': False},  # Required for SQLite.
+    connect_args={"check_same_thread": False},  # Required for SQLite.
 )
-
-
-@event.listens_for(engine.sync_engine, 'connect')
-def _set_sqlite_pragma(dbapi_connection, _connection_record):
-    cursor = dbapi_connection.cursor()
-    cursor.execute('PRAGMA journal_mode=WAL')
-    cursor.execute('PRAGMA busy_timeout=5000')
-    cursor.execute('PRAGMA foreign_keys=ON')
-    cursor.close()
 
 # Session factory — each request gets its own session.
 AsyncSessionLocal = async_sessionmaker(
@@ -69,7 +59,7 @@ async def init_db():
     Called once at application startup.
     """
     # Ensure the data directory exists.
-    db_path = settings.DATABASE_URL.replace('sqlite+aiosqlite:///', '')
+    db_path = settings.DATABASE_URL.replace("sqlite+aiosqlite:///", "")
     db_dir = os.path.dirname(db_path)
     if db_dir:
         os.makedirs(db_dir, exist_ok=True)
@@ -80,4 +70,4 @@ async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-    logger.info('Database initialized.')
+    logger.info("Database initialized.")

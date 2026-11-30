@@ -30,11 +30,11 @@ class EventService:
         """Save the event to the database, then push it to live dashboards."""
         try:
             await EventRepository.create(self._session, event_dict)
-            await SourceRepository.upsert(self._session, event_dict['source_ip'], event_dict)
+            await SourceRepository.upsert(self._session, event_dict["source_ip"], event_dict)
             await self._session.commit()
 
         except Exception as exc:
-            logger.error('Failed to persist event %s: %s', event_dict.get('event_id'), exc)
+            logger.error("Failed to persist event %s: %s", event_dict.get("event_id"), exc)
             await self._session.rollback()
             return False
 
@@ -42,26 +42,26 @@ class EventService:
         # Failures here must never affect database integrity.
         try:
             ws_payload = {
-                'type': 'security_event',
-                'data': {
-                    'event_id': event_dict['event_id'],
-                    'source_ip': event_dict['source_ip'],
-                    'timestamp': (
-                        event_dict['timestamp'].isoformat()
-                        if isinstance(event_dict['timestamp'], datetime)
-                        else str(event_dict['timestamp'])
+                "type": "security_event",
+                "data": {
+                    "event_id": event_dict["event_id"],
+                    "source_ip": event_dict["source_ip"],
+                    "timestamp": (
+                        event_dict["timestamp"].isoformat()
+                        if isinstance(event_dict["timestamp"], datetime)
+                        else str(event_dict["timestamp"])
                     ),
-                    'attack_category': event_dict['attack_category'],
-                    'severity': event_dict['severity'],
-                    'confidence': event_dict['confidence'],
-                    'target': event_dict.get('target', '/'),
-                    'method': event_dict.get('method', 'GET'),
-                    'path': event_dict.get('path', '/'),
-                    'detector_names': event_dict.get('detector_names', []),
-                    'detection_reasons': event_dict.get('detection_reasons', []),
+                    "attack_category": event_dict["attack_category"],
+                    "severity": event_dict["severity"],
+                    "confidence": event_dict["confidence"],
+                    "target": event_dict.get("target", "/"),
+                    "method": event_dict.get("method", "GET"),
+                    "path": event_dict.get("path", "/"),
+                    "detector_names": event_dict.get("detector_names", []),
+                    "detection_reasons": event_dict.get("detection_reasons", []),
                 },
             }
             await ws_manager.broadcast(ws_payload)
         except Exception as exc:
-            logger.warning('WebSocket broadcast failed: %s', exc)
+            logger.warning("WebSocket broadcast failed: %s", exc)
         return True

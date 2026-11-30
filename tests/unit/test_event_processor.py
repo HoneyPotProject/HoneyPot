@@ -21,18 +21,18 @@ def test_processor_merges_and_saves():
     sink = MemorySink()
     processor = EventProcessor(sink)
     ctx = RequestContext(
-        source_ip='10.0.0.8',
-        method='GET',
-        path='/x',
+        source_ip="10.0.0.8",
+        method="GET",
+        path="/x",
         query_params=MappingProxyType({}),
         headers=MappingProxyType({}),
-        body=b'',
+        body=b"",
         timestamp=datetime.now(timezone.utc),
-        request_id='req-1',
+        request_id="req-1",
     )
     results = [
-        DetectionResult('A', AttackCategory.XSS, Severity.LOW, 0.4, 'low', {}),
-        DetectionResult('B', AttackCategory.SQL_INJECTION, Severity.HIGH, 0.9, 'high', {'q': '1'}),
+        DetectionResult("A", AttackCategory.XSS, Severity.LOW, 0.4, "low", {}),
+        DetectionResult("B", AttackCategory.SQL_INJECTION, Severity.HIGH, 0.9, "high", {"q": "1"}),
     ]
     event = asyncio.get_event_loop().run_until_complete(processor.process(ctx, results))
     assert event is not None
@@ -45,14 +45,14 @@ def test_processor_skips_empty_results():
     sink = MemorySink()
     processor = EventProcessor(sink)
     ctx = RequestContext(
-        source_ip='10.0.0.8',
-        method='GET',
-        path='/',
+        source_ip="10.0.0.8",
+        method="GET",
+        path="/",
         query_params=MappingProxyType({}),
         headers=MappingProxyType({}),
-        body=b'',
+        body=b"",
         timestamp=datetime.now(timezone.utc),
-        request_id='req-2',
+        request_id="req-2",
     )
     event = asyncio.get_event_loop().run_until_complete(processor.process(ctx, []))
     assert event is None

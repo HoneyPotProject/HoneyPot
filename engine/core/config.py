@@ -15,7 +15,7 @@ class EngineConfig:
 
     # Normalizer
     max_decode_rounds: int = 3
-
+    max_inspected_query_values: int = 50
     # Bounded memory for stateful detectors
     max_tracked_sources: int = 10_000
     max_entries_per_source: int = 200

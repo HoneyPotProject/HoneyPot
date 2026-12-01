@@ -1,4 +1,4 @@
-/* AuthForm.module.css — Vernacular Web 90s form styling */
+/* AuthForm.module.css — Y2K Gel & Metallic Form Styling */
 .form {
   display: flex;
   flex-direction: column;
@@ -10,26 +10,27 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  background: #FFD0E6;
-  border: 2px ridge #CC0044;
-  color: #660022;
-  font-size: 0.9rem;
+  background: linear-gradient(180deg, #FFE6F5 0%, #FFC8E8 100%);
+  border: 1.5px solid #D91688;
+  border-radius: var(--radius-sm);
+  color: #6E0042;
+  font-size: 0.88rem;
   font-weight: 700;
 }
 
 .showPwBtn {
-  background: var(--chrome-silver);
-  border: 2px outset #FFFFFF;
+  background: var(--chrome-surface);
+  border: 1px solid #8FA4C2;
+  border-radius: var(--radius-full);
   cursor: pointer;
-  padding: 2px 5px;
+  padding: 4px 6px;
   display: flex;
   align-items: center;
-  color: #000000;
+  color: #07102B;
 }
-.showPwBtn:active {
-  border-style: inset;
+.showPwBtn:hover {
+  border-color: #0B5FFF;
 }
-.showPwBtn:hover { background: #FFF7A8; }
 
 /* Password strength */
 .strengthWrap {
@@ -46,12 +47,14 @@
 .strengthSegment {
   height: 6px;
   flex: 1;
-  border: 1px inset #808080;
+  border-radius: 999px;
+  border: 1px solid #889CB8;
 }
 .strengthLabel {
-  font-size: 0.78rem;
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
   font-weight: 700;
-  min-width: 60px;
+  min-width: 64px;
   text-align: right;
   color: var(--text-primary);
 }
@@ -59,17 +62,17 @@
 /* Switch link */
 .switchText {
   text-align: center;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   color: var(--text-muted);
 }
 .switchBtn {
   background: none;
   border: none;
-  color: var(--link-blue);
+  color: #0B5FFF;
   font-size: inherit;
   font-weight: 700;
   cursor: pointer;
   padding: 0;
   text-decoration: underline;
 }
-.switchBtn:hover { color: var(--purple); }
+.switchBtn:hover { color: #B8007A; }

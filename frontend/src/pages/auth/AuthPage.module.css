@@ -1,120 +1,107 @@
-/* AuthPage.module.css — Centered Single-Column GeoCities Login Page */
+/* AuthPage.module.css — Y2K Liquid-Chrome & Gel Access Portal */
 .page {
   min-height: 100dvh;
-  padding: var(--space-5) var(--space-3) var(--space-8);
-}
-
-.column {
-  width: 100%;
-  max-width: 580px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.banner {
-  background: linear-gradient(180deg, #000080 0%, #0C175A 100%);
-  border: 3px ridge #C0C0D8;
-  padding: var(--space-4) var(--space-5);
-  text-align: center;
-  color: #FFFFFF;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.bannerTitleRow {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
 }
 
-.bannerTitle {
-  font-size: 1.65rem;
-  font-weight: 700;
-  color: #FFFF00;
-  text-shadow: 2px 2px 0 #000000;
-}
-
-.bannerSub {
-  font-size: 0.9rem;
-  color: #CCF6FF;
+.chromeFrame {
+  width: 100%;
+  max-width: 470px;
+  padding: 2.5px;
+  border-radius: var(--radius-xl);
+  background: var(--chrome-bezel);
+  box-shadow:
+    0 22px 54px rgba(2, 8, 30, 0.72),
+    0 0 34px rgba(0, 238, 255, 0.2);
 }
 
 .card {
   width: 100%;
-  background: var(--panel-bg);
-  border: 3px ridge #B8B8D0;
+  background: var(--panel-surface);
+  border-radius: calc(var(--radius-xl) - 2px);
   overflow: hidden;
   position: relative;
 }
 
-/* Header */
+/* Dark Visor Header so Chromed Display Type hits high contrast */
 .header {
-  padding: var(--space-3) var(--space-5);
+  position: relative;
+  padding: var(--space-5) var(--space-6);
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-1);
-  background: var(--chrome-silver);
-  border-bottom: 2px solid #808080;
+  gap: var(--space-2);
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(0, 238, 255, 0.25) 0%, transparent 50%),
+    radial-gradient(ellipse at 85% 100%, rgba(238, 51, 255, 0.2) 0%, transparent 48%),
+    linear-gradient(160deg, #091742 0%, #050B22 100%);
+  border-bottom: 2px solid #7E96B8;
+}
+
+.topGarnish {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: var(--space-1);
 }
 
 .logo {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
-.logoIcon {
-  width: 34px;
-  height: 34px;
-  background: var(--navy);
-  border: 2px outset #FFFFFF;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #FFFF00;
-}
+
 .logoName {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--navy);
+  font-size: 1.55rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
 }
 
 .tagline {
-  font-size: 0.9rem;
-  color: var(--text-primary);
+  font-size: 0.88rem;
+  color: #C4DCF8;
 }
 
-/* Tabs */
+/* Metallic Chrome Tab Switcher */
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: var(--chrome-silver);
-  border-bottom: 2px solid #808080;
-  padding: 6px 8px 0;
+  background: var(--chrome-surface);
+  border-bottom: 1.5px solid #889CB8;
+  padding: 6px;
   gap: 6px;
 }
 
 .tab {
-  border: 2px outset #FFFFFF;
-  border-bottom: none;
-  background: #C4C0B8;
-  color: var(--text-primary);
-  font-size: 0.9rem;
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid #9CB2CF;
+  border-radius: var(--radius-full);
+  background: linear-gradient(180deg, #FFFFFF 0%, #D8E4F4 100%);
+  color: #07102B;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
   font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   padding: 8px 12px;
   cursor: pointer;
 }
-.tab:hover { background: #FFF7A8; }
+
+.tab:hover {
+  border-color: #0B5FFF;
+}
+
 .tab.activeTab {
-  color: var(--navy);
-  background: var(--panel-bg);
-  text-decoration: underline;
+  background: linear-gradient(180deg, #3B96FF 0%, #0B5FFF 55%, #062C8A 100%);
+  color: #FFFFFF;
+  border-color: #9EEBFF;
+  box-shadow: 0 3px 12px rgba(11, 95, 255, 0.4);
 }
 
 .tabIndicator { display: none; }
@@ -122,5 +109,5 @@
 /* Panels */
 .panel {
   padding: var(--space-5) var(--space-6) var(--space-6);
-  background: var(--panel-bg);
+  background: var(--panel-surface);
 }

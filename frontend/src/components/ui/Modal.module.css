@@ -1,12 +1,15 @@
-/* Modal.module.css — Classic 90s Window Dialog */
+/* Modal.module.css — Y2K Liquid-Chrome Window Dialog */
 .dialog {
   position: fixed;
   margin: auto;
   padding: 0;
-  border: 3px outset #FFFFFF;
-  border-radius: 0;
-  background: var(--chrome-silver);
-  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.65);
+  border: 2px solid #C8D8EE;
+  border-radius: var(--radius-lg);
+  background: var(--panel-surface);
+  box-shadow:
+    0 22px 60px rgba(0, 8, 32, 0.78),
+    0 0 0 1px rgba(0, 238, 255, 0.4),
+    inset 0 1px 0 #FFFFFF;
   max-height: 90dvh;
   overflow: hidden;
 }
@@ -16,13 +19,14 @@
 }
 
 .dialog::backdrop {
-  background: rgba(4, 7, 32, 0.72);
+  background: rgba(4, 9, 28, 0.76);
+  backdrop-filter: blur(5px);
 }
 
 /* Sizes */
 .sm { width: min(380px, 95dvw); }
 .md { width: min(540px, 95dvw); }
-.lg { width: min(720px, 95dvw); }
+.lg { width: min(740px, 95dvw); }
 
 .inner {
   display: flex;
@@ -35,42 +39,46 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
-  border-bottom: 2px solid #808080;
-  background: linear-gradient(90deg, #000080, #1060B0);
+  padding: 12px 18px;
+  border-bottom: 1.5px solid #35589A;
+  background: linear-gradient(135deg, #06102E 0%, #0D2666 55%, #07143A 100%);
   flex-shrink: 0;
 }
 
 .title {
-  font-size: 1rem;
+  font-family: var(--font-techno);
+  font-style: italic;
+  font-size: 0.95rem;
   font-weight: 700;
   color: #FFFFFF;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 10px rgba(0, 238, 255, 0.45);
 }
 
 .closeBtn {
-  background: var(--chrome-silver);
-  border: 2px outset #FFFFFF;
-  border-radius: 0;
-  color: #000000;
-  font-size: 0.9rem;
+  background: var(--chrome-surface);
+  border: 1.5px solid #FFFFFF;
+  border-radius: var(--radius-full);
+  color: #07102B;
   cursor: pointer;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   flex-shrink: 0;
 }
 
-.closeBtn:active {
-  border-style: inset;
+.closeBtn:hover {
+  background: linear-gradient(180deg, #FF7AE0 0%, #D91688 100%);
+  color: #FFFFFF;
 }
 
 .body {
   padding: var(--space-5);
   overflow-y: auto;
   flex: 1;
-  background: var(--panel-bg);
+  background: var(--panel-surface);
   color: var(--text-primary);
 }

@@ -1,88 +1,115 @@
-/* PageLayout.module.css — Centered Single-Column GeoCities Homepage */
+/* PageLayout.module.css — Y2K Liquid-Chrome & Gel Cyber-Console Shell */
 
 .pageWrap {
   min-height: 100dvh;
-  padding: var(--space-4) var(--space-3) var(--space-8);
+  padding: var(--space-5) var(--space-4) var(--space-8);
 }
 
 .column {
   width: 100%;
-  max-width: 940px;
+  max-width: 1120px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
 }
 
-/* ── Top Banner ─────────────────────────────────────────── */
-.headerBanner {
-  background: linear-gradient(180deg, #000080 0%, #0C175A 100%);
-  border: 3px ridge #C0C0D8;
-  padding: var(--space-4) var(--space-5);
-  color: #FFFFFF;
+/* ── Top Metallic Chrome & Dark Visor Header ────────────── */
+.chromeShell {
+  padding: 2px;
+  border-radius: var(--radius-xl);
+  background: var(--chrome-bezel);
+  box-shadow:
+    0 16px 40px rgba(2, 8, 30, 0.65),
+    0 0 28px rgba(0, 238, 255, 0.16);
+}
+
+.headerVisor {
+  position: relative;
+  overflow: hidden;
+  border-radius: calc(var(--radius-xl) - 2px);
+  background:
+    radial-gradient(ellipse at 14% 0%, rgba(0, 238, 255, 0.2) 0%, transparent 48%),
+    radial-gradient(ellipse at 88% 100%, rgba(238, 51, 255, 0.18) 0%, transparent 46%),
+    linear-gradient(160deg, #091742 0%, #050B22 60%, #091438 100%);
+  padding: var(--space-4) var(--space-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.brandGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.brandText {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  text-align: center;
-}
-
-.titleRow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
+  gap: 2px;
 }
 
 .siteTitle {
-  font-size: clamp(1.5rem, 3.2vw, 2.15rem);
-  font-weight: 700;
-  color: #FFFF00;
-  text-shadow: 2px 2px 0 #000000;
-  letter-spacing: 0.02em;
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
 }
 
 .siteSubtitle {
-  font-size: 0.95rem;
-  color: #E0F7FF;
+  font-size: 0.85rem;
+  color: #C4DCF8;
+  letter-spacing: 0.02em;
 }
 
-.ornamentBar {
+.telemetryCluster {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-3);
   flex-wrap: wrap;
 }
 
-.liveBlinkBadge {
+.statusCapsule {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  background: #000000;
-  color: #00FF66;
-  border: 2px outset #A0A0C0;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  font-weight: 700;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(8, 20, 56, 0.9);
+  border: 1px solid rgba(0, 238, 255, 0.6);
+  color: #E2F7FF;
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
-.liveBlinkWord {
-  color: #FFFF00;
+.statusOrb {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--lime);
+  box-shadow: 0 0 8px var(--lime);
 }
 
-/* ── Horizontal 90s Navigation Bar ──────────────────────── */
+/* ── Liquid-Chrome Nav Bar with Gel Pills ───────────────── */
 .navBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-3);
-  background: var(--chrome-silver);
-  border: 3px ridge #FFFFFF;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--chrome-surface);
+  border: 1.5px solid #FFFFFF;
+  box-shadow:
+    0 8px 22px rgba(2, 8, 30, 0.4),
+    inset 0 -2px 4px rgba(84, 102, 130, 0.45);
 }
 
 .navLinks {
@@ -93,35 +120,54 @@
 }
 
 .navLink {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  background: #ECE9D8;
-  border: 2px outset #FFFFFF;
-  color: var(--link-blue);
-  font-size: 0.9rem;
+  gap: 7px;
+  padding: 7px 16px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(210, 224, 244, 0.88) 100%);
+  border: 1.5px solid #9CB2CF;
+  color: #07102B;
+  font-family: var(--font-display);
+  font-size: 0.74rem;
   font-weight: 700;
-  text-decoration: underline;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(4, 12, 36, 0.16);
+  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
 }
 
-.navLink:visited {
-  color: var(--link-blue);
+.navLink::before {
+  content: "";
+  position: absolute;
+  inset: 1px 4px auto 4px;
+  height: 44%;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.85), transparent 85%);
+  pointer-events: none;
 }
 
 .navLink:hover {
-  background: #FFF7A8;
-}
-
-.navLink:active {
-  border-style: inset;
+  border-color: #0B5FFF;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(11, 95, 255, 0.25);
 }
 
 .navLinkActive {
-  background: var(--navy);
-  color: #FFFF00 !important;
-  border: 2px inset #808080;
-  text-decoration: none;
+  background: linear-gradient(180deg, #3B96FF 0%, #0B5FFF 54%, #062C8A 100%);
+  color: #FFFFFF;
+  border-color: #9EEBFF;
+  box-shadow:
+    0 4px 14px rgba(11, 95, 255, 0.45),
+    0 0 12px rgba(0, 238, 255, 0.35);
+}
+
+.navLinkActive:hover {
+  color: #FFFFFF;
+  border-color: #FFFFFF;
 }
 
 .userStrip {
@@ -132,30 +178,45 @@
 }
 
 .userGreeting {
-  font-size: 0.85rem;
-  color: #111111;
-  background: var(--panel-bg);
-  border: 1px inset #808080;
-  padding: 3px 8px;
+  font-family: var(--font-pixel);
+  font-size: 0.68rem;
+  color: #07102B;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid #9CB2CF;
+  border-radius: var(--radius-full);
+  padding: 5px 12px;
 }
 
 .signOutBtn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  background: #FFD6EB;
-  border: 2px outset #FFFFFF;
-  color: #660022;
-  font-size: 0.84rem;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(180deg, #FF6CD0 0%, #D91688 55%, #82044E 100%);
+  border: 1.5px solid #FFD2F2;
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
   font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 10px rgba(217, 22, 136, 0.35);
 }
 
-.signOutBtn:active {
-  border-style: inset;
+.signOutBtn::before {
+  content: "";
+  position: absolute;
+  inset: 1px 4px auto 4px;
+  height: 44%;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.7), transparent 85%);
+  pointer-events: none;
 }
 
-/* ── Main Content Column ────────────────────────────────── */
+/* ── Main Content ───────────────────────────────────────── */
 .content {
   display: flex;
   flex-direction: column;
@@ -163,11 +224,36 @@
   min-width: 0;
 }
 
+/* ── Subtle Synthetic Console Footer ────────────────────── */
+.consoleFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-md);
+  background: rgba(7, 16, 43, 0.88);
+  border: 1px solid rgba(136, 168, 220, 0.42);
+  color: #C4DCF8;
+  font-family: var(--font-pixel);
+  font-size: 0.66rem;
+  letter-spacing: 0.07em;
+}
+
+.footerHolo {
+  background: linear-gradient(90deg, #00EEFF, #FFFFFF, #EE33FF);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
 @media (max-width: 640px) {
   .pageWrap {
-    padding: var(--space-2);
+    padding: var(--space-3) var(--space-2) var(--space-6);
   }
-  .headerBanner {
-    padding: var(--space-3);
+  .headerVisor {
+    padding: var(--space-3) var(--space-4);
   }
 }

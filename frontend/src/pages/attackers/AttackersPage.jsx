@@ -1,12 +1,12 @@
 // ── AttackersPage.jsx ──────────────────────────────────────
-// Source IP intelligence and attacker profiles in Vernacular Web 90s style.
+// Source IP intelligence and attacker profiles in Y2K aesthetic.
 
 import { useState, useEffect, useCallback } from 'react';
 import { apiRequest } from '../../services/api';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { RainbowRule, TwinkleSparkle } from '../../components/vernacular/VernacularOrnaments';
+import { GelOrb, LensFlareDivider, PixelLabel } from '../../components/y2k/Y2KOrnaments';
 import { Users, RefreshCw } from 'lucide-react';
 import styles from '../dashboard/DashboardPage.module.css';
 
@@ -40,9 +40,10 @@ export function AttackersPage() {
     <div className={styles.page}>
       <section className={styles.welcome}>
         <div className={styles.welcomeText}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <TwinkleSparkle size={16} />
-            <h2 className={styles.greeting}>Attacker Intelligence Registry</h2>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <GelOrb size={20} chrome />
+            <h2 className={`${styles.greeting} y2k-chrome-text`}>ATTACKER INTELLIGENCE</h2>
+            <PixelLabel>HOST.INDEX</PixelLabel>
           </div>
           <p className={styles.subtitle}>
             Aggregated threat profiles grouped by observed intruder IP address.
@@ -59,7 +60,7 @@ export function AttackersPage() {
         </Button>
       </section>
 
-      <RainbowRule />
+      <LensFlareDivider />
 
       <Card padding="none" className={styles.tableCard}>
         {sources.length === 0 ? (
@@ -85,9 +86,10 @@ export function AttackersPage() {
                     <td>
                       <code
                         style={{
-                          background: '#ECE8D8',
-                          padding: '3px 7px',
-                          border: '1px inset #808080',
+                          background: '#E8F0FA',
+                          padding: '3px 8px',
+                          borderRadius: '6px',
+                          border: '1px solid #96AAC4',
                           fontFamily: 'var(--font-mono)',
                           fontWeight: 700,
                         }}

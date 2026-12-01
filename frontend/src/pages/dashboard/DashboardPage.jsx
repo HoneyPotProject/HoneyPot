@@ -8,7 +8,7 @@ import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
-import { RainbowRule, TwinkleSparkle } from '../../components/vernacular/VernacularOrnaments';
+import { GelOrb, LensFlareDivider, PixelLabel } from '../../components/y2k/Y2KOrnaments';
 import {
   ShieldAlert,
   AlertOctagon,
@@ -168,11 +168,11 @@ export function DashboardPage() {
       {/* Decoy Status Header */}
       <section className={styles.welcome}>
         <div className={styles.welcomeText}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-            <TwinkleSparkle size={16} />
-            <Radio size={18} color="#000080" />
-            <h2 className={styles.greeting}>Honeypot Decoy Active</h2>
-            <span className={`${styles.blinkNotice} blink-90s`}>LIVE TRAP!</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <GelOrb size={20} />
+            <Radio size={18} color="#00EEFF" />
+            <h2 className={`${styles.greeting} y2k-chrome-text`}>HONEYPOT DECOY ACTIVE</h2>
+            <span className={styles.blinkNotice}>SENSOR // ONLINE</span>
           </div>
           <p className={styles.subtitle}>
             Listening for unauthorized probes on <strong>port 8080</strong>. All attacks are safely trapped and recorded.
@@ -191,7 +191,7 @@ export function DashboardPage() {
         </div>
       </section>
 
-      <RainbowRule />
+      <LensFlareDivider />
 
       {/* Top Stat Cards */}
       <section aria-label="Stats" className={styles.statsGrid}>
@@ -212,23 +212,28 @@ export function DashboardPage() {
       {/* Attack Categories Distribution */}
       {stats.category_distribution && Object.keys(stats.category_distribution).length > 0 && (
         <Card>
-          <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--navy)', marginBottom: '10px' }}>
-            Attacks by Category
-          </h3>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#07102B' }}>
+              Attacks by Category
+            </h3>
+            <PixelLabel>VECTOR.DIST</PixelLabel>
+          </div>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
             {Object.entries(stats.category_distribution).map(([cat, count]) => (
               <div
                 key={cat}
                 style={{
-                  border: '2px outset #FFFFFF',
-                  padding: '4px 10px',
-                  background: 'var(--chrome-silver)',
+                  border: '1.5px solid #96AAC4',
+                  borderRadius: '999px',
+                  padding: '5px 12px',
+                  background: 'var(--chrome-surface)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
+                  boxShadow: '0 2px 6px rgba(3, 10, 32, 0.15)',
                 }}
               >
-                <span style={{ fontWeight: 700, fontSize: '0.85rem' }}>{cat.toUpperCase()}</span>
+                <span style={{ fontWeight: 700, fontSize: '0.78rem', fontFamily: 'var(--font-display)', color: '#07102B' }}>{cat.toUpperCase()}</span>
                 <Badge variant="primary">{count}</Badge>
               </div>
             ))}
@@ -236,7 +241,7 @@ export function DashboardPage() {
         </Card>
       )}
 
-      <RainbowRule />
+      <LensFlareDivider />
 
       {/* Recent Attacks Stream Table */}
       <section className={styles.recentSection}>
@@ -244,8 +249,8 @@ export function DashboardPage() {
           <h2 className={styles.sectionTitle}>Recent Intercepted Attacks</h2>
           <span className={styles.streamStatus}>
             {streamStatus === 'connected'
-              ? '* LIVE WEBSOCKET STREAM ACTIVE *'
-              : 'Auto-refreshing every 3s'}
+              ? 'LIVE WEBSOCKET STREAM // ACTIVE'
+              : 'POLLING // 3S INTERVAL'}
           </span>
         </div>
 
@@ -287,12 +292,12 @@ export function DashboardPage() {
                         </strong>
                       </td>
                       <td>
-                        <code style={{ background: '#ECE8D8', padding: '2px 6px', border: '1px inset #808080', fontFamily: 'var(--font-mono)' }}>
+                        <code style={{ background: '#E8F0FA', padding: '3px 8px', borderRadius: '6px', border: '1px solid #96AAC4', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
                           {evt.source_ip}
                         </code>
                       </td>
                       <td>
-                        <span style={{ fontWeight: 700, marginRight: '6px', fontFamily: 'var(--font-mono)' }}>{evt.method}</span>
+                        <span style={{ fontWeight: 700, marginRight: '6px', fontFamily: 'var(--font-mono)', color: '#0B5FFF' }}>{evt.method}</span>
                         <code style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                           {evt.path?.length > 40 ? evt.path.slice(0, 40) + '...' : evt.path}
                         </code>

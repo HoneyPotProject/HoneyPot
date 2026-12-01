@@ -1,17 +1,30 @@
-/* Badge.module.css — Vernacular Web 90s beveled status tags */
+/* Badge.module.css — Y2K Glossy Gel Pill Capsules */
 .badge {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px;
-  border-radius: 0;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   white-space: nowrap;
   text-transform: uppercase;
-  border: 1px outset #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 2px 6px rgba(4, 10, 32, 0.22);
+  overflow: hidden;
+}
+
+.badge::before {
+  content: "";
+  position: absolute;
+  inset: 1px 3px auto 3px;
+  height: 45%;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.65), transparent 85%);
+  pointer-events: none;
 }
 
 .dot {
@@ -22,10 +35,10 @@
   flex-shrink: 0;
 }
 
-.default   { background: var(--chrome-silver); color: #111111; }
-.primary   { background: var(--navy);          color: #FFFF00; }
-.secondary { background: #B5F4FF;              color: #000000; }
-.success   { background: #B8FFC8;              color: #004D1A; }
-.warning   { background: #FFF070;              color: #000000; }
-.danger    { background: #FFD0E6;              color: #800033; }
-.info      { background: #CCF2FF;              color: #003366; }
+.default   { background: var(--chrome-surface); color: #07102B; border-color: #9FB2CC; }
+.primary   { background: linear-gradient(180deg, #3B96FF 0%, #0B5FFF 100%); color: #FFFFFF; border-color: #A6EEFF; }
+.secondary { background: linear-gradient(180deg, #9BF6FF 0%, #00B8E6 100%); color: #03152A; border-color: #FFFFFF; }
+.success   { background: linear-gradient(180deg, #A3FFD6 0%, #00B86B 100%); color: #022916; border-color: #E2FFF2; }
+.warning   { background: linear-gradient(180deg, #FFD38A 0%, #FF7700 100%); color: #1F0B00; border-color: #FFF0CC; }
+.danger    { background: linear-gradient(180deg, #FF7AE0 0%, #C8007A 100%); color: #FFFFFF; border-color: #FFD6F4; }
+.info      { background: linear-gradient(180deg, #C6EBFF 0%, #2C84FF 100%); color: #FFFFFF; border-color: #FFFFFF; }

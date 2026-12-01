@@ -8,7 +8,7 @@ import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { RainbowRule, TwinkleSparkle } from '../../components/vernacular/VernacularOrnaments';
+import { GelOrb, LensFlareDivider } from '../../components/y2k/Y2KOrnaments';
 import {
   Search,
   RefreshCw,
@@ -24,11 +24,11 @@ import { EventInspectorModal } from './EventInspectorModal';
 import styles from './EventsPage.module.css';
 
 const SEVERITY_OPTIONS = [
-  { value: '', label: 'All', color: '#D4D0C8' },
-  { value: 'critical', label: 'Critical', color: '#FF3399' },
-  { value: 'high', label: 'High', color: '#FF6600' },
-  { value: 'medium', label: 'Medium', color: '#00CCFF' },
-  { value: 'low', label: 'Low', color: '#00FF66' },
+  { value: '', label: 'All', color: '#DCE5F2' },
+  { value: 'critical', label: 'Critical', color: '#FF38B8' },
+  { value: 'high', label: 'High', color: '#FF8833' },
+  { value: 'medium', label: 'Medium', color: '#00B8E6' },
+  { value: 'low', label: 'Low', color: '#00C878' },
 ];
 
 const CATEGORY_OPTIONS = [
@@ -302,9 +302,9 @@ export function EventsPage() {
       <header className={styles.heroBanner}>
         <div className={styles.heroTitleGroup}>
           <span className={styles.heroEyebrow}>
-            <TwinkleSparkle size={14} />
+            <GelOrb size={14} />
             <span className={`${styles.pulseDot} ${pulseClass}`} aria-hidden="true" />
-            Threat Telemetry Stream
+            THREAT TELEMETRY STREAM
             <span
               className={`${styles.streamBadge} ${
                 !liveEnabled || streamStatus !== 'connected' ? styles.streamBadgeMuted : ''
@@ -313,7 +313,7 @@ export function EventsPage() {
               {streamLabel}
             </span>
           </span>
-          <h2 className={styles.heroTitle}>Events Explorer</h2>
+          <h2 className={`${styles.heroTitle} y2k-chrome-text`}>EVENTS EXPLORER</h2>
           <p className={styles.heroSubtitle}>
             Inspect attack payloads, correlate attacker IPs, and triage live honeypot detections.
           </p>
@@ -347,7 +347,7 @@ export function EventsPage() {
         </div>
       </header>
 
-      <RainbowRule />
+      <LensFlareDivider />
 
       {/* Severity Quick Pills + View Mode Switcher */}
       <div className={styles.toolbarRow}>
@@ -538,7 +538,7 @@ export function EventsPage() {
                         <span className={styles.categoryTitle}>
                           {formatCategory(evt.attack_category)}
                         </span>
-                        {isLiveNew && <span className={`${styles.liveTag} blink-90s`}>LIVE!</span>}
+                        {isLiveNew && <span className={styles.liveTag}>LIVE</span>}
                       </td>
                       <td data-label="Source IP">
                         <code className={styles.ipCode}>{evt.source_ip}</code>
@@ -600,7 +600,7 @@ export function EventsPage() {
                 <div>
                   <h2 className={styles.feedCardTitle}>
                     {formatCategory(evt.attack_category)}
-                    {isLiveNew && <span className={`${styles.liveTag} blink-90s`}>LIVE!</span>}
+                    {isLiveNew && <span className={styles.liveTag}>LIVE</span>}
                   </h2>
                 </div>
 
@@ -612,7 +612,7 @@ export function EventsPage() {
 
                 <div className={styles.feedCardFooter}>
                   <span>{new Date(evt.timestamp).toLocaleString()}</span>
-                  <span style={{ color: 'var(--black)', textDecoration: 'underline' }}>
+                  <span style={{ color: '#0B5FFF', fontWeight: 700 }}>
                     Inspect →
                   </span>
                 </div>

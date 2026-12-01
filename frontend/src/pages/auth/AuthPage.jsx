@@ -1,5 +1,5 @@
 // ── AuthPage.jsx ──────────────────────────────────────────
-// Combined Login + Signup page in Vernacular Web 90s style.
+// Combined Login + Signup page in Y2K liquid-chrome & translucent gel aesthetic.
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -7,12 +7,10 @@ import { useAuth } from '../../hooks/useAuth';
 import { LoginForm }  from '../../components/auth/LoginForm';
 import { SignupForm } from '../../components/auth/SignupForm';
 import {
-  RainbowRule,
-  TwinkleSparkle,
-  UnderConstructionBadge,
-  VernacularFooter,
-} from '../../components/vernacular/VernacularOrnaments';
-import { Hexagon } from 'lucide-react';
+  GelOrb,
+  PixelLabel,
+  WireframeGlobe,
+} from '../../components/y2k/Y2KOrnaments';
 import styles from './AuthPage.module.css';
 
 export function AuthPage() {
@@ -27,37 +25,24 @@ export function AuthPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.column}>
-        <header className={styles.banner}>
-          <div className={styles.bannerTitleRow}>
-            <TwinkleSparkle size={20} />
-            <h1 className={styles.bannerTitle}>~* HoneyPot Threat Observatory *~</h1>
-            <TwinkleSparkle alt size={20} />
-          </div>
-          <p className={styles.bannerSub}>
-            Authorized Cyber-Defense Homestead &bull;{' '}
-            <span className="blink-90s" style={{ color: '#FFFF00', fontWeight: 700 }}>
-              WELCOME!
-            </span>
-          </p>
-          <UnderConstructionBadge label="SYSOP ACCESS GATE" />
-        </header>
-
-        <RainbowRule />
-
+      <div className={styles.chromeFrame}>
         <div className={styles.card}>
-          {/* Header */}
+          {/* Dark Visor Header with Chromed Type */}
           <div className={styles.header}>
-            <div className={styles.logo}>
-              <span className={styles.logoIcon}>
-                <Hexagon size={20} strokeWidth={2.5} />
-              </span>
-              <span className={styles.logoName}>HoneyPot Control Room</span>
+            <div className={styles.topGarnish}>
+              <PixelLabel>AUTH.GATE // Y2K</PixelLabel>
+              <GelOrb size={20} chrome />
             </div>
+
+            <div className={styles.logo}>
+              <WireframeGlobe size={34} />
+              <h1 className={`${styles.logoName} y2k-chrome-text`}>HONEYPOT</h1>
+            </div>
+
             <p className={styles.tagline}>
               {tab === 'login'
-                ? 'Welcome back! Enter your SysOp credentials to enter.'
-                : 'Create your administrator account to get started.'}
+                ? 'Authenticate to access the Threat Observatory.'
+                : 'Initialize your administrator access profile.'}
             </p>
           </div>
 
@@ -109,10 +94,6 @@ export function AuthPage() {
             <SignupForm onSuccess={() => navigate('/dashboard')} onSwitchTab={() => setTab('login')} />
           </div>
         </div>
-
-        <RainbowRule />
-
-        <VernacularFooter />
       </div>
     </div>
   );

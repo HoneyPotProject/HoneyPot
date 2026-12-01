@@ -1,5 +1,5 @@
 // ── EventsPage.jsx ─────────────────────────────────────────
-// Searchable, filterable security events explorer
+// Searchable, filterable SOC security events explorer with immersive inspector
 
 import { useState, useEffect, useCallback } from 'react';
 import { apiRequest } from '../../services/api';
@@ -7,9 +7,61 @@ import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { Modal } from '../../components/ui/Modal';
-import { Search, Filter, RefreshCw, Terminal, Eye } from 'lucide-react';
-import styles from '../dashboard/DashboardPage.module.css';
+import {
+  Search,
+  RefreshCw,
+  Terminal,
+  Eye,
+  Download,
+  LayoutGrid,
+  Table2,
+  Radio,
+  X,
+} from 'lucide-react';
+import { EventInspectorModal } from './EventInspectorModal';
+import styles from './EventsPage.module.css';
+
+const SEVERITY_OPTIONS = [
+  { value: '', label: 'All', color: 'var(--cream-dark)' },
+  { value: 'critical', label: 'Critical', color: 'var(--pink)' },
+  { value: 'high', label: 'High', color: 'var(--orange)' },
+  { value: 'medium', label: 'Medium', color: 'var(--sky)' },
+  { value: 'low', label: 'Low', color: 'var(--lime)' },
+];
+
+const CATEGORY_OPTIONS = [
+  { value: '', label: 'All Categories' },
+  { value: 'sql_injection', label: 'SQL Injection' },
+  { value: 'xss', label: 'XSS' },
+  { value: 'path_traversal', label: 'Path Traversal' },
+  { value: 'command_injection', label: 'Command Injection' },
+  { value: 'directory_enumeration', label: 'Directory Enumeration' },
+  { value: 'brute_force', label: 'Brute Force' },
+  { value: 'suspicious_request', label: 'Suspicious Request' },
+];
+
+function getSeverityBadgeVariant(severity) {
+  switch (severity?.toLowerCase()) {
+    case 'critical': return 'danger';
+    case 'high': return 'warning';
+    case 'medium': return 'info';
+    case 'low': return 'success';
+    default: return 'default';
+  }
+}
+
+function getSeverityBarClass(severity) {
+  switch (severity?.toLowerCase()) {
+    case 'critical': return styles.sevBarCritical;
+    case 'high': return styles.sevBarHigh;
+    case 'medium': return styles.sevBarMedium;
+    default: return styles.sevBarLow;
+  }
+}
+
+function formatCategory(cat) {
+  return cat ? cat.replace(/_/g, ' ') : 'Unknown';
+}
 
 export function EventsPage() {
   const [events, setEvents] = useState([]);
@@ -18,23 +70,37 @@ export function EventsPage() {
   const [pageSize] = useState(20);
   const [severityFilter, setSeverityFilter] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
+  const [ipFilter, setIpFilter] = useState('');
   const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('timestamp');
+  const [sortDir, setSortDir] = useState('desc');
+  const [viewMode, setViewMode] = useState('table');
+  const [autoRefresh, setAutoRefresh] = useState(false);
   const [loading, setLoading] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
+
+  const buildFilterParams = useCallback(
+    (includePagination = true) => {
+      const params = new URLSearchParams();
+      if (includePagination) {
+        params.append('page', String(page));
+        params.append('page_size', String(pageSize));
+        params.append('sort_by', sortBy);
+        params.append('sort_dir', sortDir);
+      }
+      if (severityFilter) params.append('severity', severityFilter);
+      if (categoryFilter) params.append('attack_category', categoryFilter);
+      if (ipFilter) params.append('source_ip', ipFilter);
+      if (search) params.append('search', search);
+      return params;
+    },
+    [page, pageSize, sortBy, sortDir, severityFilter, categoryFilter, ipFilter, search]
+  );
 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
     try {
-      const params = new URLSearchParams({
-        page: String(page),
-        page_size: String(pageSize),
-        sort_by: 'timestamp',
-        sort_dir: 'desc',
-      });
-      if (severityFilter) params.append('severity', severityFilter);
-      if (categoryFilter) params.append('attack_category', categoryFilter);
-      if (search) params.append('search', search);
-
+      const params = buildFilterParams(true);
       const res = await apiRequest(`/api/events?${params.toString()}`);
       setEvents(res.events || []);
       setTotal(res.total || 0);
@@ -43,48 +109,152 @@ export function EventsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, pageSize, severityFilter, categoryFilter, search]);
+  }, [buildFilterParams]);
 
   useEffect(() => {
-    fetchEvents();
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) fetchEvents();
+    });
+    return () => {
+      active = false;
+    };
   }, [fetchEvents]);
 
-  const getSeverityBadgeVariant = (severity) => {
-    switch (severity?.toLowerCase()) {
-      case 'critical': return 'danger';
-      case 'high': return 'warning';
-      case 'medium': return 'info';
-      default: return 'neutral';
+  useEffect(() => {
+    if (!autoRefresh) return;
+    const id = setInterval(fetchEvents, 10000);
+    return () => clearInterval(id);
+  }, [autoRefresh, fetchEvents]);
+
+  const handleExportCsv = () => {
+    const params = buildFilterParams(false);
+    const base = import.meta.env.VITE_API_BASE_URL || '';
+    window.open(`${base}/api/events/export?${params.toString()}`, '_blank', 'noopener');
+  };
+
+  const hasActiveFilters = Boolean(severityFilter || categoryFilter || ipFilter || search);
+
+  const clearFilters = () => {
+    setSeverityFilter('');
+    setCategoryFilter('');
+    setIpFilter('');
+    setSearch('');
+    setPage(1);
+  };
+
+  const selectedIndex = selectedEvent
+    ? events.findIndex((e) => e.event_id === selectedEvent.event_id)
+    : -1;
+
+  const handleOpenRelated = async (eventId) => {
+    const existing = events.find((e) => e.event_id === eventId);
+    if (existing) {
+      setSelectedEvent(existing);
+      return;
+    }
+    try {
+      const fetched = await apiRequest(`/api/events/${encodeURIComponent(eventId)}`);
+      if (fetched) setSelectedEvent(fetched);
+    } catch (err) {
+      console.error('Failed to load related event:', err);
     }
   };
 
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
   return (
     <div className={styles.page}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-        <div>
-          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '-0.02em' }}>
-            Events Explorer
-          </h1>
-          <p style={{ color: 'var(--text-faint)', fontSize: '0.9rem', marginTop: '2px' }}>
-            Browse, filter, and inspect detailed attack payloads.
+      {/* Tactical Command Hero */}
+      <header className={styles.heroBanner}>
+        <div className={styles.heroTitleGroup}>
+          <span className={styles.heroEyebrow}>
+            <span className={styles.pulseDot} aria-hidden="true" />
+            Threat Telemetry Stream
+          </span>
+          <h1 className={styles.heroTitle}>Events Explorer</h1>
+          <p className={styles.heroSubtitle}>
+            Inspect attack payloads, correlate attacker IPs, and triage live honeypot detections.
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={fetchEvents}
-          leftIcon={<RefreshCw size={14} className={loading ? 'animate-spin' : ''} />}
-        >
-          Refresh
-        </Button>
+        <div className={styles.heroActions}>
+          <Button
+            variant={autoRefresh ? 'primary' : 'outline'}
+            size="sm"
+            onClick={() => setAutoRefresh((v) => !v)}
+            leftIcon={<Radio size={14} />}
+          >
+            {autoRefresh ? 'Live: On' : 'Live: Off'}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportCsv}
+            leftIcon={<Download size={14} />}
+          >
+            Export CSV
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={fetchEvents}
+            leftIcon={<RefreshCw size={14} className={loading ? 'spinner' : ''} />}
+          >
+            Refresh
+          </Button>
+        </div>
+      </header>
+
+      {/* Severity Quick Pills + View Mode Switcher */}
+      <div className={styles.toolbarRow}>
+        <div className={styles.severityPills} role="group" aria-label="Filter by severity">
+          {SEVERITY_OPTIONS.map((opt) => {
+            const active = severityFilter === opt.value;
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                className={`${styles.sevPill} ${active ? styles.sevPillActive : ''}`}
+                onClick={() => {
+                  setSeverityFilter(opt.value);
+                  setPage(1);
+                }}
+              >
+                <span
+                  className={styles.sevDot}
+                  style={{ background: opt.color }}
+                  aria-hidden="true"
+                />
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className={styles.viewToggle} role="group" aria-label="Layout view mode">
+          <button
+            type="button"
+            className={`${styles.viewBtn} ${viewMode === 'table' ? styles.viewBtnActive : ''}`}
+            onClick={() => setViewMode('table')}
+          >
+            <Table2 size={14} /> Table
+          </button>
+          <button
+            type="button"
+            className={`${styles.viewBtn} ${viewMode === 'feed' ? styles.viewBtnActive : ''}`}
+            onClick={() => setViewMode('feed')}
+          >
+            <LayoutGrid size={14} /> Cards
+          </button>
+        </div>
       </div>
 
       {/* Filters Bar */}
-      <Card style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <div style={{ flex: '1 1 240px' }}>
+      <Card className={styles.filterCard}>
+        <div className={styles.searchWrap}>
           <Input
-            placeholder="Search by IP, path, or reason..."
+            placeholder="Search by IP, path, or detection reason..."
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
@@ -94,122 +264,207 @@ export function EventsPage() {
           />
         </div>
 
-        <select
-          value={severityFilter}
-          onChange={(e) => {
-            setSeverityFilter(e.target.value);
-            setPage(1);
-          }}
-          style={{
-            padding: '8px 12px',
-            border: '2px solid var(--black)',
-            borderRadius: '4px',
-            fontWeight: 700,
-            background: 'var(--cream-dark)',
-            fontSize: '0.85rem',
-          }}
-        >
-          <option value="">All Severities</option>
-          <option value="critical">Critical</option>
-          <option value="high">High</option>
-          <option value="medium">Medium</option>
-          <option value="low">Low</option>
-        </select>
+        {ipFilter && (
+          <span className={styles.ipChip}>
+            IP: {ipFilter}
+            <button
+              type="button"
+              aria-label="Clear IP filter"
+              onClick={() => {
+                setIpFilter('');
+                setPage(1);
+              }}
+              style={{ background: 'none', border: 'none', display: 'inline-flex' }}
+            >
+              <X size={13} />
+            </button>
+          </span>
+        )}
 
         <select
+          className={styles.selectInput}
+          aria-label="Filter by attack category"
           value={categoryFilter}
           onChange={(e) => {
             setCategoryFilter(e.target.value);
             setPage(1);
           }}
-          style={{
-            padding: '8px 12px',
-            border: '2px solid var(--black)',
-            borderRadius: '4px',
-            fontWeight: 700,
-            background: 'var(--cream-dark)',
-            fontSize: '0.85rem',
-          }}
         >
-          <option value="">All Categories</option>
-          <option value="sql_injection">SQL Injection</option>
-          <option value="xss">XSS</option>
-          <option value="path_traversal">Path Traversal</option>
-          <option value="command_injection">Command Injection</option>
-          <option value="directory_enumeration">Directory Enumeration</option>
-          <option value="brute_force">Brute Force</option>
-          <option value="suspicious_request">Suspicious Request</option>
+          {CATEGORY_OPTIONS.map((cat) => (
+            <option key={cat.value} value={cat.value}>
+              {cat.label}
+            </option>
+          ))}
         </select>
 
-        <span style={{ fontSize: '0.85rem', fontWeight: 700, marginLeft: 'auto' }}>
-          Total: {total} events
-        </span>
+        <select
+          className={styles.selectInput}
+          aria-label="Sort events"
+          value={`${sortBy}:${sortDir}`}
+          onChange={(e) => {
+            const [by, dir] = e.target.value.split(':');
+            setSortBy(by);
+            setSortDir(dir);
+            setPage(1);
+          }}
+        >
+          <option value="timestamp:desc">Newest First</option>
+          <option value="timestamp:asc">Oldest First</option>
+          <option value="confidence:desc">Highest Confidence</option>
+          <option value="severity:desc">Highest Severity</option>
+        </select>
+
+        {hasActiveFilters && (
+          <Button variant="ghost" size="sm" onClick={clearFilters}>
+            Clear
+          </Button>
+        )}
+
+        <span className={styles.totalCount}>{total} events</span>
       </Card>
 
-      {/* Events Table */}
-      <Card padding="none" className={styles.tableCard}>
-        {events.length === 0 ? (
-          <div className={styles.empty}>
-            <Terminal size={32} />
-            <p style={{ fontWeight: 700 }}>No security events match your filters.</p>
+      {/* Events Content (Table or Feed Cards) */}
+      {events.length === 0 ? (
+        <Card padding="none">
+          <div className={styles.emptyState}>
+            <Terminal size={36} />
+            <p style={{ fontWeight: 800, color: 'var(--black)' }}>
+              No security events match your current filters.
+            </p>
+            {hasActiveFilters && (
+              <Button variant="outline" size="sm" onClick={clearFilters}>
+                Reset Filters
+              </Button>
+            )}
           </div>
-        ) : (
-          <div className={styles.tableWrap}>
+        </Card>
+      ) : viewMode === 'table' ? (
+        <Card padding="none" style={{ overflow: 'hidden' }}>
+          <div
+            tabIndex={0}
+            role="region"
+            aria-labelledby="events-table-caption"
+            className={styles.tableRegion}
+          >
             <table className={styles.table}>
+              <caption id="events-table-caption" className={styles.tableCaption}>
+                Security events log
+              </caption>
               <thead>
                 <tr>
                   <th>Severity</th>
-                  <th>Category</th>
+                  <th>Attack Category</th>
                   <th>Source IP</th>
-                  <th>Method & Target</th>
+                  <th>Method &amp; Target</th>
+                  <th>Confidence</th>
                   <th>Timestamp</th>
-                  <th>Details</th>
+                  <th>Inspect</th>
                 </tr>
               </thead>
               <tbody>
-                {events.map((evt) => (
-                  <tr key={evt.event_id} className={styles.tableRow}>
-                    <td>
-                      <Badge variant={getSeverityBadgeVariant(evt.severity)}>
-                        {evt.severity?.toUpperCase()}
-                      </Badge>
-                    </td>
-                    <td><strong>{evt.attack_category}</strong></td>
-                    <td>
-                      <code style={{ background: 'var(--cream)', padding: '2px 6px', borderRadius: '4px', border: '1px solid var(--black)' }}>
-                        {evt.source_ip}
-                      </code>
-                    </td>
-                    <td>
-                      <span style={{ fontWeight: 700, marginRight: '6px' }}>{evt.method}</span>
-                      <code style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                        {evt.path?.length > 40 ? evt.path.slice(0, 40) + '...' : evt.path}
-                      </code>
-                    </td>
-                    <td className={styles.updatedAt}>
-                      {new Date(evt.timestamp).toLocaleString()}
-                    </td>
-                    <td>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setSelectedEvent(evt)}
-                        leftIcon={<Eye size={14} />}
+                {events.map((evt) => {
+                  const confPct = Math.round((evt.confidence || 0) * 100);
+                  const isSelected = selectedEvent?.event_id === evt.event_id;
+                  return (
+                    <tr
+                      key={evt.event_id}
+                      className={`${styles.tableRow} ${isSelected ? styles.tableRowSelected : ''}`}
+                      onClick={() => setSelectedEvent(evt)}
+                    >
+                      <td
+                        data-label="Severity"
+                        className={`${styles.sevBarCell} ${getSeverityBarClass(evt.severity)}`}
                       >
-                        View
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
+                        <Badge variant={getSeverityBadgeVariant(evt.severity)} dot>
+                          {evt.severity?.toUpperCase()}
+                        </Badge>
+                      </td>
+                      <td data-label="Category">
+                        <span className={styles.categoryTitle}>
+                          {formatCategory(evt.attack_category)}
+                        </span>
+                      </td>
+                      <td data-label="Source IP">
+                        <code className={styles.ipCode}>{evt.source_ip}</code>
+                      </td>
+                      <td data-label="Request">
+                        <span className={styles.methodTag}>{evt.method}</span>
+                        <code className={styles.pathCode}>
+                          {evt.path?.length > 42 ? `${evt.path.slice(0, 42)}…` : evt.path}
+                        </code>
+                      </td>
+                      <td data-label="Confidence">
+                        <div className={styles.confWrap}>
+                          <div className={styles.confTrack}>
+                            <div className={styles.confFill} style={{ width: `${confPct}%` }} />
+                          </div>
+                          <span className={styles.confNum}>{confPct}%</span>
+                        </div>
+                      </td>
+                      <td data-label="Timestamp" className={styles.timestampCell}>
+                        {new Date(evt.timestamp).toLocaleString()}
+                      </td>
+                      <td data-label="Action" onClick={(e) => e.stopPropagation()}>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedEvent(evt)}
+                          leftIcon={<Eye size={14} />}
+                        >
+                          Inspect
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
-        )}
-      </Card>
+        </Card>
+      ) : (
+        <div className={styles.feedGrid}>
+          {events.map((evt) => {
+            const confPct = Math.round((evt.confidence || 0) * 100);
+            const firstReason = evt.detection_reasons?.[0] || 'Signature / heuristic match';
+            return (
+              <button
+                key={evt.event_id}
+                type="button"
+                className={styles.feedCard}
+                onClick={() => setSelectedEvent(evt)}
+              >
+                <div className={styles.feedCardTop}>
+                  <Badge variant={getSeverityBadgeVariant(evt.severity)} dot>
+                    {evt.severity?.toUpperCase()} · {confPct}%
+                  </Badge>
+                  <code className={styles.ipCode}>{evt.source_ip}</code>
+                </div>
+
+                <div>
+                  <h2 className={styles.feedCardTitle}>{formatCategory(evt.attack_category)}</h2>
+                </div>
+
+                <div className={styles.feedCardPath}>
+                  <strong>{evt.method}</strong> {evt.path}
+                </div>
+
+                <p className={styles.feedCardReason}>{firstReason}</p>
+
+                <div className={styles.feedCardFooter}>
+                  <span>{new Date(evt.timestamp).toLocaleString()}</span>
+                  <span style={{ color: 'var(--black)', textDecoration: 'underline' }}>
+                    Inspect →
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Pagination Controls */}
       {total > pageSize && (
-        <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
+        <div className={styles.pagination}>
           <Button
             variant="outline"
             size="sm"
@@ -218,13 +473,13 @@ export function EventsPage() {
           >
             Previous
           </Button>
-          <span style={{ display: 'flex', alignItems: 'center', fontWeight: 700 }}>
-            Page {page} of {Math.ceil(total / pageSize)}
+          <span className={styles.pageInfo}>
+            Page {page} / {totalPages}
           </span>
           <Button
             variant="outline"
             size="sm"
-            disabled={page >= Math.ceil(total / pageSize)}
+            disabled={page >= totalPages}
             onClick={() => setPage((p) => p + 1)}
           >
             Next
@@ -232,58 +487,25 @@ export function EventsPage() {
         </div>
       )}
 
-      {/* Detail Modal */}
-      {selectedEvent && (
-        <Modal
-          isOpen={Boolean(selectedEvent)}
-          onClose={() => setSelectedEvent(null)}
-          title={`Event Details: ${selectedEvent.attack_category}`}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '0.9rem' }}>
-            <div>
-              <strong>Event ID:</strong> <code>{selectedEvent.event_id}</code>
-            </div>
-            <div>
-              <strong>Source IP:</strong> <code>{selectedEvent.source_ip}</code>
-            </div>
-            <div>
-              <strong>HTTP Request:</strong>{' '}
-              <code style={{ wordBreak: 'break-all' }}>{selectedEvent.method} {selectedEvent.path}</code>
-            </div>
-            <div>
-              <strong>Severity:</strong>{' '}
-              <Badge variant={getSeverityBadgeVariant(selectedEvent.severity)}>
-                {selectedEvent.severity} ({Math.round((selectedEvent.confidence || 0) * 100)}% confidence)
-              </Badge>
-            </div>
-            <div>
-              <strong>Detection Reasons:</strong>
-              <ul style={{ margin: '6px 0 0 16px', padding: 0 }}>
-                {(selectedEvent.detection_reasons || []).map((reason, idx) => (
-                  <li key={idx}>{reason}</li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <strong>Evidence Payload:</strong>
-              <pre
-                style={{
-                  background: 'var(--black)',
-                  color: 'var(--lime, #4ade80)',
-                  padding: '12px',
-                  borderRadius: '6px',
-                  overflowX: 'auto',
-                  fontSize: '0.8rem',
-                  maxHeight: '180px',
-                  marginTop: '6px',
-                }}
-              >
-                {JSON.stringify(selectedEvent.evidence, null, 2)}
-              </pre>
-            </div>
-          </div>
-        </Modal>
-      )}
+      {/* Immersive Forensic Event Inspector */}
+      <EventInspectorModal
+        event={selectedEvent}
+        isOpen={Boolean(selectedEvent)}
+        onClose={() => setSelectedEvent(null)}
+        hasPrev={selectedIndex > 0}
+        hasNext={selectedIndex >= 0 && selectedIndex < events.length - 1}
+        onPrev={() => selectedIndex > 0 && setSelectedEvent(events[selectedIndex - 1])}
+        onNext={() =>
+          selectedIndex >= 0 &&
+          selectedIndex < events.length - 1 &&
+          setSelectedEvent(events[selectedIndex + 1])
+        }
+        onSelectRelated={handleOpenRelated}
+        onFilterByIp={(ip) => {
+          setIpFilter(ip);
+          setPage(1);
+        }}
+      />
     </div>
   );
 }

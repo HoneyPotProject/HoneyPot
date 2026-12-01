@@ -1,18 +1,17 @@
-/* Avatar.module.css — Neobrutalism */
+/* Avatar.module.css — Vernacular Web 90s framed badge */
 .avatar {
-  border-radius: var(--radius-sm);
+  border-radius: 0;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: var(--yellow);
-  border: var(--border);
-  box-shadow: var(--shadow-sm);
+  background: #FFF070;
+  border: 2px outset #FFFFFF;
 }
 
 .sm  { width: 28px;  height: 28px; }
-.md  { width: 36px;  height: 36px; }
+.md  { width: 34px;  height: 34px; }
 .lg  { width: 48px;  height: 48px; }
 .xl  { width: 64px;  height: 64px; }
 .xxl { width: 80px;  height: 80px; }
@@ -24,15 +23,15 @@
 }
 
 .initials {
-  font-weight: 800;
-  color: var(--black);
+  font-weight: 700;
+  color: var(--navy);
   letter-spacing: 0.03em;
   line-height: 1;
   font-family: var(--font-display);
 }
 
-.sm  .initials { font-size: 0.65rem; }
-.md  .initials { font-size: 0.8rem;  }
-.lg  .initials { font-size: 1rem;    }
-.xl  .initials { font-size: 1.3rem;  }
-.xxl .initials { font-size: 1.6rem;  }
+.sm  .initials { font-size: 0.7rem; }
+.md  .initials { font-size: 0.85rem; }
+.lg  .initials { font-size: 1rem; }
+.xl  .initials { font-size: 1.3rem; }
+.xxl .initials { font-size: 1.6rem; }

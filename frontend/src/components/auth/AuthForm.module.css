@@ -1,8 +1,8 @@
-/* AuthForm.module.css — Neobrutalism */
+/* AuthForm.module.css — Vernacular Web 90s form styling */
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4);
 }
 
 .globalError {
@@ -10,50 +10,26 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  background: var(--pink);
-  border: var(--border);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-sm);
-  color: var(--black);
-  font-size: 0.875rem;
+  background: #FFD0E6;
+  border: 2px ridge #CC0044;
+  color: #660022;
+  font-size: 0.9rem;
   font-weight: 700;
-  animation: neoShake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97);
-}
-
-@keyframes neoShake {
-  0%, 100% { transform: translateX(0); }
-  20%       { transform: translateX(-5px); }
-  40%       { transform: translateX(5px); }
-  60%       { transform: translateX(-3px); }
-  80%       { transform: translateX(3px); }
 }
 
 .showPwBtn {
-  background: var(--cream-dark);
-  border: var(--border-thin);
-  border-radius: var(--radius-sm);
+  background: var(--chrome-silver);
+  border: 2px outset #FFFFFF;
   cursor: pointer;
-  padding: 3px 5px;
+  padding: 2px 5px;
   display: flex;
   align-items: center;
-  color: var(--black);
-  transition:
-    background var(--transition-fast),
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast);
+  color: #000000;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .showPwBtn:hover {
-    background: var(--yellow);
-    transform: translate(-1px, -1px);
-    box-shadow: 2px 2px 0 var(--black);
-  }
-  .showPwBtn:active {
-    transform: var(--active-translate);
-    box-shadow: none;
-  }
+.showPwBtn:active {
+  border-style: inset;
 }
-.showPwBtn:hover { background: var(--yellow); }
+.showPwBtn:hover { background: #FFF7A8; }
 
 /* Password strength */
 .strengthWrap {
@@ -70,38 +46,30 @@
 .strengthSegment {
   height: 6px;
   flex: 1;
-  border-radius: 0;
-  border: 1px solid var(--black);
-  transition: background var(--transition-normal);
+  border: 1px inset #808080;
 }
 .strengthLabel {
-  font-size: 0.75rem;
-  font-weight: 800;
+  font-size: 0.78rem;
+  font-weight: 700;
   min-width: 60px;
   text-align: right;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--black);
-  transition: color var(--transition-normal);
+  color: var(--text-primary);
 }
 
 /* Switch link */
 .switchText {
   text-align: center;
-  font-size: 0.875rem;
-  color: var(--text-faint);
-  font-weight: 500;
+  font-size: 0.9rem;
+  color: var(--text-muted);
 }
 .switchBtn {
   background: none;
   border: none;
-  color: var(--black);
+  color: var(--link-blue);
   font-size: inherit;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   padding: 0;
   text-decoration: underline;
-  text-underline-offset: 3px;
-  transition: color var(--transition-fast);
 }
 .switchBtn:hover { color: var(--purple); }

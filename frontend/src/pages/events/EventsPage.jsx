@@ -8,6 +8,7 @@ import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { RainbowRule, TwinkleSparkle } from '../../components/vernacular/VernacularOrnaments';
 import {
   Search,
   RefreshCw,
@@ -23,11 +24,11 @@ import { EventInspectorModal } from './EventInspectorModal';
 import styles from './EventsPage.module.css';
 
 const SEVERITY_OPTIONS = [
-  { value: '', label: 'All', color: 'var(--cream-dark)' },
-  { value: 'critical', label: 'Critical', color: 'var(--pink)' },
-  { value: 'high', label: 'High', color: 'var(--orange)' },
-  { value: 'medium', label: 'Medium', color: 'var(--sky)' },
-  { value: 'low', label: 'Low', color: 'var(--lime)' },
+  { value: '', label: 'All', color: '#D4D0C8' },
+  { value: 'critical', label: 'Critical', color: '#FF3399' },
+  { value: 'high', label: 'High', color: '#FF6600' },
+  { value: 'medium', label: 'Medium', color: '#00CCFF' },
+  { value: 'low', label: 'Low', color: '#00FF66' },
 ];
 
 const CATEGORY_OPTIONS = [
@@ -301,6 +302,7 @@ export function EventsPage() {
       <header className={styles.heroBanner}>
         <div className={styles.heroTitleGroup}>
           <span className={styles.heroEyebrow}>
+            <TwinkleSparkle size={14} />
             <span className={`${styles.pulseDot} ${pulseClass}`} aria-hidden="true" />
             Threat Telemetry Stream
             <span
@@ -311,7 +313,7 @@ export function EventsPage() {
               {streamLabel}
             </span>
           </span>
-          <h1 className={styles.heroTitle}>Events Explorer</h1>
+          <h2 className={styles.heroTitle}>Events Explorer</h2>
           <p className={styles.heroSubtitle}>
             Inspect attack payloads, correlate attacker IPs, and triage live honeypot detections.
           </p>
@@ -344,6 +346,8 @@ export function EventsPage() {
           </Button>
         </div>
       </header>
+
+      <RainbowRule />
 
       {/* Severity Quick Pills + View Mode Switcher */}
       <div className={styles.toolbarRow}>
@@ -534,7 +538,7 @@ export function EventsPage() {
                         <span className={styles.categoryTitle}>
                           {formatCategory(evt.attack_category)}
                         </span>
-                        {isLiveNew && <span className={styles.liveTag}>LIVE</span>}
+                        {isLiveNew && <span className={`${styles.liveTag} blink-90s`}>LIVE!</span>}
                       </td>
                       <td data-label="Source IP">
                         <code className={styles.ipCode}>{evt.source_ip}</code>
@@ -596,7 +600,7 @@ export function EventsPage() {
                 <div>
                   <h2 className={styles.feedCardTitle}>
                     {formatCategory(evt.attack_category)}
-                    {isLiveNew && <span className={styles.liveTag}>LIVE</span>}
+                    {isLiveNew && <span className={`${styles.liveTag} blink-90s`}>LIVE!</span>}
                   </h2>
                 </div>
 

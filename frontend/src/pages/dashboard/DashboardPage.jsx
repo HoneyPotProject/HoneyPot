@@ -2,13 +2,13 @@
 // HoneyPot Security Operations Center (SOC) Dashboard
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Link } from 'react-router-dom';
 import { apiRequest } from '../../services/api';
 import { useEventStream } from '../../hooks/useEventStream';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
+import { RainbowRule, TwinkleSparkle } from '../../components/vernacular/VernacularOrnaments';
 import {
   ShieldAlert,
   AlertOctagon,
@@ -16,9 +16,7 @@ import {
   Activity,
   Radio,
   RefreshCw,
-  Search,
   Terminal,
-  ExternalLink,
 } from 'lucide-react';
 import styles from './DashboardPage.module.css';
 
@@ -34,7 +32,6 @@ export function DashboardPage() {
     severity_distribution: {},
   });
   const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
   const seenIdsRef = useRef(new Set());
@@ -61,7 +58,6 @@ export function DashboardPage() {
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
     } finally {
-      setLoading(false);
       setRefreshing(false);
     }
   }, []);
@@ -170,11 +166,13 @@ export function DashboardPage() {
   return (
     <div className={styles.page}>
       {/* Decoy Status Header */}
-      <section className={`${styles.welcome} animate-fade-in`}>
+      <section className={styles.welcome}>
         <div className={styles.welcomeText}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Radio size={20} color="var(--black)" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <TwinkleSparkle size={16} />
+            <Radio size={18} color="#000080" />
             <h2 className={styles.greeting}>Honeypot Decoy Active</h2>
+            <span className={`${styles.blinkNotice} blink-90s`}>LIVE TRAP!</span>
           </div>
           <p className={styles.subtitle}>
             Listening for unauthorized probes on <strong>port 8080</strong>. All attacks are safely trapped and recorded.
@@ -183,22 +181,24 @@ export function DashboardPage() {
 
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
           <Button
-            variant="ghost"
+            variant="primary"
             size="md"
             onClick={() => fetchData(true)}
-            leftIcon={<RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />}
+            leftIcon={<RefreshCw size={15} className={refreshing ? 'spinner' : ''} />}
           >
             {refreshing ? 'Refreshing...' : 'Live Refresh'}
           </Button>
         </div>
       </section>
 
+      <RainbowRule />
+
       {/* Top Stat Cards */}
-      <section aria-label="Stats" className={`${styles.statsGrid} stagger-children`}>
+      <section aria-label="Stats" className={styles.statsGrid}>
         {statCards.map((card) => (
-          <Card key={card.label} className={`${styles.statCard} animate-fade-in`} hover>
+          <Card key={card.label} className={styles.statCard} hover>
             <div className={styles.statIconWrap}>
-              <card.Icon size={22} strokeWidth={2.5} aria-hidden="true" />
+              <card.Icon size={20} strokeWidth={2.5} aria-hidden="true" />
             </div>
             <div>
               <div className={styles.statValue}>{card.value}</div>
@@ -212,7 +212,7 @@ export function DashboardPage() {
       {/* Attack Categories Distribution */}
       {stats.category_distribution && Object.keys(stats.category_distribution).length > 0 && (
         <Card>
-          <h3 style={{ fontSize: '0.9rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '12px' }}>
+          <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--navy)', marginBottom: '10px' }}>
             Attacks by Category
           </h3>
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
@@ -220,10 +220,9 @@ export function DashboardPage() {
               <div
                 key={cat}
                 style={{
-                  border: '1.5px solid var(--black)',
-                  borderRadius: '4px',
-                  padding: '6px 12px',
-                  background: 'var(--cream-dark)',
+                  border: '2px outset #FFFFFF',
+                  padding: '4px 10px',
+                  background: 'var(--chrome-silver)',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '8px',
@@ -237,13 +236,15 @@ export function DashboardPage() {
         </Card>
       )}
 
+      <RainbowRule />
+
       {/* Recent Attacks Stream Table */}
       <section className={styles.recentSection}>
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>Recent Intercepted Attacks</h2>
-          <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-faint)' }}>
+          <span className={styles.streamStatus}>
             {streamStatus === 'connected'
-              ? 'Live WebSocket stream active'
+              ? '* LIVE WEBSOCKET STREAM ACTIVE *'
               : 'Auto-refreshing every 3s'}
           </span>
         </div>
@@ -286,13 +287,13 @@ export function DashboardPage() {
                         </strong>
                       </td>
                       <td>
-                        <code style={{ background: 'var(--cream)', padding: '2px 6px', borderRadius: '4px', border: '1px solid var(--black)' }}>
+                        <code style={{ background: '#ECE8D8', padding: '2px 6px', border: '1px inset #808080', fontFamily: 'var(--font-mono)' }}>
                           {evt.source_ip}
                         </code>
                       </td>
                       <td>
-                        <span style={{ fontWeight: 700, marginRight: '6px' }}>{evt.method}</span>
-                        <code style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                        <span style={{ fontWeight: 700, marginRight: '6px', fontFamily: 'var(--font-mono)' }}>{evt.method}</span>
+                        <code style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                           {evt.path?.length > 40 ? evt.path.slice(0, 40) + '...' : evt.path}
                         </code>
                       </td>

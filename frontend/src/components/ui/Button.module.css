@@ -1,87 +1,77 @@
-/* Button.module.css — Neobrutalism */
+/* Button.module.css — Vernacular Web 3D beveled Netscape/Win95 buttons */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  border: var(--border);
-  border-radius: var(--radius-sm);
+  border: 2px outset #FFFFFF;
+  border-radius: 0;
   font-family: var(--font-display);
   font-weight: 700;
   letter-spacing: 0.01em;
   cursor: pointer;
-  box-shadow: var(--shadow);
-  transition:
-    box-shadow var(--transition-fast),
-    transform var(--transition-fast);
   white-space: nowrap;
   user-select: none;
   position: relative;
-  text-transform: uppercase;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
-/* Active press — translate into shadow */
+.btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
 .btn:active:not(:disabled) {
-  transform: var(--active-translate);
-  box-shadow: none;
+  border-style: inset;
+  transform: translate(1px, 1px);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .btn:hover:not(:disabled) {
-    transform: translate(-1px, -1px);
-    box-shadow: 5px 5px 0 var(--black);
-  }
-  .btn:active:not(:disabled) {
-    transform: var(--active-translate);
-    box-shadow: none;
-  }
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
-
-.btn:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
 
 /* Sizes */
-.sm { font-size: 0.75rem;   padding: var(--space-2) var(--space-3); }
-.md { font-size: 0.8125rem; padding: 0.6rem var(--space-5); }
-.lg { font-size: 0.9rem;    padding: 0.75rem var(--space-6); }
+.sm { font-size: 0.8rem;   padding: 4px 10px; }
+.md { font-size: 0.875rem; padding: 6px 14px; }
+.lg { font-size: 0.95rem;  padding: 8px 18px; }
 
 /* Width */
 .fullWidth { width: 100%; }
 
 /* Variants */
 .primary {
-  background: var(--yellow);
-  color: var(--black);
+  background: #FFF070;
+  color: #000000;
 }
 
 .secondary {
-  background: var(--sky);
-  color: var(--black);
+  background: #B5F4FF;
+  color: #000000;
 }
 
 .ghost {
-  background: var(--white);
-  color: var(--black);
+  background: var(--chrome-silver);
+  color: #000000;
 }
 
 .outline {
-  background: var(--white);
-  color: var(--black);
+  background: var(--chrome-silver);
+  color: #000000;
 }
 
 .danger {
-  background: var(--pink);
-  color: var(--black);
+  background: #FFB6D9;
+  color: #000000;
 }
 
 /* Loading */
 .loading { pointer-events: none; }
 
 .spinner {
-  width: 15px;
-  height: 15px;
-  border: 2px solid rgba(0,0,0,0.25);
-  border-top-color: var(--black);
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(0, 0, 0, 0.25);
+  border-top-color: var(--navy);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
   flex-shrink: 0;
@@ -90,4 +80,4 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .icon { display: flex; align-items: center; line-height: 1; }
-.label { line-height: 1; }
+.label { line-height: 1.1; }

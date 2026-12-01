@@ -1,23 +1,17 @@
-/* Card.module.css — Neobrutalism */
+/* Card.module.css — Vernacular Web 90s beveled panel */
 .card {
-  background: var(--bg-surface);
-  border: var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow);
-  transition:
-    box-shadow var(--transition-fast),
-    transform var(--transition-fast);
+  background: var(--panel-bg);
+  border: 3px ridge #B8B8D0;
+  border-radius: 0;
+  color: var(--text-primary);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .hover:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0 var(--black);
-  }
+.hover:hover {
+  background: #FFFDF6;
 }
 
 /* Padding variants */
 .pad-sm   { padding: var(--space-4); }
-.pad-md   { padding: var(--space-6); }
-.pad-lg   { padding: var(--space-8); }
+.pad-md   { padding: var(--space-5); }
+.pad-lg   { padding: var(--space-6); }
 .pad-none { padding: 0; }

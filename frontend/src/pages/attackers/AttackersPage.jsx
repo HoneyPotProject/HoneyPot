@@ -1,19 +1,20 @@
 // ── AttackersPage.jsx ──────────────────────────────────────
-// Source IP intelligence and attacker profiles
+// Source IP intelligence and attacker profiles in Vernacular Web 90s style.
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { apiRequest } from '../../services/api';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Users, RefreshCw, Shield, AlertTriangle } from 'lucide-react';
+import { RainbowRule, TwinkleSparkle } from '../../components/vernacular/VernacularOrnaments';
+import { Users, RefreshCw } from 'lucide-react';
 import styles from '../dashboard/DashboardPage.module.css';
 
 export function AttackersPage() {
   const [sources, setSources] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchAttackers = async () => {
+  const fetchAttackers = useCallback(async () => {
     setLoading(true);
     try {
       const res = await apiRequest('/api/attackers');
@@ -23,33 +24,42 @@ export function AttackersPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchAttackers();
-  }, []);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) fetchAttackers();
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchAttackers]);
 
   return (
     <div className={styles.page}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-        <div>
-          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '-0.02em' }}>
-            Attacker Intelligence
-          </h1>
-          <p style={{ color: 'var(--text-faint)', fontSize: '0.9rem', marginTop: '2px' }}>
-            Aggregated threat profiles grouped by source IP address.
+      <section className={styles.welcome}>
+        <div className={styles.welcomeText}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+            <TwinkleSparkle size={16} />
+            <h2 className={styles.greeting}>Attacker Intelligence Registry</h2>
+          </div>
+          <p className={styles.subtitle}>
+            Aggregated threat profiles grouped by observed intruder IP address.
           </p>
         </div>
 
         <Button
-          variant="outline"
+          variant="primary"
           size="sm"
           onClick={fetchAttackers}
-          leftIcon={<RefreshCw size={14} className={loading ? 'animate-spin' : ''} />}
+          leftIcon={<RefreshCw size={14} className={loading ? 'spinner' : ''} />}
         >
           Refresh
         </Button>
-      </div>
+      </section>
+
+      <RainbowRule />
 
       <Card padding="none" className={styles.tableCard}>
         {sources.length === 0 ? (
@@ -73,7 +83,15 @@ export function AttackersPage() {
                 {sources.map((src) => (
                   <tr key={src.source_ip} className={styles.tableRow}>
                     <td>
-                      <code style={{ background: 'var(--cream)', padding: '4px 8px', borderRadius: '4px', border: '1.5px solid var(--black)', fontWeight: 700 }}>
+                      <code
+                        style={{
+                          background: '#ECE8D8',
+                          padding: '3px 7px',
+                          border: '1px inset #808080',
+                          fontFamily: 'var(--font-mono)',
+                          fontWeight: 700,
+                        }}
+                      >
                         {src.source_ip}
                       </code>
                     </td>

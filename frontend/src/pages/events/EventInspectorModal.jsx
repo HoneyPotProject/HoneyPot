@@ -1,5 +1,5 @@
 // ── EventInspectorModal.jsx ────────────────────────────────
-// Immersive forensic inspector for a single security event.
+// Immersive Space-Arcade forensic inspector for a single security event.
 
 import { useEffect, useId, useRef, useState } from 'react';
 import {
@@ -20,6 +20,7 @@ import {
 import { apiRequest } from '../../services/api';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { RetroIconBox } from '../../components/space/SpaceArcadeOrnaments';
 import styles from './EventInspectorModal.module.css';
 
 const SEVERITY_BADGE = {
@@ -77,13 +78,11 @@ export function EventInspectorModal({
   const [copiedKey, setCopiedKey] = useState(null);
   const [wrapJson, setWrapJson] = useState(true);
 
-  // Triage form state
   const [triageStatus, setTriageStatus] = useState('under_review');
   const [triageNotes, setTriageNotes] = useState('');
   const [savingNote, setSavingNote] = useState(false);
   const [noteError, setNoteError] = useState('');
 
-  // Open/close native <dialog> via showModal()
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
@@ -129,7 +128,6 @@ export function EventInspectorModal({
     };
   }, [onClose]);
 
-  // Fetch full event details (related_events, annotations, metadata)
   useEffect(() => {
     if (!isOpen || !event?.event_id) return;
 
@@ -161,7 +159,6 @@ export function EventInspectorModal({
     };
   }, [isOpen, event?.event_id]);
 
-  // Keyboard shortcuts for Prev/Next event when not typing
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e) => {
@@ -282,7 +279,7 @@ export function EventInspectorModal({
               title="Copy Event ID"
             >
               <span>{active.event_id}</span>
-              {copiedKey === 'id' ? <Check size={12} /> : <Copy size={12} />}
+              {copiedKey === 'id' ? <Check size={12} strokeWidth={2.5} /> : <Copy size={12} strokeWidth={2.5} />}
             </button>
           </div>
 
@@ -294,7 +291,7 @@ export function EventInspectorModal({
               onClick={onPrev}
               title="Previous event (Left Arrow)"
             >
-              <ChevronLeft size={14} /> Prev
+              <ChevronLeft size={14} strokeWidth={2.5} /> Prev
             </button>
             <button
               type="button"
@@ -303,7 +300,7 @@ export function EventInspectorModal({
               onClick={onNext}
               title="Next event (Right Arrow)"
             >
-              Next <ChevronRight size={14} />
+              Next <ChevronRight size={14} strokeWidth={2.5} />
             </button>
             <button
               type="button"
@@ -344,9 +341,9 @@ export function EventInspectorModal({
                   onClick={() => copyValue('ip', active.source_ip)}
                   title="Copy Source IP"
                 >
-                  <Globe size={14} />
+                  <Globe size={14} strokeWidth={2.5} />
                   <span>{active.source_ip}</span>
-                  {copiedKey === 'ip' ? <Check size={13} /> : <Copy size={13} />}
+                  {copiedKey === 'ip' ? <Check size={13} strokeWidth={2.5} /> : <Copy size={13} strokeWidth={2.5} />}
                 </button>
 
                 {onFilterByIp && (
@@ -363,7 +360,7 @@ export function EventInspectorModal({
                 )}
 
                 <span className={styles.metaChip}>
-                  <Clock size={14} />
+                  <Clock size={14} strokeWidth={2.5} />
                   <span>
                     {new Date(active.timestamp).toLocaleString()}
                     {formatRelativeTime(active.timestamp)
@@ -393,7 +390,7 @@ export function EventInspectorModal({
                   style={{ width: `${confidencePct}%` }}
                 />
               </div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-faint)', fontWeight: 600 }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-faint)', fontWeight: 700 }}>
                 {detectors.length > 0
                   ? `${detectors.length} detector${detectors.length > 1 ? 's' : ''} triggered`
                   : 'Heuristic signature match'}
@@ -414,7 +411,7 @@ export function EventInspectorModal({
                 copyValue('curl', `curl -X ${active.method || 'GET'} "http://target${active.path || '/'}"`)
               }
             >
-              {copiedKey === 'curl' ? <Check size={13} /> : <Terminal size={13} />}
+              {copiedKey === 'curl' ? <Check size={13} strokeWidth={2.5} /> : <Terminal size={13} strokeWidth={2.5} />}
               {copiedKey === 'curl' ? 'Copied cURL' : 'Copy cURL'}
             </button>
           </div>
@@ -445,7 +442,7 @@ export function EventInspectorModal({
                   onClick={() => setActiveTab(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 >
-                  <Icon size={15} />
+                  <Icon size={15} strokeWidth={2.5} />
                   <span>{tab.label}</span>
                   {count !== null && <span className={styles.tabCount}>{count}</span>}
                 </button>
@@ -464,7 +461,10 @@ export function EventInspectorModal({
               >
                 <div>
                   <h2 className={styles.sectionHeading}>
-                    <AlertTriangle size={14} /> Detection Reasons ({reasons.length})
+                    <RetroIconBox tone="gold" size="sm">
+                      <AlertTriangle size={14} strokeWidth={2.5} />
+                    </RetroIconBox>
+                    <span>Detection Reasons ({reasons.length})</span>
                   </h2>
                   {reasons.length === 0 ? (
                     <div className={styles.emptyState}>No explicit detection reasons recorded.</div>
@@ -484,7 +484,10 @@ export function EventInspectorModal({
 
                 <div>
                   <h2 className={styles.sectionHeading}>
-                    <ShieldAlert size={14} /> Telemetry & Metadata
+                    <RetroIconBox tone="cyan" size="sm">
+                      <ShieldAlert size={14} strokeWidth={2.5} />
+                    </RetroIconBox>
+                    <span>Telemetry &amp; Metadata</span>
                   </h2>
                   <div className={styles.kvCard}>
                     <div className={styles.kvRow}>
@@ -540,7 +543,7 @@ export function EventInspectorModal({
                         className={styles.copyBtn}
                         onClick={() => copyValue('json', evidenceJson)}
                       >
-                        {copiedKey === 'json' ? <Check size={13} /> : <Copy size={13} />}
+                        {copiedKey === 'json' ? <Check size={13} strokeWidth={2.5} /> : <Copy size={13} strokeWidth={2.5} />}
                         {copiedKey === 'json' ? 'Copied' : 'Copy JSON'}
                       </button>
                     </div>
@@ -557,7 +560,10 @@ export function EventInspectorModal({
             {activeTab === 'related' && (
               <div role="tabpanel" aria-labelledby="tab-related" tabIndex={0}>
                 <h2 className={styles.sectionHeading}>
-                  <Activity size={14} /> Other Events from {active.source_ip}
+                  <RetroIconBox tone="lime" size="sm">
+                    <Activity size={14} strokeWidth={2.5} />
+                  </RetroIconBox>
+                  <span>Other Events from {active.source_ip}</span>
                 </h2>
                 {detailLoading ? (
                   <div className={styles.emptyState}>Correlating attacker timeline...</div>
@@ -598,7 +604,12 @@ export function EventInspectorModal({
             {activeTab === 'triage' && (
               <div role="tabpanel" aria-labelledby="tab-triage" tabIndex={0} className={styles.twoCol}>
                 <form className={styles.triageForm} onSubmit={handleSaveAnnotation}>
-                  <h2 className={styles.sectionHeading}>Update Investigation Status</h2>
+                  <h2 className={styles.sectionHeading}>
+                    <RetroIconBox tone="pink" size="sm">
+                      <MessageSquarePlus size={14} strokeWidth={2.5} />
+                    </RetroIconBox>
+                    <span>Update Investigation Status</span>
+                  </h2>
                   <div className={styles.statusSelectRow}>
                     {TRIAGE_STATUSES.map((st) => (
                       <button

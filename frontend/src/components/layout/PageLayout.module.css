@@ -1,38 +1,36 @@
-/* PageLayout.module.css — Y2K Liquid-Chrome & Gel Cyber-Console Shell */
+/* PageLayout.module.css — Retro Space-Shooter HUD + Crisp Arcade Shell */
 
 .pageWrap {
   min-height: 100dvh;
-  padding: var(--space-5) var(--space-4) var(--space-8);
+  padding: var(--space-4) var(--space-4) var(--space-8);
 }
 
 .column {
   width: 100%;
-  max-width: 1120px;
+  max-width: 1140px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
-/* ── Top Metallic Chrome & Dark Visor Header ────────────── */
-.chromeShell {
+/* ── Top Space Command Visor Header ─────────────────────── */
+.arcadeFrame {
   padding: 2px;
-  border-radius: var(--radius-xl);
+  border-radius: 3px;
   background: var(--chrome-bezel);
-  box-shadow:
-    0 16px 40px rgba(2, 8, 30, 0.65),
-    0 0 28px rgba(0, 238, 255, 0.16);
+  box-shadow: 5px 5px 0 #070C1F, 0 0 24px rgba(0, 238, 255, 0.22);
 }
 
 .headerVisor {
   position: relative;
   overflow: hidden;
-  border-radius: calc(var(--radius-xl) - 2px);
+  border-radius: 2px;
   background:
-    radial-gradient(ellipse at 14% 0%, rgba(0, 238, 255, 0.2) 0%, transparent 48%),
-    radial-gradient(ellipse at 88% 100%, rgba(238, 51, 255, 0.18) 0%, transparent 46%),
-    linear-gradient(160deg, #091742 0%, #050B22 60%, #091438 100%);
-  padding: var(--space-4) var(--space-6);
+    radial-gradient(ellipse at 12% 0%, rgba(0, 238, 255, 0.2) 0%, transparent 48%),
+    radial-gradient(ellipse at 90% 100%, rgba(255, 56, 184, 0.18) 0%, transparent 45%),
+    linear-gradient(160deg, #091642 0%, #04091E 62%, #081236 100%);
+  padding: var(--space-4) var(--space-5);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -43,7 +41,7 @@
 .brandGroup {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -53,8 +51,15 @@
   gap: 2px;
 }
 
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .siteTitle {
-  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-size: clamp(1.2rem, 2.5vw, 1.7rem);
   font-weight: 800;
   letter-spacing: 0.06em;
   line-height: 1.15;
@@ -69,7 +74,7 @@
 .telemetryCluster {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -77,39 +82,36 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 12px;
-  border-radius: var(--radius-full);
-  background: rgba(8, 20, 56, 0.9);
-  border: 1px solid rgba(0, 238, 255, 0.6);
-  color: #E2F7FF;
+  padding: 5px 11px;
+  border-radius: 2px;
+  background: #000000;
+  border: 1.5px solid #38FF66;
+  color: #38FF66;
   font-family: var(--font-pixel);
-  font-size: 0.65rem;
+  font-size: 0.64rem;
   letter-spacing: 0.06em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 2px 2px 0 #070C1F;
 }
 
-.statusOrb {
+.statusLed {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
-  background: var(--lime);
-  box-shadow: 0 0 8px var(--lime);
+  background: #FFE135;
+  border: 1px solid #070C1F;
 }
 
-/* ── Liquid-Chrome Nav Bar with Gel Pills ───────────────── */
+/* ── Crisp Retro Arcade Navigation Rail ─────────────────── */
 .navBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--radius-lg);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 2px;
   background: var(--chrome-surface);
-  border: 1.5px solid #FFFFFF;
-  box-shadow:
-    0 8px 22px rgba(2, 8, 30, 0.4),
-    inset 0 -2px 4px rgba(84, 102, 130, 0.45);
+  border: 2px solid #070C1F;
+  box-shadow: 4px 4px 0 #070C1F;
 }
 
 .navLinks {
@@ -120,54 +122,41 @@
 }
 
 .navLink {
-  position: relative;
-  overflow: hidden;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 7px 16px;
-  border-radius: var(--radius-full);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(210, 224, 244, 0.88) 100%);
-  border: 1.5px solid #9CB2CF;
-  color: #07102B;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 2px;
+  background: #FFFFFF;
+  border: 2px solid #070C1F;
+  color: #070C1F;
   font-family: var(--font-display);
   font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  font-weight: 800;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   text-decoration: none;
-  box-shadow: 0 2px 8px rgba(4, 12, 36, 0.16);
-  transition: transform var(--transition-fast), border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.navLink::before {
-  content: "";
-  position: absolute;
-  inset: 1px 4px auto 4px;
-  height: 44%;
-  border-radius: 999px;
-  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.85), transparent 85%);
-  pointer-events: none;
+  box-shadow: 2px 2px 0 #070C1F;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
 }
 
 .navLink:hover {
-  border-color: #0B5FFF;
+  background: #FFF4B0;
   text-decoration: none;
-  box-shadow: 0 4px 12px rgba(11, 95, 255, 0.25);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #070C1F;
 }
 
 .navLinkActive {
-  background: linear-gradient(180deg, #3B96FF 0%, #0B5FFF 54%, #062C8A 100%);
-  color: #FFFFFF;
-  border-color: #9EEBFF;
-  box-shadow:
-    0 4px 14px rgba(11, 95, 255, 0.45),
-    0 0 12px rgba(0, 238, 255, 0.35);
+  background: #0B5FFF;
+  color: #FFE135;
+  border-color: #070C1F;
+  box-shadow: 2px 2px 0 #00EEFF;
 }
 
 .navLinkActive:hover {
+  background: #0B5FFF;
   color: #FFFFFF;
-  border-color: #FFFFFF;
 }
 
 .userStrip {
@@ -179,41 +168,34 @@
 
 .userGreeting {
   font-family: var(--font-pixel);
-  font-size: 0.68rem;
-  color: #07102B;
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid #9CB2CF;
-  border-radius: var(--radius-full);
-  padding: 5px 12px;
+  font-size: 0.66rem;
+  color: #070C1F;
+  background: #FFFFFF;
+  border: 1.5px solid #070C1F;
+  border-radius: 2px;
+  padding: 5px 10px;
 }
 
 .signOutBtn {
-  position: relative;
-  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
-  border-radius: var(--radius-full);
-  background: linear-gradient(180deg, #FF6CD0 0%, #D91688 55%, #82044E 100%);
-  border: 1.5px solid #FFD2F2;
+  padding: 6px 12px;
+  border-radius: 2px;
+  background: #FF38B8;
+  border: 2px solid #070C1F;
   color: #FFFFFF;
   font-family: var(--font-display);
   font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 800;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  box-shadow: 0 3px 10px rgba(217, 22, 136, 0.35);
+  box-shadow: 2px 2px 0 #070C1F;
 }
 
-.signOutBtn::before {
-  content: "";
-  position: absolute;
-  inset: 1px 4px auto 4px;
-  height: 44%;
-  border-radius: 999px;
-  background: radial-gradient(ellipse at 50% 0%, rgba(255, 255, 255, 0.7), transparent 85%);
-  pointer-events: none;
+.signOutBtn:hover {
+  background: #FFE135;
+  color: #070C1F;
 }
 
 /* ── Main Content ───────────────────────────────────────── */
@@ -224,36 +206,11 @@
   min-width: 0;
 }
 
-/* ── Subtle Synthetic Console Footer ────────────────────── */
-.consoleFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-md);
-  background: rgba(7, 16, 43, 0.88);
-  border: 1px solid rgba(136, 168, 220, 0.42);
-  color: #C4DCF8;
-  font-family: var(--font-pixel);
-  font-size: 0.66rem;
-  letter-spacing: 0.07em;
-}
-
-.footerHolo {
-  background: linear-gradient(90deg, #00EEFF, #FFFFFF, #EE33FF);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-}
-
 @media (max-width: 640px) {
   .pageWrap {
-    padding: var(--space-3) var(--space-2) var(--space-6);
+    padding: var(--space-2);
   }
   .headerVisor {
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-3);
   }
 }

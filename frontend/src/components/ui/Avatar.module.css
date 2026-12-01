@@ -1,16 +1,14 @@
-/* Avatar.module.css — Y2K Chrome-Rimmed Gel Orb Avatar */
+/* Avatar.module.css — Crisp Square Pilot Badge Avatar */
 .avatar {
-  border-radius: var(--radius-full);
+  border-radius: 2px;
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background:
-    radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.65) 0%, transparent 45%),
-    linear-gradient(180deg, #1649B8 0%, #061542 100%);
-  border: 2px solid #D8E6FA;
-  box-shadow: 0 2px 10px rgba(0, 238, 255, 0.35);
+  background: linear-gradient(180deg, #0B5FFF 0%, #061A5E 100%);
+  border: 2px solid #070C1F;
+  box-shadow: 2px 2px 0 #00EEFF;
 }
 
 .sm  { width: 28px;  height: 28px; }
@@ -26,15 +24,15 @@
 }
 
 .initials {
-  font-weight: 700;
-  color: #FFFFFF;
+  font-weight: 800;
+  color: #FFE135;
   letter-spacing: 0.04em;
   line-height: 1;
-  font-family: var(--font-display);
+  font-family: var(--font-pixel);
 }
 
-.sm  .initials { font-size: 0.66rem; }
-.md  .initials { font-size: 0.78rem; }
+.sm  .initials { font-size: 0.64rem; }
+.md  .initials { font-size: 0.76rem; }
 .lg  .initials { font-size: 0.96rem; }
 .xl  .initials { font-size: 1.25rem; }
 .xxl .initials { font-size: 1.55rem; }

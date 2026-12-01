@@ -1,12 +1,18 @@
 // ── AttackersPage.jsx ──────────────────────────────────────
-// Source IP intelligence and attacker profiles in Y2K aesthetic.
+// Hostile Fleet Index & Attacker Profiles in Space-Arcade HUD aesthetic.
 
 import { useState, useEffect, useCallback } from 'react';
 import { apiRequest } from '../../services/api';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { GelOrb, LensFlareDivider, PixelLabel } from '../../components/y2k/Y2KOrnaments';
+import {
+  LaserHorizonRule,
+  PixelLabel,
+  PixelStarship,
+  RetroIconBox,
+  TwinkleSparkle,
+} from '../../components/space/SpaceArcadeOrnaments';
 import { Users, RefreshCw } from 'lucide-react';
 import styles from '../dashboard/DashboardPage.module.css';
 
@@ -40,10 +46,14 @@ export function AttackersPage() {
     <div className={styles.page}>
       <section className={styles.welcome}>
         <div className={styles.welcomeText}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <GelOrb size={20} chrome />
-            <h2 className={`${styles.greeting} y2k-chrome-text`}>ATTACKER INTELLIGENCE</h2>
-            <PixelLabel>HOST.INDEX</PixelLabel>
+          <div className={styles.welcomeTitleRow}>
+            <PixelStarship size={24} />
+            <RetroIconBox tone="pink" size="sm">
+              <Users size={15} strokeWidth={2.5} />
+            </RetroIconBox>
+            <h2 className={`${styles.greeting} hud-title-text`}>HOSTILE FLEET INDEX</h2>
+            <TwinkleSparkle alt size={16} />
+            <PixelLabel>HOST.RADAR</PixelLabel>
           </div>
           <p className={styles.subtitle}>
             Aggregated threat profiles grouped by observed intruder IP address.
@@ -51,25 +61,29 @@ export function AttackersPage() {
         </div>
 
         <Button
-          variant="primary"
+          variant="secondary"
           size="sm"
           onClick={fetchAttackers}
-          leftIcon={<RefreshCw size={14} className={loading ? 'spinner' : ''} />}
+          leftIcon={<RefreshCw size={14} strokeWidth={2.5} className={loading ? 'spinner' : ''} />}
         >
           Refresh
         </Button>
       </section>
 
-      <LensFlareDivider />
+      <LaserHorizonRule />
 
       <Card padding="none" className={styles.tableCard}>
         {sources.length === 0 ? (
           <div className={styles.empty}>
-            <Users size={32} />
-            <p style={{ fontWeight: 700 }}>No attacker source IPs observed yet.</p>
+            <RetroIconBox tone="cyan" size="lg">
+              <Users size={26} strokeWidth={2.5} />
+            </RetroIconBox>
+            <p style={{ fontWeight: 800, color: 'var(--black)' }}>
+              No attacker source IPs observed yet.
+            </p>
           </div>
         ) : (
-          <div className={styles.tableWrap}>
+          <div className={styles.tableWrap} role="region" aria-label="Attacker profiles table">
             <table className={styles.table}>
               <thead>
                 <tr>
@@ -84,24 +98,15 @@ export function AttackersPage() {
                 {sources.map((src) => (
                   <tr key={src.source_ip} className={styles.tableRow}>
                     <td>
-                      <code
-                        style={{
-                          background: '#E8F0FA',
-                          padding: '3px 8px',
-                          borderRadius: '6px',
-                          border: '1px solid #96AAC4',
-                          fontFamily: 'var(--font-mono)',
-                          fontWeight: 700,
-                        }}
-                      >
-                        {src.source_ip}
-                      </code>
+                      <code className={styles.ipCode}>{src.source_ip}</code>
                     </td>
                     <td>
                       <Badge variant="primary">{src.total_events} events</Badge>
                     </td>
                     <td>
-                      <strong>{src.last_category || 'N/A'}</strong>
+                      <strong style={{ textTransform: 'uppercase', fontSize: '0.84rem' }}>
+                        {src.last_category?.replace(/_/g, ' ') || 'N/A'}
+                      </strong>
                     </td>
                     <td className={styles.updatedAt}>
                       {src.first_seen ? new Date(src.first_seen).toLocaleString() : 'N/A'}

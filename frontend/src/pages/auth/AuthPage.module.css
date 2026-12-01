@@ -1,4 +1,4 @@
-/* AuthPage.module.css — Y2K Liquid-Chrome & Gel Access Portal */
+/* AuthPage.module.css — Retro Space-Arcade Access Portal */
 .page {
   min-height: 100dvh;
   display: flex;
@@ -7,26 +7,24 @@
   padding: var(--space-6) var(--space-4);
 }
 
-.chromeFrame {
+.arcadeFrame {
   width: 100%;
   max-width: 470px;
-  padding: 2.5px;
-  border-radius: var(--radius-xl);
+  padding: 2px;
+  border-radius: 3px;
   background: var(--chrome-bezel);
-  box-shadow:
-    0 22px 54px rgba(2, 8, 30, 0.72),
-    0 0 34px rgba(0, 238, 255, 0.2);
+  box-shadow: 6px 6px 0 #070C1F, 0 0 32px rgba(0, 238, 255, 0.25);
 }
 
 .card {
   width: 100%;
   background: var(--panel-surface);
-  border-radius: calc(var(--radius-xl) - 2px);
+  border: 2px solid #070C1F;
+  border-radius: 2px;
   overflow: hidden;
   position: relative;
 }
 
-/* Dark Visor Header so Chromed Display Type hits high contrast */
 .header {
   position: relative;
   padding: var(--space-5) var(--space-6);
@@ -36,10 +34,10 @@
   align-items: center;
   gap: var(--space-2);
   background:
-    radial-gradient(ellipse at 20% 0%, rgba(0, 238, 255, 0.25) 0%, transparent 50%),
-    radial-gradient(ellipse at 85% 100%, rgba(238, 51, 255, 0.2) 0%, transparent 48%),
-    linear-gradient(160deg, #091742 0%, #050B22 100%);
-  border-bottom: 2px solid #7E96B8;
+    radial-gradient(ellipse at 20% 0%, rgba(0, 238, 255, 0.22) 0%, transparent 50%),
+    radial-gradient(ellipse at 85% 100%, rgba(255, 56, 184, 0.2) 0%, transparent 48%),
+    linear-gradient(160deg, #091642 0%, #04091E 100%);
+  border-bottom: 2px solid #070C1F;
 }
 
 .topGarnish {
@@ -57,54 +55,50 @@
 }
 
 .logoName {
-  font-size: 1.55rem;
+  font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: 0.08em;
 }
 
 .tagline {
   font-size: 0.88rem;
-  color: #C4DCF8;
+  color: #D2E5FF;
 }
 
-/* Metallic Chrome Tab Switcher */
+/* Crisp Arcade Tab Switcher */
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   background: var(--chrome-surface);
-  border-bottom: 1.5px solid #889CB8;
+  border-bottom: 2px solid #070C1F;
   padding: 6px;
   gap: 6px;
 }
 
 .tab {
-  position: relative;
-  overflow: hidden;
-  border: 1.5px solid #9CB2CF;
-  border-radius: var(--radius-full);
-  background: linear-gradient(180deg, #FFFFFF 0%, #D8E4F4 100%);
-  color: #07102B;
+  border: 2px solid #070C1F;
+  border-radius: 2px;
+  background: #FFFFFF;
+  color: #070C1F;
   font-family: var(--font-display);
   font-size: 0.74rem;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   padding: 8px 12px;
   cursor: pointer;
+  box-shadow: 2px 2px 0 #070C1F;
 }
 
 .tab:hover {
-  border-color: #0B5FFF;
+  background: #FFF4B0;
 }
 
 .tab.activeTab {
-  background: linear-gradient(180deg, #3B96FF 0%, #0B5FFF 55%, #062C8A 100%);
-  color: #FFFFFF;
-  border-color: #9EEBFF;
-  box-shadow: 0 3px 12px rgba(11, 95, 255, 0.4);
+  background: #0B5FFF;
+  color: #FFE135;
+  box-shadow: 2px 2px 0 #00EEFF;
 }
-
-.tabIndicator { display: none; }
 
 /* Panels */
 .panel {

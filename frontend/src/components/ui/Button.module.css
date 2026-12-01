@@ -1,67 +1,45 @@
-/* Button.module.css — Y2K Glossy Translucent Gel & Liquid-Chrome Buttons */
+/* Button.module.css — Crisp Retro-Gaming Arcade & Y2K Electric Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  border: 1.5px solid rgba(255, 255, 255, 0.8);
-  border-radius: var(--radius-full);
+  border: 2px solid #070C1F;
+  border-radius: 2px;
   font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-weight: 800;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   cursor: pointer;
   white-space: nowrap;
   user-select: none;
   position: relative;
-  overflow: hidden;
+  box-shadow: 3px 3px 0 #070C1F;
   transition:
     transform var(--transition-fast),
     box-shadow var(--transition-fast),
     filter var(--transition-fast);
 }
 
-/* Specular top gel highlight */
+/* Crisp top pixel bevel highlight */
 .btn::before {
   content: "";
   position: absolute;
-  inset: 2px 4px auto 4px;
-  height: 46%;
-  border-radius: 999px;
-  background: radial-gradient(
-    ellipse at 50% 0%,
-    rgba(255, 255, 255, 0.78) 0%,
-    rgba(255, 255, 255, 0.22) 65%,
-    transparent 100%
-  );
-  pointer-events: none;
-}
-
-/* Optional shine sweep on hover */
-.btn::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.45) 50%,
-    transparent 100%
-  );
-  transform: translateX(-160%) skewX(-24deg);
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.55);
   pointer-events: none;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .btn:hover:not(:disabled)::after {
-    animation: y2kSweep 550ms ease-out;
-  }
   .btn:hover:not(:disabled) {
-    transform: translateY(-1px);
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 #070C1F;
+    filter: brightness(1.05);
   }
   .btn:active:not(:disabled) {
-    transform: translateY(1px);
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 #070C1F;
   }
 }
 
@@ -71,8 +49,8 @@
 }
 
 /* Sizes */
-.sm { font-size: 0.72rem; padding: 6px 14px; }
-.md { font-size: 0.78rem; padding: 8px 18px; }
+.sm { font-size: 0.72rem; padding: 6px 12px; }
+.md { font-size: 0.78rem; padding: 8px 16px; }
 .lg { font-size: 0.86rem; padding: 10px 22px; }
 
 /* Width */
@@ -80,40 +58,24 @@
 
 /* Variants */
 .primary {
-  background: linear-gradient(180deg, #3B96FF 0%, #0B5FFF 52%, #052D8C 100%);
+  background: linear-gradient(180deg, #21A6FF 0%, #0B5FFF 100%);
   color: #FFFFFF;
-  border-color: #9EEBFF;
-  box-shadow:
-    0 5px 16px rgba(11, 95, 255, 0.45),
-    inset 0 -2px 5px rgba(2, 16, 66, 0.6);
 }
 
 .secondary {
-  background: var(--chrome-surface);
-  color: #07102B;
-  border-color: #FFFFFF;
-  box-shadow:
-    0 4px 12px rgba(3, 10, 32, 0.3),
-    inset 0 -2px 4px rgba(84, 102, 130, 0.5);
+  background: linear-gradient(180deg, #FFF066 0%, #FFE135 100%);
+  color: #070C1F;
 }
 
 .ghost,
 .outline {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(214, 226, 244, 0.88) 100%);
-  color: #07102B;
-  border-color: #B4C6DF;
-  box-shadow:
-    0 3px 10px rgba(3, 10, 32, 0.22),
-    inset 0 -1px 3px rgba(110, 128, 157, 0.4);
+  background: linear-gradient(180deg, #FFFFFF 0%, #DCE5F4 100%);
+  color: #070C1F;
 }
 
 .danger {
-  background: linear-gradient(180deg, #FF6CD0 0%, #D91688 54%, #82044E 100%);
+  background: linear-gradient(180deg, #FF60C8 0%, #E0168C 100%);
   color: #FFFFFF;
-  border-color: #FFD2F2;
-  box-shadow:
-    0 5px 15px rgba(217, 22, 136, 0.4),
-    inset 0 -2px 5px rgba(72, 0, 42, 0.6);
 }
 
 /* Loading */
@@ -131,5 +93,5 @@
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.icon { display: flex; align-items: center; line-height: 1; position: relative; z-index: 1; }
-.label { line-height: 1.1; position: relative; z-index: 1; }
+.icon { display: flex; align-items: center; line-height: 1; }
+.label { line-height: 1.1; }

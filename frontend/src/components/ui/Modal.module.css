@@ -1,15 +1,14 @@
-/* Modal.module.css — Y2K Liquid-Chrome Window Dialog */
+/* Modal.module.css — Crisp Retro Space-Arcade Dialog */
 .dialog {
   position: fixed;
   margin: auto;
   padding: 0;
-  border: 2px solid #C8D8EE;
-  border-radius: var(--radius-lg);
+  border: 2px solid #00EEFF;
+  border-radius: 3px;
   background: var(--panel-surface);
   box-shadow:
-    0 22px 60px rgba(0, 8, 32, 0.78),
-    0 0 0 1px rgba(0, 238, 255, 0.4),
-    inset 0 1px 0 #FFFFFF;
+    6px 6px 0 #070C1F,
+    0 20px 56px rgba(2, 6, 24, 0.85);
   max-height: 90dvh;
   overflow: hidden;
 }
@@ -18,9 +17,15 @@
   display: flex;
 }
 
+.dialog:modal {
+  overscroll-behavior: contain;
+}
+
 .dialog::backdrop {
-  background: rgba(4, 9, 28, 0.76);
-  backdrop-filter: blur(5px);
+  background: rgba(4, 7, 26, 0.78);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 /* Sizes */
@@ -40,39 +45,39 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 18px;
-  border-bottom: 1.5px solid #35589A;
-  background: linear-gradient(135deg, #06102E 0%, #0D2666 55%, #07143A 100%);
+  border-bottom: 2px solid #070C1F;
+  background: linear-gradient(135deg, #060D2E 0%, #0D2266 55%, #071238 100%);
   flex-shrink: 0;
 }
 
 .title {
   font-family: var(--font-techno);
-  font-style: italic;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 700;
-  color: #FFFFFF;
+  color: #FFE135;
   letter-spacing: 0.04em;
-  text-shadow: 0 0 10px rgba(0, 238, 255, 0.45);
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 #070C1F;
 }
 
 .closeBtn {
-  background: var(--chrome-surface);
-  border: 1.5px solid #FFFFFF;
-  border-radius: var(--radius-full);
-  color: #07102B;
+  background: #FF38B8;
+  border: 2px solid #FFFFFF;
+  border-radius: 2px;
+  color: #FFFFFF;
   cursor: pointer;
   width: 30px;
   height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  box-shadow: 2px 2px 0 #070C1F;
   flex-shrink: 0;
 }
 
 .closeBtn:hover {
-  background: linear-gradient(180deg, #FF7AE0 0%, #D91688 100%);
-  color: #FFFFFF;
+  background: #FFE135;
+  color: #070C1F;
 }
 
 .body {

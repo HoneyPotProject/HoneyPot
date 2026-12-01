@@ -1,5 +1,5 @@
 // ── DashboardPage.jsx ─────────────────────────────────────
-// HoneyPot Security Operations Center (SOC) Dashboard
+// HoneyPot Starfighter Threat Radar & SOC Dashboard
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { apiRequest } from '../../services/api';
@@ -7,8 +7,14 @@ import { useEventStream } from '../../hooks/useEventStream';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
-import { Modal } from '../../components/ui/Modal';
-import { GelOrb, LensFlareDivider, PixelLabel } from '../../components/y2k/Y2KOrnaments';
+import {
+  LaserHorizonRule,
+  PixelLabel,
+  PixelStarship,
+  RetroIconBox,
+  TwinkleSparkle,
+} from '../../components/space/SpaceArcadeOrnaments';
+import { EventInspectorModal } from '../events/EventInspectorModal';
 import {
   ShieldAlert,
   AlertOctagon,
@@ -17,6 +23,7 @@ import {
   Radio,
   RefreshCw,
   Terminal,
+  Eye,
 } from 'lucide-react';
 import styles from './DashboardPage.module.css';
 
@@ -91,7 +98,6 @@ export function DashboardPage() {
           : prev.category_distribution,
       }));
 
-      // Sync exact server stats (e.g., unique_sources) after a short debounce.
       if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
       syncTimerRef.current = window.setTimeout(() => {
         fetchData(false);
@@ -106,7 +112,6 @@ export function DashboardPage() {
     onReconnect: () => fetchData(false),
   });
 
-  // Initial fetch and fallback polling when WebSocket is disconnected
   useEffect(() => {
     Promise.resolve().then(() => fetchData(false));
     const interval = setInterval(
@@ -132,7 +137,7 @@ export function DashboardPage() {
       case 'medium':
         return 'info';
       default:
-        return 'neutral';
+        return 'success';
     }
   };
 
@@ -141,65 +146,92 @@ export function DashboardPage() {
       label: 'Total Attacks Logged',
       value: stats.total_events || 0,
       Icon: ShieldAlert,
+      tone: 'cyan',
       desc: `${stats.events_last_24h || 0} in last 24h`,
     },
     {
       label: 'Critical Threats',
       value: stats.critical_events || 0,
       Icon: AlertOctagon,
+      tone: 'pink',
       desc: 'Immediate action required',
     },
     {
       label: 'High Severity',
       value: stats.high_severity_events || 0,
       Icon: Activity,
+      tone: 'gold',
       desc: 'Exploitation attempts',
     },
     {
       label: 'Unique Attacker IPs',
       value: stats.unique_sources || 0,
       Icon: Users,
+      tone: 'lime',
       desc: 'Distinct probe sources',
     },
   ];
 
+  const selectedIndex = selectedEvent
+    ? events.findIndex((e) => e.event_id === selectedEvent.event_id)
+    : -1;
+
+  const handleOpenRelated = async (eventId) => {
+    const existing = events.find((e) => e.event_id === eventId);
+    if (existing) {
+      setSelectedEvent(existing);
+      return;
+    }
+    try {
+      const fetched = await apiRequest(`/api/events/${encodeURIComponent(eventId)}`);
+      if (fetched) setSelectedEvent(fetched);
+    } catch (err) {
+      console.error('Failed to load related event:', err);
+    }
+  };
+
   return (
     <div className={styles.page}>
-      {/* Decoy Status Header */}
+      {/* Starfighter Command Header */}
       <section className={styles.welcome}>
         <div className={styles.welcomeText}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <GelOrb size={20} />
-            <Radio size={18} color="#00EEFF" />
-            <h2 className={`${styles.greeting} y2k-chrome-text`}>HONEYPOT DECOY ACTIVE</h2>
-            <span className={styles.blinkNotice}>SENSOR // ONLINE</span>
+          <div className={styles.welcomeTitleRow}>
+            <PixelStarship size={24} />
+            <RetroIconBox tone="cyan" size="sm">
+              <Radio size={15} strokeWidth={2.5} />
+            </RetroIconBox>
+            <h2 className={`${styles.greeting} hud-title-text`}>STARBASE DECOY ACTIVE</h2>
+            <TwinkleSparkle size={16} />
+            <span className={styles.blinkNotice}>
+              <span className="blink-arcade">[RADAR ON]</span> SENSOR // 8080
+            </span>
           </div>
           <p className={styles.subtitle}>
-            Listening for unauthorized probes on <strong>port 8080</strong>. All attacks are safely trapped and recorded.
+            Scanning inbound sector traffic on <strong>port 8080</strong>. Hostile payloads are trapped and logged.
           </p>
         </div>
 
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
           <Button
-            variant="primary"
+            variant="secondary"
             size="md"
             onClick={() => fetchData(true)}
-            leftIcon={<RefreshCw size={15} className={refreshing ? 'spinner' : ''} />}
+            leftIcon={<RefreshCw size={15} strokeWidth={2.5} className={refreshing ? 'spinner' : ''} />}
           >
-            {refreshing ? 'Refreshing...' : 'Live Refresh'}
+            {refreshing ? 'Scanning...' : 'Scan Now'}
           </Button>
         </div>
       </section>
 
-      <LensFlareDivider />
+      <LaserHorizonRule />
 
-      {/* Top Stat Cards */}
+      {/* Top Stat Cards with Engine-H3 Style Chunky Icon Blocks */}
       <section aria-label="Stats" className={styles.statsGrid}>
         {statCards.map((card) => (
           <Card key={card.label} className={styles.statCard} hover>
-            <div className={styles.statIconWrap}>
-              <card.Icon size={20} strokeWidth={2.5} aria-hidden="true" />
-            </div>
+            <RetroIconBox tone={card.tone} size="lg">
+              <card.Icon size={22} strokeWidth={2.5} />
+            </RetroIconBox>
             <div>
               <div className={styles.statValue}>{card.value}</div>
               <div className={styles.statLabel}>{card.label}</div>
@@ -212,28 +244,14 @@ export function DashboardPage() {
       {/* Attack Categories Distribution */}
       {stats.category_distribution && Object.keys(stats.category_distribution).length > 0 && (
         <Card>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', gap: '8px', flexWrap: 'wrap' }}>
-            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '0.85rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#07102B' }}>
-              Attacks by Category
-            </h3>
+          <div className={styles.distHeader}>
+            <h3 className={styles.distTitle}>Hostile Vectors Intercepted</h3>
             <PixelLabel>VECTOR.DIST</PixelLabel>
           </div>
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <div className={styles.distList}>
             {Object.entries(stats.category_distribution).map(([cat, count]) => (
-              <div
-                key={cat}
-                style={{
-                  border: '1.5px solid #96AAC4',
-                  borderRadius: '999px',
-                  padding: '5px 12px',
-                  background: 'var(--chrome-surface)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: '0 2px 6px rgba(3, 10, 32, 0.15)',
-                }}
-              >
-                <span style={{ fontWeight: 700, fontSize: '0.78rem', fontFamily: 'var(--font-display)', color: '#07102B' }}>{cat.toUpperCase()}</span>
+              <div key={cat} className={styles.distChip}>
+                <span className={styles.distCat}>{cat.replace(/_/g, ' ').toUpperCase()}</span>
                 <Badge variant="primary">{count}</Badge>
               </div>
             ))}
@@ -241,7 +259,7 @@ export function DashboardPage() {
         </Card>
       )}
 
-      <LensFlareDivider />
+      <LaserHorizonRule />
 
       {/* Recent Attacks Stream Table */}
       <section className={styles.recentSection}>
@@ -257,12 +275,12 @@ export function DashboardPage() {
         <Card padding="none" className={styles.tableCard}>
           {events.length === 0 ? (
             <div className={styles.empty}>
-              <div className={styles.emptyIcon}>
-                <Terminal size={28} strokeWidth={2} />
-              </div>
-              <p style={{ fontWeight: 700, color: 'var(--black)' }}>No attacks captured yet.</p>
+              <RetroIconBox tone="gold" size="lg">
+                <Terminal size={26} strokeWidth={2.5} />
+              </RetroIconBox>
+              <p style={{ fontWeight: 800, color: 'var(--black)' }}>No hostile probes captured yet.</p>
               <p style={{ fontSize: '0.85rem' }}>
-                Run <code>python scripts/simulate_attacks.py</code> in your terminal to send harmless test probes to port 8000!
+                Run <code>python scripts/simulate_attacks.py</code> in your terminal to launch test probes.
               </p>
             </div>
           ) : (
@@ -273,43 +291,46 @@ export function DashboardPage() {
                     <th>Severity</th>
                     <th>Category</th>
                     <th>Attacker IP</th>
-                    <th>Method & Target</th>
+                    <th>Method &amp; Target</th>
                     <th>Timestamp</th>
                     <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {events.map((evt) => (
-                    <tr key={evt.event_id} className={styles.tableRow}>
+                    <tr
+                      key={evt.event_id}
+                      className={styles.tableRow}
+                      onClick={() => setSelectedEvent(evt)}
+                    >
                       <td>
-                        <Badge variant={getSeverityBadgeVariant(evt.severity)}>
+                        <Badge variant={getSeverityBadgeVariant(evt.severity)} dot>
                           {evt.severity?.toUpperCase()}
                         </Badge>
                       </td>
                       <td>
-                        <strong style={{ fontSize: '0.85rem' }}>
-                          {evt.attack_category}
+                        <strong style={{ fontSize: '0.84rem', textTransform: 'uppercase' }}>
+                          {evt.attack_category?.replace(/_/g, ' ')}
                         </strong>
                       </td>
                       <td>
-                        <code style={{ background: '#E8F0FA', padding: '3px 8px', borderRadius: '6px', border: '1px solid #96AAC4', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
-                          {evt.source_ip}
-                        </code>
+                        <code className={styles.ipCode}>{evt.source_ip}</code>
                       </td>
                       <td>
-                        <span style={{ fontWeight: 700, marginRight: '6px', fontFamily: 'var(--font-mono)', color: '#0B5FFF' }}>{evt.method}</span>
-                        <code style={{ fontSize: '0.82rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                        <span className={styles.methodTag}>{evt.method}</span>
+                        <code className={styles.pathCode}>
                           {evt.path?.length > 40 ? evt.path.slice(0, 40) + '...' : evt.path}
                         </code>
                       </td>
                       <td className={styles.updatedAt}>
                         {new Date(evt.timestamp).toLocaleTimeString()}
                       </td>
-                      <td>
+                      <td onClick={(e) => e.stopPropagation()}>
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() => setSelectedEvent(evt)}
+                          leftIcon={<Eye size={14} strokeWidth={2.5} />}
                         >
                           Inspect
                         </Button>
@@ -323,58 +344,21 @@ export function DashboardPage() {
         </Card>
       </section>
 
-      {/* Attack Detail Modal */}
-      {selectedEvent && (
-        <Modal
-          isOpen={Boolean(selectedEvent)}
-          onClose={() => setSelectedEvent(null)}
-          title={`Attack Evidence — ${selectedEvent.attack_category}`}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '0.9rem' }}>
-            <div>
-              <strong>Event ID:</strong> <code>{selectedEvent.event_id}</code>
-            </div>
-            <div>
-              <strong>Source IP:</strong> <code>{selectedEvent.source_ip}</code>
-            </div>
-            <div>
-              <strong>Full Request Target:</strong>{' '}
-              <code style={{ wordBreak: 'break-all' }}>{selectedEvent.method} {selectedEvent.path}</code>
-            </div>
-            <div>
-              <strong>Severity & Confidence:</strong>{' '}
-              <Badge variant={getSeverityBadgeVariant(selectedEvent.severity)}>
-                {selectedEvent.severity} ({Math.round((selectedEvent.confidence || 0) * 100)}%)
-              </Badge>
-            </div>
-            <div>
-              <strong>Detection Reasons:</strong>
-              <ul style={{ margin: '6px 0 0 16px', padding: 0 }}>
-                {(selectedEvent.detection_reasons || []).map((reason, idx) => (
-                  <li key={idx}>{reason}</li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <strong>Captured Evidence:</strong>
-              <pre
-                style={{
-                  background: 'var(--black)',
-                  color: 'var(--lime, #4ade80)',
-                  padding: '12px',
-                  borderRadius: '6px',
-                  overflowX: 'auto',
-                  fontSize: '0.8rem',
-                  maxHeight: '180px',
-                  marginTop: '6px',
-                }}
-              >
-                {JSON.stringify(selectedEvent.evidence, null, 2)}
-              </pre>
-            </div>
-          </div>
-        </Modal>
-      )}
+      {/* Immersive Forensic Inspector */}
+      <EventInspectorModal
+        event={selectedEvent}
+        isOpen={Boolean(selectedEvent)}
+        onClose={() => setSelectedEvent(null)}
+        hasPrev={selectedIndex > 0}
+        hasNext={selectedIndex >= 0 && selectedIndex < events.length - 1}
+        onPrev={() => selectedIndex > 0 && setSelectedEvent(events[selectedIndex - 1])}
+        onNext={() =>
+          selectedIndex >= 0 &&
+          selectedIndex < events.length - 1 &&
+          setSelectedEvent(events[selectedIndex + 1])
+        }
+        onSelectRelated={handleOpenRelated}
+      />
     </div>
   );
 }

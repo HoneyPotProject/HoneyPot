@@ -1,0 +1,181 @@
+/* SpaceArcadeOrnaments.module.css — Retro Space-Shooter + Engine-H3 Ink-Framed Icons */
+
+/* ── Engine-H3 Style Chunky Ink-Framed Icon Badge ───────── */
+.iconBox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 2px solid #070C1F;
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 #070C1F;
+  color: #070C1F;
+  line-height: 1;
+}
+
+.iconBoxSm { width: 26px; height: 26px; }
+.iconBoxMd { width: 38px; height: 38px; box-shadow: 3px 3px 0 #070C1F; }
+.iconBoxLg { width: 48px; height: 48px; box-shadow: 4px 4px 0 #070C1F; }
+
+.toneGold   { background: var(--arcade-gold);   color: #070C1F; }
+.toneCyan   { background: var(--arcade-cyan);   color: #070C1F; }
+.tonePink   { background: var(--arcade-pink);   color: #FFFFFF; }
+.toneLime   { background: var(--arcade-lime);   color: #070C1F; }
+.toneOrange { background: var(--arcade-orange); color: #FFFFFF; }
+.toneBlue   { background: var(--arcade-blue);   color: #FFFFFF; }
+.toneSilver { background: var(--cream-dark);    color: #070C1F; }
+
+/* ── Twinkling Space-Shooter Pixel Sparkle ──────────────── */
+.sparkle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  animation: starTwinkle 1.4s steps(2, start) infinite;
+}
+
+.sparkleAlt {
+  animation-delay: 0.7s;
+}
+
+@keyframes starTwinkle {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(0.84); opacity: 0.65; }
+}
+
+/* ── Pixel Starship Emblem ──────────────────────────────── */
+.starshipWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 5px;
+  background: #081236;
+  border: 2px solid #00EEFF;
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 #FF38B8;
+}
+
+/* ── Wireframe Targeting Globe ──────────────────────────── */
+.globeWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 6px rgba(0, 238, 255, 0.5));
+}
+
+/* ── Pixel Micro-Label ──────────────────────────────────── */
+.pixelChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  background: #050A22;
+  color: #00EEFF;
+  border: 1.5px solid #00EEFF;
+  border-radius: 2px;
+  box-shadow: 2px 2px 0 #070C1F;
+  font-family: var(--font-pixel);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── Crisp Laser Horizon Divider ────────────────────────── */
+.laserRule {
+  position: relative;
+  height: 5px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #FF38B8 0%,
+    #FF6B00 20%,
+    #FFE135 40%,
+    #38FF66 60%,
+    #00EEFF 80%,
+    #0B5FFF 100%
+  );
+  border-top: 1.5px solid #070C1F;
+  border-bottom: 1.5px solid #070C1F;
+}
+
+/* ── Retro Space-Arcade Console Footer ──────────────────── */
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: linear-gradient(180deg, #09143A 0%, #050A22 100%);
+  border: 2px solid #00EEFF;
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 #070C1F;
+  color: #D8ECFF;
+}
+
+.footerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.counterWrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-pixel);
+  font-size: 0.66rem;
+  color: #B8D8FF;
+  text-transform: uppercase;
+}
+
+.ledDigits {
+  padding: 3px 8px;
+  background: #000000;
+  color: #38FF66;
+  border: 1.5px solid #38FF66;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  box-shadow: inset 0 0 8px rgba(56, 255, 102, 0.25);
+}
+
+.sectorBadges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pixelBadge {
+  padding: 2px 7px;
+  background: #0B5FFF;
+  color: #FFFFFF;
+  border: 1.5px solid #FFFFFF;
+  font-family: var(--font-pixel);
+  font-size: 0.6rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.pixelBadgeGold {
+  background: #FFE135;
+  color: #070C1F;
+  border-color: #070C1F;
+}
+
+.pixelBadgePink {
+  background: #FF38B8;
+  color: #FFFFFF;
+  border-color: #FFFFFF;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sparkle {
+    animation: none !important;
+  }
+}

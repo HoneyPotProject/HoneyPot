@@ -1,5 +1,5 @@
 // ── AuthPage.jsx ──────────────────────────────────────────
-// Combined Login + Signup page in Y2K liquid-chrome & translucent gel aesthetic.
+// Space-Arcade Login & Signup Portal with Engine-H3 chunky icon framing.
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -7,10 +7,12 @@ import { useAuth } from '../../hooks/useAuth';
 import { LoginForm }  from '../../components/auth/LoginForm';
 import { SignupForm } from '../../components/auth/SignupForm';
 import {
-  GelOrb,
   PixelLabel,
-  WireframeGlobe,
-} from '../../components/y2k/Y2KOrnaments';
+  PixelStarship,
+  RetroIconBox,
+  TwinkleSparkle,
+} from '../../components/space/SpaceArcadeOrnaments';
+import { Hexagon } from 'lucide-react';
 import styles from './AuthPage.module.css';
 
 export function AuthPage() {
@@ -25,28 +27,32 @@ export function AuthPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.chromeFrame}>
+      <div className={styles.arcadeFrame}>
         <div className={styles.card}>
-          {/* Dark Visor Header with Chromed Type */}
+          {/* Space Command Visor Header */}
           <div className={styles.header}>
             <div className={styles.topGarnish}>
-              <PixelLabel>AUTH.GATE // Y2K</PixelLabel>
-              <GelOrb size={20} chrome />
+              <PixelLabel>AUTH.GATE // SECTOR 8080</PixelLabel>
+              <PixelStarship size={24} />
             </div>
 
             <div className={styles.logo}>
-              <WireframeGlobe size={34} />
-              <h1 className={`${styles.logoName} y2k-chrome-text`}>HONEYPOT</h1>
+              <RetroIconBox tone="gold" size="md">
+                <Hexagon size={20} strokeWidth={2.5} />
+              </RetroIconBox>
+              <TwinkleSparkle size={16} />
+              <h1 className={`${styles.logoName} hud-title-text`}>HONEYPOT</h1>
+              <TwinkleSparkle alt size={16} />
             </div>
 
             <p className={styles.tagline}>
               {tab === 'login'
-                ? 'Authenticate to access the Threat Observatory.'
-                : 'Initialize your administrator access profile.'}
+                ? 'Insert Pilot Credentials to enter the Threat Observatory.'
+                : 'Initialize your Starbase Operator access profile.'}
             </p>
           </div>
 
-          {/* Tab Switcher */}
+          {/* Crisp Retro Tab Switcher */}
           <div className={styles.tabs} role="tablist" aria-label="Authentication mode">
             <button
               type="button"
@@ -70,7 +76,6 @@ export function AuthPage() {
             >
               Sign Up
             </button>
-            <div className={styles.tabIndicator} aria-hidden="true" />
           </div>
 
           {/* Form Panels */}

@@ -1,22 +1,18 @@
-/* Card.module.css — Y2K Liquid-Chrome Framed Panel */
+/* Card.module.css — Crisp Retro Space-Arcade Tactical Panel */
 .card {
   position: relative;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(232, 241, 252, 0.96) 100%);
-  border: 1.5px solid #96AAC4;
-  border-radius: var(--radius-md);
-  box-shadow:
-    0 10px 26px rgba(3, 10, 32, 0.34),
-    inset 0 1.5px 0 #FFFFFF,
-    inset 0 -1px 0 rgba(110, 128, 157, 0.45);
+  background: var(--panel-surface);
+  border: 2px solid #070C1F;
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 #070C1F, inset 0 1px 0 #FFFFFF;
   color: var(--text-primary);
-  transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
 .hover:hover {
-  border-color: #00EEFF;
-  box-shadow:
-    0 12px 30px rgba(0, 238, 255, 0.22),
-    inset 0 1.5px 0 #FFFFFF;
+  border-color: #0B5FFF;
+  box-shadow: 4px 4px 0 #00EEFF, inset 0 1px 0 #FFFFFF;
+  transform: translate(-1px, -1px);
 }
 
 /* Padding variants */

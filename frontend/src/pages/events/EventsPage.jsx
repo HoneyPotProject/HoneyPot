@@ -1,5 +1,5 @@
 // ── EventsPage.jsx ─────────────────────────────────────────
-// Searchable, filterable SOC security events explorer with immersive inspector
+// Searchable, filterable Space-Arcade SOC security events explorer
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { apiRequest } from '../../services/api';
@@ -8,7 +8,12 @@ import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-import { GelOrb, LensFlareDivider } from '../../components/y2k/Y2KOrnaments';
+import {
+  LaserHorizonRule,
+  PixelStarship,
+  RetroIconBox,
+  TwinkleSparkle,
+} from '../../components/space/SpaceArcadeOrnaments';
 import {
   Search,
   RefreshCw,
@@ -24,11 +29,11 @@ import { EventInspectorModal } from './EventInspectorModal';
 import styles from './EventsPage.module.css';
 
 const SEVERITY_OPTIONS = [
-  { value: '', label: 'All', color: '#DCE5F2' },
+  { value: '', label: 'All', color: '#DCE5F4' },
   { value: 'critical', label: 'Critical', color: '#FF38B8' },
-  { value: 'high', label: 'High', color: '#FF8833' },
-  { value: 'medium', label: 'Medium', color: '#00B8E6' },
-  { value: 'low', label: 'Low', color: '#00C878' },
+  { value: 'high', label: 'High', color: '#FF6B00' },
+  { value: 'medium', label: 'Medium', color: '#00EEFF' },
+  { value: 'low', label: 'Low', color: '#38FF66' },
 ];
 
 const CATEGORY_OPTIONS = [
@@ -227,7 +232,6 @@ export function EventsPage() {
     onReconnect: fetchEvents,
   });
 
-  // Fallback poll only when Live is enabled but WebSocket isn't connected.
   useEffect(() => {
     if (!liveEnabled || streamStatus === 'connected') return undefined;
     const id = setInterval(fetchEvents, 5000);
@@ -298,11 +302,11 @@ export function EventsPage() {
 
   return (
     <div className={styles.page}>
-      {/* Tactical Command Hero */}
+      {/* Space Command Hero */}
       <header className={styles.heroBanner}>
         <div className={styles.heroTitleGroup}>
           <span className={styles.heroEyebrow}>
-            <GelOrb size={14} />
+            <PixelStarship size={20} />
             <span className={`${styles.pulseDot} ${pulseClass}`} aria-hidden="true" />
             THREAT TELEMETRY STREAM
             <span
@@ -313,7 +317,11 @@ export function EventsPage() {
               {streamLabel}
             </span>
           </span>
-          <h2 className={`${styles.heroTitle} y2k-chrome-text`}>EVENTS EXPLORER</h2>
+          <div className={styles.heroTitleRow}>
+            <TwinkleSparkle size={16} />
+            <h2 className={`${styles.heroTitle} hud-title-text`}>EVENTS EXPLORER</h2>
+            <TwinkleSparkle alt size={16} />
+          </div>
           <p className={styles.heroSubtitle}>
             Inspect attack payloads, correlate attacker IPs, and triage live honeypot detections.
           </p>
@@ -324,7 +332,7 @@ export function EventsPage() {
             variant={liveEnabled ? 'primary' : 'outline'}
             size="sm"
             onClick={() => setLiveEnabled((v) => !v)}
-            leftIcon={<Radio size={14} />}
+            leftIcon={<Radio size={14} strokeWidth={2.5} />}
           >
             {liveEnabled ? 'Live: On' : 'Live: Off'}
           </Button>
@@ -332,7 +340,7 @@ export function EventsPage() {
             variant="outline"
             size="sm"
             onClick={handleExportCsv}
-            leftIcon={<Download size={14} />}
+            leftIcon={<Download size={14} strokeWidth={2.5} />}
           >
             Export CSV
           </Button>
@@ -340,14 +348,14 @@ export function EventsPage() {
             variant="secondary"
             size="sm"
             onClick={fetchEvents}
-            leftIcon={<RefreshCw size={14} className={loading ? 'spinner' : ''} />}
+            leftIcon={<RefreshCw size={14} strokeWidth={2.5} className={loading ? 'spinner' : ''} />}
           >
             Refresh
           </Button>
         </div>
       </header>
 
-      <LensFlareDivider />
+      <LaserHorizonRule />
 
       {/* Severity Quick Pills + View Mode Switcher */}
       <div className={styles.toolbarRow}>
@@ -381,14 +389,14 @@ export function EventsPage() {
             className={`${styles.viewBtn} ${viewMode === 'table' ? styles.viewBtnActive : ''}`}
             onClick={() => setViewMode('table')}
           >
-            <Table2 size={14} /> Table
+            <Table2 size={14} strokeWidth={2.5} /> Table
           </button>
           <button
             type="button"
             className={`${styles.viewBtn} ${viewMode === 'feed' ? styles.viewBtnActive : ''}`}
             onClick={() => setViewMode('feed')}
           >
-            <LayoutGrid size={14} /> Cards
+            <LayoutGrid size={14} strokeWidth={2.5} /> Cards
           </button>
         </div>
       </div>
@@ -403,7 +411,7 @@ export function EventsPage() {
               setSearch(e.target.value);
               setPage(1);
             }}
-            leftIcon={<Search size={16} />}
+            leftIcon={<Search size={16} strokeWidth={2.5} />}
           />
         </div>
 
@@ -419,7 +427,7 @@ export function EventsPage() {
               }}
               style={{ background: 'none', border: 'none', display: 'inline-flex' }}
             >
-              <X size={13} />
+              <X size={13} strokeWidth={2.5} />
             </button>
           </span>
         )}
@@ -471,7 +479,7 @@ export function EventsPage() {
           <span>
             {pendingNewCount} new live {pendingNewCount === 1 ? 'attack' : 'attacks'} captured while viewing this page.
           </span>
-          <Button variant="primary" size="sm" onClick={jumpToNewest}>
+          <Button variant="secondary" size="sm" onClick={jumpToNewest}>
             Jump to Live Feed
           </Button>
         </div>
@@ -481,7 +489,9 @@ export function EventsPage() {
       {events.length === 0 ? (
         <Card padding="none">
           <div className={styles.emptyState}>
-            <Terminal size={36} />
+            <RetroIconBox tone="gold" size="lg">
+              <Terminal size={26} strokeWidth={2.5} />
+            </RetroIconBox>
             <p style={{ fontWeight: 800, color: 'var(--black)' }}>
               No security events match your current filters.
             </p>
@@ -565,7 +575,7 @@ export function EventsPage() {
                           variant="outline"
                           size="sm"
                           onClick={() => setSelectedEvent(evt)}
-                          leftIcon={<Eye size={14} />}
+                          leftIcon={<Eye size={14} strokeWidth={2.5} />}
                         >
                           Inspect
                         </Button>
@@ -612,8 +622,8 @@ export function EventsPage() {
 
                 <div className={styles.feedCardFooter}>
                   <span>{new Date(evt.timestamp).toLocaleString()}</span>
-                  <span style={{ color: '#0B5FFF', fontWeight: 700 }}>
-                    Inspect →
+                  <span style={{ color: '#0B5FFF', fontWeight: 800 }}>
+                    INSPECT →
                   </span>
                 </div>
               </button>

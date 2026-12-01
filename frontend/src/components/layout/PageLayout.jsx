@@ -1,28 +1,31 @@
 // ── PageLayout.jsx ────────────────────────────────────────
-// Y2K Liquid-Chrome & Translucent Gel Cyber-Console Shell.
+// Fused Space-Shooter HUD + Retro Gaming Crisp Arcade Shell + Engine-H3 Icon Badges.
 
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { Avatar } from '../ui/Avatar';
 import {
-  GelOrb,
-  LensFlareDivider,
+  LaserHorizonRule,
   PixelLabel,
+  PixelStarship,
+  RetroIconBox,
+  SpaceArcadeFooter,
+  TwinkleSparkle,
   WireframeGlobe,
-} from '../y2k/Y2KOrnaments';
+} from '../space/SpaceArcadeOrnaments';
 import { LayoutDashboard, ShieldAlert, Users, LogOut } from 'lucide-react';
 import styles from './PageLayout.module.css';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
-  { to: '/events', label: 'Events Explorer', Icon: ShieldAlert },
-  { to: '/attackers', label: 'Attackers', Icon: Users },
+  { to: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard, tone: 'cyan' },
+  { to: '/events', label: 'Events Explorer', Icon: ShieldAlert, tone: 'gold' },
+  { to: '/attackers', label: 'Attackers', Icon: Users, tone: 'lime' },
 ];
 
 const PAGE_SUBTITLES = {
-  '/dashboard': 'Real-Time Intrusion Telemetry & Sensor Matrix',
-  '/events': 'Live Attack Stream & Payload Forensics',
-  '/attackers': 'Observed Threat Source Intelligence Directory',
+  '/dashboard': 'Sector Telemetry & Real-Time Intrusion Radar',
+  '/events': 'Live Attack Stream & Deep Payload Forensics',
+  '/attackers': 'Hostile Fleet Index & Observed Intruder IPs',
 };
 
 export function PageLayout({ children }) {
@@ -36,39 +39,43 @@ export function PageLayout({ children }) {
   };
 
   const subtitle =
-    PAGE_SUBTITLES[location.pathname] || 'Synthetic Cyber-Defense Console';
+    PAGE_SUBTITLES[location.pathname] || 'Space-Arcade Cyber Defense Console';
 
   return (
     <div className={styles.pageWrap}>
       <div className={styles.column}>
-        {/* Liquid-Chrome Console Header */}
-        <div className={styles.chromeShell}>
+        {/* Space-Shooter Command Visor Header */}
+        <div className={styles.arcadeFrame}>
           <header className={styles.headerVisor}>
             <div className={styles.brandGroup}>
-              <WireframeGlobe size={38} />
+              <PixelStarship size={30} />
+              <WireframeGlobe size={34} />
               <div className={styles.brandText}>
-                <h1 className={`${styles.siteTitle} y2k-chrome-text`}>
-                  HONEYPOT // 2000
-                </h1>
+                <div className={styles.titleRow}>
+                  <TwinkleSparkle size={16} />
+                  <h1 className={`${styles.siteTitle} hud-title-text`}>
+                    HONEYPOT // STARBASE
+                  </h1>
+                  <TwinkleSparkle alt size={16} />
+                </div>
                 <p className={styles.siteSubtitle}>{subtitle}</p>
               </div>
             </div>
 
             <div className={styles.telemetryCluster}>
-              <PixelLabel>NET.NODE // 8080</PixelLabel>
+              <PixelLabel>SECTOR // 8080</PixelLabel>
               <span className={styles.statusCapsule}>
-                <span className={styles.statusOrb} aria-hidden="true" />
-                DECOY MATRIX ONLINE
+                <span className={`${styles.statusLed} blink-arcade`} aria-hidden="true" />
+                [LIVE] DECOY MATRIX ONLINE
               </span>
-              <GelOrb size={24} />
             </div>
           </header>
         </div>
 
-        {/* Metallic Rail + Glossy Gel Navigation */}
+        {/* Crisp Retro Gaming Nav Rail with Engine-H3 Ink-Framed Icons */}
         <nav className={styles.navBar} aria-label="Main navigation">
           <ul className={styles.navLinks}>
-            {NAV_ITEMS.map(({ to, label, Icon }) => (
+            {NAV_ITEMS.map(({ to, label, Icon, tone }) => (
               <li key={to}>
                 <NavLink
                   to={to}
@@ -78,7 +85,9 @@ export function PageLayout({ children }) {
                       .join(' ')
                   }
                 >
-                  <Icon size={15} aria-hidden="true" />
+                  <RetroIconBox tone={tone} size="sm">
+                    <Icon size={14} strokeWidth={2.5} aria-hidden="true" />
+                  </RetroIconBox>
                   <span>{label}</span>
                 </NavLink>
               </li>
@@ -88,27 +97,24 @@ export function PageLayout({ children }) {
           <div className={styles.userStrip}>
             <Avatar name={user?.username || user?.name || 'Admin'} src={user?.avatar} size="sm" />
             <span className={styles.userGreeting}>
-              OP: {user?.username || user?.name || 'Admin'}
+              PILOT: {user?.username || user?.name || 'Admin'}
             </span>
             <button type="button" className={styles.signOutBtn} onClick={handleLogout}>
-              <LogOut size={14} aria-hidden="true" />
-              <span>Sign Out</span>
+              <LogOut size={14} strokeWidth={2.5} aria-hidden="true" />
+              <span>Eject</span>
             </button>
           </div>
         </nav>
 
-        <LensFlareDivider />
+        <LaserHorizonRule />
 
         {/* Main Workspace */}
         <main className={styles.content}>{children}</main>
 
-        <LensFlareDivider />
+        <LaserHorizonRule />
 
-        {/* Synthetic Telemetry Footer */}
-        <footer className={styles.consoleFooter}>
-          <span>HONEYPOT CYBER-CONSOLE // REV 2.0</span>
-          <span className={styles.footerHolo}>IRIDESCENT DEFENSE GRID // PORT 8080</span>
-        </footer>
+        {/* Retro Space-Arcade Console Footer */}
+        <SpaceArcadeFooter />
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-/* AuthForm.module.css — Y2K Gel & Metallic Form Styling */
+/* AuthForm.module.css — Crisp Retro-Arcade Auth Form Styling */
 .form {
   display: flex;
   flex-direction: column;
@@ -10,26 +10,27 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  background: linear-gradient(180deg, #FFE6F5 0%, #FFC8E8 100%);
-  border: 1.5px solid #D91688;
-  border-radius: var(--radius-sm);
-  color: #6E0042;
+  background: #FFE0F2;
+  border: 2px solid #070C1F;
+  border-radius: 2px;
+  box-shadow: 3px 3px 0 #FF38B8;
+  color: #7A0045;
   font-size: 0.88rem;
   font-weight: 700;
 }
 
 .showPwBtn {
-  background: var(--chrome-surface);
-  border: 1px solid #8FA4C2;
-  border-radius: var(--radius-full);
+  background: #FFE135;
+  border: 1.5px solid #070C1F;
+  border-radius: 2px;
   cursor: pointer;
   padding: 4px 6px;
   display: flex;
   align-items: center;
-  color: #07102B;
+  color: #070C1F;
 }
 .showPwBtn:hover {
-  border-color: #0B5FFF;
+  background: #00EEFF;
 }
 
 /* Password strength */
@@ -45,10 +46,10 @@
   flex: 1;
 }
 .strengthSegment {
-  height: 6px;
+  height: 7px;
   flex: 1;
-  border-radius: 999px;
-  border: 1px solid #889CB8;
+  border-radius: 0;
+  border: 1.5px solid #070C1F;
 }
 .strengthLabel {
   font-family: var(--font-pixel);
@@ -75,4 +76,4 @@
   padding: 0;
   text-decoration: underline;
 }
-.switchBtn:hover { color: #B8007A; }
+.switchBtn:hover { color: #D91688; }

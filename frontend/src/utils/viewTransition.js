@@ -1,7 +1,26 @@
 // ── viewTransition.js ─────────────────────────────────────
-// Native View Transitions API helper with graceful fallback.
+// Direction-aware native View Transitions API helper with CSS fallback.
 
-export function navigateWithTransition(navigate, to, options) {
+import { getRouteDepth } from '../config/routeConfig';
+
+export function resolveNavDirection(fromPath, toPath) {
+  const fromDepth = getRouteDepth(fromPath);
+  const toDepth = getRouteDepth(toPath);
+  if (toDepth > fromDepth) return 'forward';
+  if (toDepth < fromDepth) return 'back';
+  return 'sibling';
+}
+
+export function navigateWithTransition(navigate, to, options = {}) {
+  const { direction, currentPath, ...routerOptions } = options;
+
+  const resolvedDirection =
+    direction ||
+    resolveNavDirection(
+      currentPath || (typeof window !== 'undefined' ? window.location.pathname : '/'),
+      typeof to === 'string' ? to : to?.pathname || '/'
+    );
+
   const prefersReduced =
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -16,11 +35,16 @@ export function navigateWithTransition(navigate, to, options) {
     prefersReduced ||
     reduceEffects
   ) {
-    navigate(to, options);
+    navigate(to, routerOptions);
     return;
   }
 
-  document.startViewTransition(() => {
-    navigate(to, options);
+  document.documentElement.dataset.navDirection = resolvedDirection;
+  const transition = document.startViewTransition(() => {
+    navigate(to, routerOptions);
+  });
+
+  transition.finished.finally(() => {
+    delete document.documentElement.dataset.navDirection;
   });
 }

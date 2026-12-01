@@ -21,9 +21,11 @@ body {
   font-family: var(--font-sans);
   background-color: var(--color-bg-void);
   background-image:
-    radial-gradient(ellipse 70% 45% at 15% 10%, rgba(0, 238, 255, 0.08) 0%, transparent 65%),
-    radial-gradient(ellipse 60% 45% at 88% 18%, rgba(255, 56, 184, 0.07) 0%, transparent 60%),
-    radial-gradient(ellipse 80% 50% at 50% 95%, rgba(59, 130, 246, 0.1) 0%, transparent 65%);
+    var(--space-stars-tile),
+    radial-gradient(ellipse 70% 45% at 15% 10%, rgba(0, 238, 255, 0.09) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 45% at 88% 18%, rgba(255, 56, 184, 0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 50% at 50% 95%, rgba(11, 95, 255, 0.14) 0%, transparent 65%);
+  background-size: 140px 140px, 100% 100%, 100% 100%, 100% 100%;
   background-attachment: fixed;
   color: var(--color-text-primary);
   min-height: 100dvh;
@@ -66,22 +68,22 @@ img, video, svg {
 }
 
 /* ── Scrollbar ──────────────────────────────────────────── */
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: var(--color-bg-void); }
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: #04071A; border-left: 1px solid #1C3470; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 178, 255, 0.28);
-  border-radius: var(--radius-pill);
+  background: var(--color-accent-cyan);
+  border: 2px solid #04071A;
 }
-::-webkit-scrollbar-thumb:hover { background: var(--color-accent-cyan); }
+::-webkit-scrollbar-thumb:hover { background: var(--color-accent-yellow); }
 
 /* ── Selection & Accessible Focus ───────────────────────── */
 ::selection {
-  background: var(--color-accent-cyan);
+  background: var(--color-accent-yellow);
   color: var(--color-text-inverse);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent-cyan);
+  outline: 2.5px solid var(--color-accent-cyan);
   outline-offset: 2px;
 }
 
@@ -96,7 +98,7 @@ img, video, svg {
 /* ── Utility Typography ─────────────────────────────────── */
 .hud-label {
   font-family: var(--font-display);
-  font-size: 0.6875rem;
+  font-size: 0.65rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-text-muted);
@@ -104,6 +106,26 @@ img, video, svg {
 
 .mono-value {
   font-family: var(--font-mono);
+}
+
+/* ── Staggered Panel Reveal (45ms step, max 8 items, <380ms) ─ */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > * {
+    animation: panelRise 260ms var(--ease-out) both;
+  }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(1) { animation-delay: 0ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(2) { animation-delay: 45ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(3) { animation-delay: 90ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(4) { animation-delay: 135ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(5) { animation-delay: 180ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(6) { animation-delay: 225ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(7) { animation-delay: 270ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(n+8) { animation-delay: 315ms; }
+}
+
+@keyframes panelRise {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 /* ── Spinner ─────────────────────────────────────────────── */
@@ -119,24 +141,55 @@ img, video, svg {
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ── View Transitions API support ───────────────────────── */
+/* ── Direction-Aware View Transitions (< 380ms total) ───── */
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(page-shell) {
-    animation: vtPageOut var(--duration-base) var(--ease-out) both;
+  :root:not([data-reduce-effects="true"]) ::view-transition-old(page-content) {
+    animation: vtSiblingOut 200ms var(--ease-out) both;
   }
-  ::view-transition-new(page-shell) {
-    animation: vtPageIn var(--duration-slow) var(--ease-out) both;
+  :root:not([data-reduce-effects="true"]) ::view-transition-new(page-content) {
+    animation: vtSiblingIn 320ms var(--ease-out) both;
+  }
+
+  :root[data-nav-direction="forward"]:not([data-reduce-effects="true"]) ::view-transition-old(page-content) {
+    animation: vtForwardOut 220ms var(--ease-out) both;
+  }
+  :root[data-nav-direction="forward"]:not([data-reduce-effects="true"]) ::view-transition-new(page-content) {
+    animation: vtForwardIn 320ms var(--ease-out) both;
+  }
+
+  :root[data-nav-direction="back"]:not([data-reduce-effects="true"]) ::view-transition-old(page-content) {
+    animation: vtBackOut 220ms var(--ease-out) both;
+  }
+  :root[data-nav-direction="back"]:not([data-reduce-effects="true"]) ::view-transition-new(page-content) {
+    animation: vtBackIn 320ms var(--ease-out) both;
   }
 }
 
-@keyframes vtPageOut {
+@keyframes vtSiblingOut {
   from { opacity: 1; transform: scale(1); }
   to   { opacity: 0; transform: scale(0.98); }
 }
+@keyframes vtSiblingIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
 
-@keyframes vtPageIn {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
+@keyframes vtForwardOut {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to   { opacity: 0; transform: translateX(-22px) scale(0.98); }
+}
+@keyframes vtForwardIn {
+  from { opacity: 0; transform: translateX(24px) scale(0.985); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes vtBackOut {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to   { opacity: 0; transform: translateX(22px) scale(0.98); }
+}
+@keyframes vtBackIn {
+  from { opacity: 0; transform: translateX(-24px) scale(0.985); }
+  to   { opacity: 1; transform: translateX(0) scale(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {

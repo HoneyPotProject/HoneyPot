@@ -1,14 +1,14 @@
-/* Modal.module.css — Dark-First Glass Dialog */
+/* Modal.module.css — Chunky Starbase Arcade Dialog */
 .dialog {
   position: fixed;
   margin: auto;
   padding: 0;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg-glass-strong);
+  border: 2px solid var(--color-accent-cyan);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
-  box-shadow: var(--shadow-4), var(--glow-cyan);
+  box-shadow: 6px 6px 0 #02040D, var(--glow-cyan);
   max-height: 90dvh;
   overflow: hidden;
 }
@@ -22,13 +22,12 @@
 }
 
 .dialog::backdrop {
-  background: rgba(3, 5, 14, 0.78);
-  backdrop-filter: blur(6px);
+  background: rgba(3, 5, 14, 0.8);
+  backdrop-filter: blur(5px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
-/* Sizes */
 .sm { width: min(380px, 95dvw); }
 .md { width: min(540px, 95dvw); }
 .lg { width: min(740px, 95dvw); }
@@ -44,40 +43,39 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--color-border-subtle);
-  background: rgba(8, 13, 30, 0.85);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 2px solid #2A458C;
+  background: #060B22;
   flex-shrink: 0;
 }
 
 .title {
   font-family: var(--font-display);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  color: var(--color-accent-cyan);
+  color: var(--color-accent-yellow);
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .closeBtn {
-  background: rgba(148, 178, 255, 0.1);
-  border: 1px solid var(--color-border-default);
+  background: var(--color-accent-magenta);
+  border: 2px solid #FFFFFF;
   border-radius: var(--radius-xs);
-  color: var(--color-text-primary);
+  color: #FFFFFF;
   cursor: pointer;
   width: 30px;
   height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 2px 2px 0 #02040D;
   flex-shrink: 0;
-  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 
 .closeBtn:hover {
-  background: var(--sev-critical-bg);
-  border-color: var(--sev-critical-border);
-  color: var(--sev-critical);
+  background: var(--color-accent-yellow);
+  color: #04071A;
 }
 
 .body {

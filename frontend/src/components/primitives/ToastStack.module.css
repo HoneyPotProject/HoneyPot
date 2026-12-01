@@ -1,0 +1,137 @@
+.stack {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: var(--z-toast, 80);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: min(360px, calc(100vw - 2 * var(--space-4)));
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: 10px 12px;
+  background: var(--bg-surface-solid, #0b1124);
+  border: 2px solid var(--accent-cyan, #22d3ee);
+  box-shadow: var(--shadow-2);
+  color: var(--text-primary);
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    animation: toastSlideIn var(--dur-base, 200ms) var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  }
+}
+
+:global(html[data-reduce-effects="true"]) .toast {
+  animation: none !important;
+}
+
+.typeInfo {
+  border-color: var(--accent-cyan, #22d3ee);
+}
+
+.typeSuccess {
+  border-color: var(--sev-low, #4ade80);
+}
+
+.typeWarning {
+  border-color: var(--sev-high, #fb923c);
+}
+
+.typeError {
+  border-color: var(--sev-critical, #f43f8e);
+}
+
+.iconWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid currentColor;
+  flex-shrink: 0;
+}
+
+.typeInfo .iconWrap {
+  color: var(--accent-cyan, #22d3ee);
+}
+
+.typeSuccess .iconWrap {
+  color: var(--sev-low, #4ade80);
+}
+
+.typeWarning .iconWrap {
+  color: var(--sev-high, #fb923c);
+}
+
+.typeError .iconWrap {
+  color: var(--sev-critical, #f43f8e);
+}
+
+.body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.message {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.closeBtn {
+  background: transparent;
+  border: 2px solid transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color var(--dur-fast, 120ms) ease, border-color var(--dur-fast, 120ms) ease;
+}
+
+.closeBtn:hover,
+.closeBtn:focus-visible {
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+}
+
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@media (max-width: 640px) {
+  .stack {
+    right: var(--space-3);
+    bottom: var(--space-3);
+    left: var(--space-3);
+    max-width: none;
+  }
+}

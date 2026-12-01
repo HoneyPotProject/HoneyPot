@@ -1,7 +1,7 @@
 // ── Input.jsx ─────────────────────────────────────────────
 // Accessible form input with label, error, helper, and icon slots.
 
-import { forwardRef, useState } from 'react';
+import { forwardRef, useId } from 'react';
 import styles from './Input.module.css';
 
 export const Input = forwardRef(function Input({
@@ -16,7 +16,8 @@ export const Input = forwardRef(function Input({
   type = 'text',
   ...props
 }, ref) {
-  const inputId = id || `input-${Math.random().toString(36).slice(2, 8)}`;
+  const autoId = useId();
+  const inputId = id || autoId;
   const errorId = error ? `${inputId}-error` : undefined;
 
   return (

@@ -1,56 +1,27 @@
 // ── PageLayout.jsx ────────────────────────────────────────
-// Dark-first Space SOC App Shell: Collapsible Left Nav Rail + Slim Top Bar + Cmd+K Palette.
+// ONE 56px Sticky Top Navbar + Breadcrumb Path Bar + Full-Width Staggered Workspace.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Activity,
-  BarChart3,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Command,
-  Cpu,
-  LayoutDashboard,
   LogOut,
-  Shield,
-  ShieldAlert,
+  Menu,
   Sparkles,
-  Users,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useEffects } from '../../hooks/useEffects';
 import { apiRequest } from '../../services/api';
+import { TOP_LEVEL_ROUTES, getActiveTopRoute } from '../../config/routeConfig';
 import { navigateWithTransition } from '../../utils/viewTransition';
+import { PixelStarship } from '../space/SpaceArcadeOrnaments';
 import { Avatar } from '../ui/Avatar';
 import { StatusDot } from '../primitives/StatusDot';
+import { BreadcrumbBar } from './BreadcrumbBar';
 import { CommandPalette } from './CommandPalette';
 import styles from './PageLayout.module.css';
-
-const NAV_ITEMS = [
-  { id: 'dashboard', to: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
-  { id: 'live', to: '/dashboard#live-stream', label: 'Live Monitoring', Icon: Activity },
-  { id: 'events', to: '/events', label: 'Events Explorer', Icon: ShieldAlert },
-  { id: 'attackers', to: '/attackers', label: 'Attackers', Icon: Users },
-  { id: 'analytics', to: '/dashboard#analytics', label: 'Analytics', Icon: BarChart3 },
-  { id: 'system', to: '/dashboard#system', label: 'System', Icon: Cpu },
-];
-
-const ROUTE_TITLES = {
-  '/dashboard': 'Dashboard',
-  '/events': 'Events Explorer',
-  '/attackers': 'Observed Source IPs',
-};
-
-function getActiveItemId(location) {
-  const full = `${location.pathname}${location.hash}`;
-  if (full === '/dashboard#live-stream') return 'live';
-  if (full === '/dashboard#analytics') return 'analytics';
-  if (full === '/dashboard#system') return 'system';
-  if (location.pathname === '/events') return 'events';
-  if (location.pathname === '/attackers') return 'attackers';
-  return 'dashboard';
-}
 
 export function PageLayout({ children }) {
   const { user, logout } = useAuth();
@@ -58,21 +29,19 @@ export function PageLayout({ children }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [collapsed, setCollapsed] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [backendStatus, setBackendStatus] = useState('reconnecting');
 
-  const navListRef = useRef(null);
-  const itemRefs = useRef(new Map());
-  const indicatorRef = useRef(null);
+  const navItemRefs = useRef(new Map());
+  const slidingBarRef = useRef(null);
   const menuWrapRef = useRef(null);
 
-  const activeId = getActiveItemId(location);
-  const pageTitle = ROUTE_TITLES[location.pathname] || 'Command Console';
+  const activeTop = getActiveTopRoute(location);
 
-  // Scroll-aware top bar
+  // Scroll-aware navbar depth
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
@@ -92,7 +61,7 @@ export function PageLayout({ children }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Close user menu on outside click or Escape
+  // Close user dropdown on outside click or Escape
   useEffect(() => {
     if (!menuOpen) return undefined;
     const onPointerDown = (e) => {
@@ -111,7 +80,7 @@ export function PageLayout({ children }) {
     };
   }, [menuOpen]);
 
-  // Honest backend health probe using existing /api/health endpoint
+  // Honest backend health status via /api/health
   useEffect(() => {
     let cancelled = false;
     const checkHealth = async () => {
@@ -132,18 +101,18 @@ export function PageLayout({ children }) {
     };
   }, []);
 
-  // Slide glowing indicator bar cleanly to active nav item
+  // Slide active indicator bar smoothly under active top nav item
   useLayoutEffect(() => {
-    const indicator = indicatorRef.current;
-    const activeEl = itemRefs.current.get(activeId);
-    if (!indicator || !activeEl) return;
+    const bar = slidingBarRef.current;
+    const activeEl = navItemRefs.current.get(activeTop.id);
+    if (!bar || !activeEl) return;
 
-    indicator.style.transform = `translateY(${activeEl.offsetTop}px)`;
-    indicator.style.height = `${activeEl.offsetHeight}px`;
-    indicator.style.opacity = '1';
-  }, [activeId, collapsed]);
+    bar.style.transform = `translateX(${activeEl.offsetLeft}px)`;
+    bar.style.width = `${activeEl.offsetWidth}px`;
+    bar.style.opacity = '1';
+  }, [activeTop.id]);
 
-  // Scroll to section anchor when hash changes on /dashboard
+  // Scroll smoothly to section anchor if hash is present on /dashboard
   useEffect(() => {
     if (!location.hash) return;
     const id = location.hash.slice(1);
@@ -153,123 +122,87 @@ export function PageLayout({ children }) {
     }
   }, [location.pathname, location.hash]);
 
-  const handleNavClick = (e, to) => {
+  const handleNavigate = (e, to) => {
     e.preventDefault();
-    navigateWithTransition(navigate, to);
+    setMobileNavOpen(false);
+    navigateWithTransition(navigate, to, { currentPath: location.pathname });
   };
 
   const handleLogout = async () => {
     setMenuOpen(false);
     await logout();
-    navigateWithTransition(navigate, '/auth');
+    navigateWithTransition(navigate, '/auth', { direction: 'back' });
   };
 
-  const healthLabel =
+  const statusText =
     backendStatus === 'connected'
-      ? 'API Healthy'
+      ? 'ONLINE'
       : backendStatus === 'reconnecting'
-        ? 'Checking API'
-        : 'API Offline';
+        ? 'CHECKING'
+        : 'OFFLINE';
 
   return (
     <div className={styles.shell}>
-      {/* Left Nav Rail (Desktop) / Bottom Tab Bar (Mobile) */}
-      <aside
-        className={[styles.rail, collapsed ? styles.railCollapsed : ''].filter(Boolean).join(' ')}
-      >
-        <div className={styles.brandRow}>
-          <div className={styles.brandEmblem} aria-hidden="true">
-            <Shield size={18} strokeWidth={2.2} />
-          </div>
-          {!collapsed && (
+      {/* Single 56px Compact Sticky Top Navbar */}
+      <header className={[styles.navbar, scrolled ? styles.navbarScrolled : ''].filter(Boolean).join(' ')}>
+        <div className={styles.navInner}>
+          {/* Left: Starbase Logo */}
+          <a
+            href="/dashboard"
+            className={styles.brand}
+            onClick={(e) => handleNavigate(e, '/dashboard')}
+          >
+            <PixelStarship size={22} />
             <div className={styles.brandText}>
               <span className={styles.brandTitle}>HONEYPOT</span>
-              <span className={styles.brandSub}>STARBASE // SOC</span>
+              <span className={styles.brandSub}>STARBASE // 8080</span>
             </div>
-          )}
-        </div>
+          </a>
 
-        <nav className={styles.navScroll} aria-label="Primary">
-          <ul ref={navListRef} className={styles.navList}>
-            <span ref={indicatorRef} className={styles.slidingIndicator} aria-hidden="true" />
-            {NAV_ITEMS.map(({ id, to, label, Icon }) => {
-              const isActive = activeId === id;
-              return (
-                <li key={id}>
-                  <a
-                    ref={(el) => {
-                      if (el) itemRefs.current.set(id, el);
-                      else itemRefs.current.delete(id);
-                    }}
-                    href={to}
-                    aria-current={isActive ? 'page' : undefined}
-                    aria-label={label}
-                    data-tooltip={collapsed ? label : undefined}
-                    className={[styles.navItem, isActive ? styles.navItemActive : '']
-                      .filter(Boolean)
-                      .join(' ')}
-                    onClick={(e) => handleNavClick(e, to)}
-                  >
-                    <span className={styles.navIcon} aria-hidden="true">
-                      <Icon size={18} strokeWidth={2} />
-                    </span>
-                    {!collapsed && <span className={styles.navLabel}>{label}</span>}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+          {/* Center: Main Nav with Sliding Indicator */}
+          <nav className={styles.navCenter} aria-label="Primary">
+            <ul className={styles.navList}>
+              <span ref={slidingBarRef} className={styles.slidingBar} aria-hidden="true" />
+              {TOP_LEVEL_ROUTES.map(({ id, to, label, Icon }) => {
+                const isActive = activeTop.id === id;
+                return (
+                  <li key={id}>
+                    <a
+                      ref={(el) => {
+                        if (el) navItemRefs.current.set(id, el);
+                        else navItemRefs.current.delete(id);
+                      }}
+                      href={to}
+                      aria-current={isActive ? 'page' : undefined}
+                      className={[styles.navLink, isActive ? styles.navLinkActive : '']
+                        .filter(Boolean)
+                        .join(' ')}
+                      onClick={(e) => handleNavigate(e, to)}
+                    >
+                      <Icon size={14} strokeWidth={2.4} aria-hidden="true" />
+                      <span>{label}</span>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
 
-        <div className={styles.railFooter}>
-          <button
-            type="button"
-            className={styles.collapseBtn}
-            onClick={() => setCollapsed((c) => !c)}
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? 'Expand navigation rail' : 'Collapse navigation rail'}
-          >
-            {collapsed ? (
-              <ChevronRight size={16} />
-            ) : (
-              <>
-                <ChevronLeft size={16} />
-                <span>Collapse</span>
-              </>
-            )}
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Column */}
-      <div className={styles.mainWrap}>
-        {/* Slim Scroll-Aware Top Bar */}
-        <header className={[styles.topBar, scrolled ? styles.topBarScrolled : ''].filter(Boolean).join(' ')}>
-          <div className={styles.topLeft}>
-            <div className={styles.breadcrumb}>
-              <span className={styles.crumbPrefix}>STARBASE</span>
-              <span className={styles.crumbSep} aria-hidden="true">/</span>
-              <h1 className={styles.pageTitle} tabIndex={-1}>
-                {pageTitle}
-              </h1>
-            </div>
-          </div>
-
-          <div className={styles.topRight}>
-            <div className={styles.healthPill} title="Backend API liveness status">
+          {/* Right: Live Status + Cmd+K + User Menu + Mobile Toggle */}
+          <div className={styles.navRight}>
+            <div className={styles.statusChip} title="Backend API liveness">
               <StatusDot status={backendStatus} />
-              <span className={`hud-label ${styles.healthPillLabel}`}>{healthLabel}</span>
+              <span className={`hud-label ${styles.statusLabel}`}>{statusText}</span>
             </div>
 
             <button
               type="button"
-              className={styles.cmdTrigger}
+              className={styles.cmdBtn}
               onClick={() => setCmdOpen(true)}
               aria-label="Open command palette"
             >
               <Command size={13} aria-hidden="true" />
-              <span>Search</span>
-              <kbd className={styles.kbd}>⌘K</kbd>
+              <span className={styles.cmdLabel}>⌘K</span>
             </button>
 
             <div ref={menuWrapRef} className={styles.userMenuWrap}>
@@ -286,7 +219,7 @@ export function PageLayout({ children }) {
               </button>
 
               {menuOpen && (
-                <div className={styles.userDropdown} role="menu" aria-label="Operator controls">
+                <div className={styles.userDropdown} role="menu" aria-label="Operator menu">
                   <div className={styles.userHeader}>
                     <div className={styles.userName}>{user?.username || user?.name || 'Operator'}</div>
                     <div className={styles.userRole}>{user?.email || 'Authenticated Session'}</div>
@@ -326,12 +259,56 @@ export function PageLayout({ children }) {
                 </div>
               )}
             </div>
-          </div>
-        </header>
 
-        {/* Full-Width Responsive Workspace */}
-        <main className={styles.content}>{children}</main>
-      </div>
+            <button
+              type="button"
+              className={styles.mobileMenuBtn}
+              aria-expanded={mobileNavOpen}
+              aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              onClick={() => setMobileNavOpen((o) => !o)}
+            >
+              {mobileNavOpen ? <X size={16} /> : <Menu size={16} />}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Collapsible Nav Menu */}
+      {mobileNavOpen && (
+        <nav
+          className={[styles.mobileDrawer, styles.mobileDrawerOpen].join(' ')}
+          aria-label="Mobile navigation"
+        >
+          {TOP_LEVEL_ROUTES.map(({ id, to, label, Icon }) => {
+            const isActive = activeTop.id === id;
+            return (
+              <a
+                key={id}
+                href={to}
+                aria-current={isActive ? 'page' : undefined}
+                className={[styles.navLink, isActive ? styles.navLinkActive : '']
+                  .filter(Boolean)
+                  .join(' ')}
+                onClick={(e) => handleNavigate(e, to)}
+              >
+                <Icon size={14} strokeWidth={2.4} aria-hidden="true" />
+                <span>{label}</span>
+              </a>
+            );
+          })}
+        </nav>
+      )}
+
+      {/* Terminal-Style Breadcrumb Path Bar directly below Navbar */}
+      <BreadcrumbBar />
+
+      {/* Full-Width Staggered Workspace */}
+      <main
+        key={`${location.pathname}${location.hash}`}
+        className={`${styles.content} stagger-reveal`}
+      >
+        {children}
+      </main>
 
       <CommandPalette isOpen={cmdOpen} onClose={() => setCmdOpen(false)} />
     </div>

@@ -1,34 +1,29 @@
-/* GlassPanel.module.css — Dark-first translucent glass container */
+/* GlassPanel.module.css — Physical Arcade Slab Extrusion + Hard Offset Shadow */
 
 .panel {
   position: relative;
-  background: var(--color-bg-glass);
+  background: var(--color-bg-panel);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
+  border: 2px solid #2A458C;
+  border-radius: var(--radius-md);
   color: var(--color-text-primary);
   transition:
-    background-color var(--duration-base) var(--ease-out),
-    border-color var(--duration-base) var(--ease-out),
-    transform var(--duration-base) var(--ease-out);
+    border-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-out);
 }
 
-/* 1px gradient edge highlight using mask-composite when supported */
+/* Layered right/bottom slab thickness extrusion */
 .panel::before {
   content: "";
   position: absolute;
-  inset: -1px;
+  inset: 0;
   border-radius: inherit;
-  padding: 1px;
-  background: var(--glass-border-grad);
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
+  border-right: 3px solid rgba(0, 238, 255, 0.28);
+  border-bottom: 3px solid rgba(0, 238, 255, 0.28);
+  transform: translate(3px, 3px);
   pointer-events: none;
-  opacity: 0.75;
+  z-index: -1;
 }
 
 .elev-1 { box-shadow: var(--shadow-1); }
@@ -37,8 +32,8 @@
 .elev-4 { box-shadow: var(--shadow-4); }
 
 .interactive:hover {
-  background: var(--color-bg-glass-hover);
-  border-color: var(--color-border-default);
+  border-color: var(--color-accent-cyan);
+  transform: translate3d(-1px, -2px, 6px);
 }
 
 .pad-none { padding: 0; }

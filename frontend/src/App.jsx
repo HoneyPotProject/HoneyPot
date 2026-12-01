@@ -4,12 +4,19 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { EffectsProvider } from './context/EffectsContext';
+import { ToastProvider } from './context/ToastContext';
 import { useAuth } from './hooks/useAuth';
 import { PageLayout } from './components/layout/PageLayout';
-import { AuthPage }      from './pages/auth/AuthPage';
-import { DashboardPage } from './pages/dashboard/DashboardPage';
-import { EventsPage }    from './pages/events/EventsPage';
-import { AttackersPage } from './pages/attackers/AttackersPage';
+import { StarfieldParallax } from './components/effects/StarfieldParallax';
+import { BootIntro } from './components/effects/BootIntro';
+import { ToastStack } from './components/primitives';
+import { AuthPage }           from './pages/auth/AuthPage';
+import { DashboardPage }      from './pages/dashboard/DashboardPage';
+import { EventsPage }         from './pages/events/EventsPage';
+import { AttackersPage }      from './pages/attackers/AttackersPage';
+import { AttackerDetailPage } from './pages/attackers/AttackerDetailPage';
+import { AnalyticsPage }      from './pages/analytics/AnalyticsPage';
+import { SystemPage }         from './pages/system/SystemPage';
 
 function FullScreenLoader() {
   return (
@@ -77,10 +84,42 @@ function AppRoutes() {
         }
       />
       <Route
+        path="/events/:eventId"
+        element={
+          <ProtectedRoute>
+            <EventsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/attackers"
         element={
           <ProtectedRoute>
             <AttackersPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/attackers/:ip"
+        element={
+          <ProtectedRoute>
+            <AttackerDetailPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/analytics"
+        element={
+          <ProtectedRoute>
+            <AnalyticsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/system"
+        element={
+          <ProtectedRoute>
+            <SystemPage />
           </ProtectedRoute>
         }
       />
@@ -93,11 +132,16 @@ function AppRoutes() {
 export default function App() {
   return (
     <EffectsProvider>
-      <BrowserRouter>
-        <AuthProvider>
-          <AppRoutes />
-        </AuthProvider>
-      </BrowserRouter>
+      <ToastProvider>
+        <BrowserRouter>
+          <AuthProvider>
+            <StarfieldParallax />
+            <AppRoutes />
+            <ToastStack />
+            <BootIntro />
+          </AuthProvider>
+        </BrowserRouter>
+      </ToastProvider>
     </EffectsProvider>
   );
 }

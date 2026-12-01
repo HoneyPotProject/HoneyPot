@@ -51,7 +51,10 @@ export function AttackersPage() {
       <div className={styles.compactHeader}>
         <div>
           <span className="hud-label">SOURCE TELEMETRY</span>
-          <h2 className={styles.sectionMainTitle}>Observed Source IPs</h2>
+          <h1 className={styles.sectionMainTitle}>Observed Source IPs</h1>
+          <p style={{ fontSize: '0.86rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+            Aggregated event counts and recent activity grouped by observed source IP.
+          </p>
         </div>
 
         <Button
@@ -106,7 +109,8 @@ export function AttackersPage() {
                     onClick={() =>
                       navigateWithTransition(
                         navigate,
-                        `/events?source_ip=${encodeURIComponent(src.source_ip)}`
+                        `/attackers/${encodeURIComponent(src.source_ip)}`,
+                        { direction: 'forward' }
                       )
                     }
                   >
@@ -132,12 +136,13 @@ export function AttackersPage() {
                         onClick={() =>
                           navigateWithTransition(
                             navigate,
-                            `/events?source_ip=${encodeURIComponent(src.source_ip)}`
+                            `/attackers/${encodeURIComponent(src.source_ip)}`,
+                            { direction: 'forward' }
                           )
                         }
                         leftIcon={<Crosshair size={14} />}
                       >
-                        View Events
+                        Inspect IP
                       </Button>
                     </td>
                   </tr>

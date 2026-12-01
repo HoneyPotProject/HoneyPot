@@ -1,21 +1,16 @@
 // ── CommandPalette.jsx ────────────────────────────────────
-// Pure client-side Cmd/Ctrl+K palette using native <dialog>.
+// Pure client-side Cmd/Ctrl+K palette wired to TOP_LEVEL_ROUTES.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  Activity,
-  BarChart3,
-  Cpu,
   Crosshair,
   Flame,
-  LayoutDashboard,
   Search,
-  ShieldAlert,
   Sparkles,
-  Users,
 } from 'lucide-react';
 import { useEffects } from '../../hooks/useEffects';
+import { TOP_LEVEL_ROUTES } from '../../config/routeConfig';
 import { navigateWithTransition } from '../../utils/viewTransition';
 import styles from './CommandPalette.module.css';
 
@@ -37,6 +32,7 @@ export function CommandPalette({ isOpen, onClose }) {
   const dialogRef = useRef(null);
   const inputRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const { reduceEffects, toggleReduceEffects } = useEffects();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -52,7 +48,6 @@ export function CommandPalette({ isOpen, onClose }) {
     }
   }, [isOpen]);
 
-  // Bounding-rect light-dismiss fallback when closedBy is unsupported
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
@@ -81,62 +76,24 @@ export function CommandPalette({ isOpen, onClose }) {
   }, [onClose]);
 
   const commands = useMemo(() => {
+    const navCmds = TOP_LEVEL_ROUTES.map((r) => ({
+      id: `nav-${r.id}`,
+      group: 'Navigation',
+      label: r.label,
+      hint: r.to,
+      icon: r.Icon,
+      run: () => navigateWithTransition(navigate, r.to, { currentPath: location.pathname }),
+    }));
+
     const base = [
-      {
-        id: 'nav-dashboard',
-        group: 'Navigation',
-        label: 'Dashboard Overview',
-        hint: '/dashboard',
-        icon: LayoutDashboard,
-        run: () => navigateWithTransition(navigate, '/dashboard'),
-      },
-      {
-        id: 'nav-live',
-        group: 'Navigation',
-        label: 'Live Monitoring Stream',
-        hint: '/dashboard#live-stream',
-        icon: Activity,
-        run: () => navigateWithTransition(navigate, '/dashboard#live-stream'),
-      },
-      {
-        id: 'nav-events',
-        group: 'Navigation',
-        label: 'Events Explorer',
-        hint: '/events',
-        icon: ShieldAlert,
-        run: () => navigateWithTransition(navigate, '/events'),
-      },
-      {
-        id: 'nav-attackers',
-        group: 'Navigation',
-        label: 'Observed Source IPs',
-        hint: '/attackers',
-        icon: Users,
-        run: () => navigateWithTransition(navigate, '/attackers'),
-      },
-      {
-        id: 'nav-analytics',
-        group: 'Navigation',
-        label: 'Vector Analytics',
-        hint: '/dashboard#analytics',
-        icon: BarChart3,
-        run: () => navigateWithTransition(navigate, '/dashboard#analytics'),
-      },
-      {
-        id: 'nav-system',
-        group: 'Navigation',
-        label: 'System Telemetry',
-        hint: '/dashboard#system',
-        icon: Cpu,
-        run: () => navigateWithTransition(navigate, '/dashboard#system'),
-      },
+      ...navCmds,
       {
         id: 'sev-critical',
         group: 'Severity Filters',
         label: 'Filter Events: Critical Severity',
         hint: 'critical',
         icon: Flame,
-        run: () => navigateWithTransition(navigate, '/events?severity=critical'),
+        run: () => navigateWithTransition(navigate, '/events?severity=critical', { currentPath: location.pathname }),
       },
       {
         id: 'sev-high',
@@ -144,7 +101,7 @@ export function CommandPalette({ isOpen, onClose }) {
         label: 'Filter Events: High Severity',
         hint: 'high',
         icon: Flame,
-        run: () => navigateWithTransition(navigate, '/events?severity=high'),
+        run: () => navigateWithTransition(navigate, '/events?severity=high', { currentPath: location.pathname }),
       },
       {
         id: 'sev-medium',
@@ -152,7 +109,7 @@ export function CommandPalette({ isOpen, onClose }) {
         label: 'Filter Events: Medium Severity',
         hint: 'medium',
         icon: Flame,
-        run: () => navigateWithTransition(navigate, '/events?severity=medium'),
+        run: () => navigateWithTransition(navigate, '/events?severity=medium', { currentPath: location.pathname }),
       },
       {
         id: 'sev-low',
@@ -160,12 +117,12 @@ export function CommandPalette({ isOpen, onClose }) {
         label: 'Filter Events: Low Severity',
         hint: 'low',
         icon: Flame,
-        run: () => navigateWithTransition(navigate, '/events?severity=low'),
+        run: () => navigateWithTransition(navigate, '/events?severity=low', { currentPath: location.pathname }),
       },
       {
         id: 'pref-effects',
         group: 'Preferences',
-        label: reduceEffects ? 'Enable Visual Effects (Blur & 3D)' : 'Reduce Visual Effects',
+        label: reduceEffects ? 'Enable Visual Effects (Blur & Tilt)' : 'Reduce Visual Effects',
         hint: 'in-memory',
         icon: Sparkles,
         run: () => toggleReduceEffects(),
@@ -182,12 +139,15 @@ export function CommandPalette({ isOpen, onClose }) {
         label: `Filter events by observed source IP ${trimmed}`,
         hint: trimmed,
         icon: Crosshair,
-        run: () => navigateWithTransition(navigate, `/events?source_ip=${encodeURIComponent(trimmed)}`),
+        run: () =>
+          navigateWithTransition(navigate, `/events?source_ip=${encodeURIComponent(trimmed)}`, {
+            currentPath: location.pathname,
+          }),
       });
     }
 
     return filtered;
-  }, [navigate, query, reduceEffects, toggleReduceEffects]);
+  }, [location.pathname, navigate, query, reduceEffects, toggleReduceEffects]);
 
   const safeIndex = Math.min(activeIndex, Math.max(0, commands.length - 1));
 
@@ -247,7 +207,7 @@ export function CommandPalette({ isOpen, onClose }) {
       <div className={styles.list} role="listbox" aria-label="Available commands">
         {commands.length === 0 ? (
           <div className={styles.empty}>
-            No commands match &ldquo;{query}&rdquo;. Enter a valid IPv4/IPv6 to jump to source IP events.
+            No commands match &ldquo;{query}&rdquo;. Enter an IPv4/IPv6 to filter observed source IP events.
           </div>
         ) : (
           commands.map((cmd, idx) => {

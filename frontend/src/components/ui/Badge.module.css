@@ -1,32 +1,33 @@
-/* Badge.module.css — Dark-First Translucent Status Tags */
+/* Badge.module.css — Chunky Pixel Badges */
 .badge {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 3px 9px;
+  gap: 5px;
+  padding: 3px 8px;
   border-radius: var(--radius-xs);
   font-family: var(--font-display);
-  font-size: 0.625rem;
+  font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   white-space: nowrap;
   text-transform: uppercase;
-  border: 1px solid var(--color-border-default);
+  border: 2px solid #04071A;
+  box-shadow: 2px 2px 0 #02040D;
 }
 
 .dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: 0;
   background: currentColor;
   flex-shrink: 0;
 }
 
-.default   { background: rgba(148, 178, 255, 0.12); color: var(--color-text-secondary); border-color: var(--color-border-default); }
-.primary   { background: rgba(59, 130, 246, 0.16); color: #93C5FD; border-color: rgba(59, 130, 246, 0.45); }
-.secondary { background: var(--sev-medium-bg); color: var(--sev-medium); border-color: var(--sev-medium-border); }
-.success   { background: var(--sev-low-bg); color: var(--sev-low); border-color: var(--sev-low-border); }
-.warning   { background: var(--sev-high-bg); color: var(--sev-high); border-color: var(--sev-high-border); }
-.danger    { background: var(--sev-critical-bg); color: var(--sev-critical); border-color: var(--sev-critical-border); }
-.info      { background: var(--sev-medium-bg); color: var(--sev-medium); border-color: var(--sev-medium-border); }
+.default   { background: #1A2859; color: var(--color-text-primary); }
+.primary   { background: #0B5FFF; color: #FFE135; }
+.secondary { background: var(--color-accent-cyan); color: #04071A; }
+.success   { background: var(--sev-low); color: #041E0E; }
+.warning   { background: var(--sev-high); color: #FFFFFF; }
+.danger    { background: var(--sev-critical); color: #FFFFFF; }
+.info      { background: var(--sev-medium); color: #041326; }

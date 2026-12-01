@@ -1,7 +1,7 @@
 // ── EventInspectorModal.jsx ────────────────────────────────
 // Dark-first Glass Forensic Inspector using native <dialog> + SeverityBadge.
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
@@ -18,6 +18,8 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest } from '../../services/api';
+import { useEffects } from '../../hooks/useEffects';
+import { useToast } from '../../hooks/useToast';
 import { truncate } from '../../utils/formatters';
 import { Button } from '../../components/ui/Button';
 import { SeverityBadge } from '../../components/primitives/SeverityBadge';
@@ -64,7 +66,14 @@ export function EventInspectorModal({
   onFilterByIp,
 }) {
   const dialogRef = useRef(null);
+  const shellRef = useRef(null);
+  const tablistRef = useRef(null);
+  const tabIndicatorRef = useRef(null);
+  const tabRefs = useRef({});
+  const stepDirRef = useRef(0);
   const titleId = useId();
+  const { reduceEffects } = useEffects();
+  const { pushToast } = useToast();
   const [activeTab, setActiveTab] = useState('overview');
   const [detail, setDetail] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -149,6 +158,44 @@ export function EventInspectorModal({
   }, [isOpen, event?.event_id]);
 
   useEffect(() => {
+    if (!isOpen || !event?.event_id) return;
+    const dir = stepDirRef.current;
+    stepDirRef.current = 0;
+    const reduced =
+      reduceEffects || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (dir !== 0 && !reduced && shellRef.current?.animate) {
+      shellRef.current.animate(
+        [
+          {
+            opacity: 0.75,
+            transform: `perspective(1000px) translate3d(${dir * 26}px, 0, 0) rotateY(${-dir * 7}deg)`,
+          },
+          {
+            opacity: 1,
+            transform: 'perspective(1000px) translate3d(0, 0, 0) rotateY(0deg)',
+          },
+        ],
+        { duration: 220, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
+      );
+    }
+  }, [isOpen, event?.event_id, reduceEffects]);
+
+  useLayoutEffect(() => {
+    if (!isOpen) return undefined;
+    const syncIndicator = () => {
+      const btn = tabRefs.current[activeTab];
+      const bar = tabIndicatorRef.current;
+      if (!btn || !bar) return;
+      bar.style.transform = `translate3d(${btn.offsetLeft}px, 0, 0)`;
+      bar.style.width = `${btn.offsetWidth}px`;
+      bar.style.opacity = '1';
+    };
+    syncIndicator();
+    window.addEventListener('resize', syncIndicator);
+    return () => window.removeEventListener('resize', syncIndicator);
+  }, [isOpen, activeTab, event?.event_id]);
+
+  useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (e) => {
       const tag = document.activeElement?.tagName;
@@ -156,9 +203,11 @@ export function EventInspectorModal({
       if (tag === 'TEXTAREA' || tag === 'INPUT' || role === 'tab') return;
       if (e.key === 'ArrowLeft' && hasPrev && onPrev) {
         e.preventDefault();
+        stepDirRef.current = -1;
         onPrev();
       } else if (e.key === 'ArrowRight' && hasNext && onNext) {
         e.preventDefault();
+        stepDirRef.current = 1;
         onNext();
       }
     };
@@ -197,12 +246,27 @@ export function EventInspectorModal({
           : styles.meterFillLow;
 
   const copyValue = async (key, text) => {
+    const labels = {
+      id: 'Event ID copied to clipboard',
+      ip: 'Observed IP copied to clipboard',
+      curl: 'cURL command copied to clipboard',
+      json: 'Evidence JSON copied to clipboard',
+    };
     try {
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);
+      pushToast({
+        type: 'success',
+        title: 'Copied',
+        message: labels[key] || 'Copied to clipboard',
+      });
       setTimeout(() => setCopiedKey((curr) => (curr === key ? null : curr)), 1600);
     } catch {
-      // Clipboard may be unavailable
+      pushToast({
+        type: 'warning',
+        title: 'Clipboard blocked',
+        message: 'Browser denied clipboard write access',
+      });
     }
   };
 
@@ -226,8 +290,15 @@ export function EventInspectorModal({
       setTriageNotes('');
       const refreshed = await apiRequest(`/api/events/${encodeURIComponent(active.event_id)}`);
       setDetail(refreshed);
+      pushToast({
+        type: 'success',
+        title: 'Triage updated',
+        message: `Status set to ${triageStatus.replace(/_/g, ' ')}`,
+      });
     } catch (err) {
-      setNoteError(err.message || 'Failed to save annotation.');
+      const msg = err.message || 'Failed to save annotation.';
+      setNoteError(msg);
+      pushToast({ type: 'error', title: 'Triage failed', message: msg });
     } finally {
       setSavingNote(false);
     }
@@ -255,7 +326,7 @@ export function EventInspectorModal({
       onClose={onClose}
       aria-labelledby={titleId}
     >
-      <div className={styles.shell}>
+      <div ref={shellRef} className={styles.shell}>
         {/* Top Command Bar */}
         <div className={styles.topBar}>
           <div className={styles.topBarLeft}>
@@ -276,7 +347,10 @@ export function EventInspectorModal({
               type="button"
               className={styles.navBtn}
               disabled={!hasPrev}
-              onClick={onPrev}
+              onClick={() => {
+                stepDirRef.current = -1;
+                onPrev?.();
+              }}
               title="Previous event (Left Arrow)"
             >
               <ChevronLeft size={14} /> Prev
@@ -285,7 +359,10 @@ export function EventInspectorModal({
               type="button"
               className={styles.navBtn}
               disabled={!hasNext}
-              onClick={onNext}
+              onClick={() => {
+                stepDirRef.current = 1;
+                onNext?.();
+              }}
               title="Next event (Right Arrow)"
             >
               Next <ChevronRight size={14} />
@@ -399,7 +476,7 @@ export function EventInspectorModal({
             </button>
           </div>
 
-          <div className={styles.tablist} role="tablist" aria-label="Event forensic sections">
+          <div ref={tablistRef} className={styles.tablist} role="tablist" aria-label="Event forensic sections">
             {TABS.map((tab, idx) => {
               const Icon = tab.icon;
               const isSelected = activeTab === tab.id;
@@ -415,6 +492,9 @@ export function EventInspectorModal({
               return (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[tab.id] = el;
+                  }}
                   id={`tab-${tab.id}`}
                   type="button"
                   role="tab"
@@ -430,6 +510,7 @@ export function EventInspectorModal({
                 </button>
               );
             })}
+            <span ref={tabIndicatorRef} className={styles.tabIndicator} aria-hidden="true" />
           </div>
 
           <div className={styles.panelWrap}>

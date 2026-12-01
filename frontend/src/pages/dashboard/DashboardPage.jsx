@@ -12,8 +12,10 @@ import {
 } from 'lucide-react';
 import { apiRequest } from '../../services/api';
 import { useEventStream } from '../../hooks/useEventStream';
+import { useToast } from '../../hooks/useToast';
 import { truncate } from '../../utils/formatters';
 import { Button } from '../../components/ui/Button';
+import { ThreatRadar } from '../../components/effects/ThreatRadar';
 import {
   EmptyState,
   ErrorState,
@@ -27,8 +29,10 @@ import { EventInspectorModal } from '../events/EventInspectorModal';
 import styles from './DashboardPage.module.css';
 
 export function DashboardPage() {
+  const { pushToast } = useToast();
   const [stats, setStats] = useState(null);
   const [events, setEvents] = useState([]);
+  const [latestLiveEvent, setLatestLiveEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState('');
@@ -55,13 +59,24 @@ export function DashboardPage() {
         }
         setEvents(eventsRes.events);
       }
+      if (isRefresh) {
+        pushToast({
+          type: 'success',
+          title: 'Telemetry synced',
+          message: `${eventsRes?.events?.length ?? 0} recent events loaded`,
+        });
+      }
     } catch (err) {
-      setLoadError(err.message || 'Unable to load dashboard telemetry.');
+      const msg = err.message || 'Unable to load dashboard telemetry.';
+      setLoadError(msg);
+      if (isRefresh) {
+        pushToast({ type: 'error', title: 'Sync failed', message: msg });
+      }
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [pushToast]);
 
   const handleLiveEvent = useCallback(
     (incoming) => {
@@ -75,6 +90,7 @@ export function DashboardPage() {
         if (prev.some((e) => e.event_id === incoming.event_id)) return prev;
         return [incoming, ...prev].slice(0, 15);
       });
+      setLatestLiveEvent(incoming);
 
       const sev = incoming.severity?.toLowerCase();
       const cat = incoming.attack_category;
@@ -132,6 +148,13 @@ export function DashboardPage() {
       icon: ShieldAlert,
       tone: 'medium',
       subtitle: `${stats?.events_last_24h ?? 0} in last 24h`,
+      backMetric: stats
+        ? {
+            label: 'Events (Last 24h)',
+            value: stats.events_last_24h ?? 0,
+            subtitle: 'Recent 24h window',
+          }
+        : null,
     },
     {
       label: 'Critical Severity',
@@ -139,6 +162,13 @@ export function DashboardPage() {
       icon: AlertOctagon,
       tone: 'critical',
       subtitle: 'Requires immediate review',
+      backMetric: stats
+        ? {
+            label: 'High Severity',
+            value: stats.high_severity_events ?? 0,
+            subtitle: 'Elevated threat score',
+          }
+        : null,
     },
     {
       label: 'High Severity',
@@ -146,6 +176,13 @@ export function DashboardPage() {
       icon: Activity,
       tone: 'high',
       subtitle: 'Elevated threat score',
+      backMetric: stats
+        ? {
+            label: 'Critical Severity',
+            value: stats.critical_events ?? 0,
+            subtitle: 'Requires immediate review',
+          }
+        : null,
     },
     {
       label: 'Observed Source IPs',
@@ -153,6 +190,13 @@ export function DashboardPage() {
       icon: Users,
       tone: 'low',
       subtitle: 'Distinct remote addresses',
+      backMetric: stats
+        ? {
+            label: 'Enabled Detectors',
+            value: stats.enabled_detectors ?? 0,
+            subtitle: 'Active detection rules',
+          }
+        : null,
     },
   ];
 
@@ -200,7 +244,10 @@ export function DashboardPage() {
       <div className={styles.compactHeader}>
         <div>
           <span className="hud-label">TELEMETRY OVERVIEW</span>
-          <h2 className={styles.sectionMainTitle}>Honeypot Operations Center</h2>
+          <h1 className={styles.sectionMainTitle}>Honeypot Operations Center</h1>
+          <p style={{ fontSize: '0.86rem', color: 'var(--color-text-secondary)', marginTop: '2px' }}>
+            Real-time listener metrics, observed category distribution, and live detection stream.
+          </p>
         </div>
 
         <div className={styles.headerActions}>
@@ -248,14 +295,15 @@ export function DashboardPage() {
                   subtitle={card.subtitle}
                   icon={card.icon}
                   tone={card.tone}
+                  backMetric={card.backMetric}
                 />
               </div>
             ))}
       </section>
 
-      {/* Analytics + System Status Split (12-Col Grid) */}
+      {/* Analytics + Live Radar + System Status Split (12-Col Grid) */}
       <div className={styles.grid12}>
-        <section id="analytics" className={styles.col8}>
+        <section id="analytics" className={styles.col5}>
           <GlassPanel className={styles.panelFull}>
             <div className={styles.panelHeader}>
               <div>
@@ -287,7 +335,11 @@ export function DashboardPage() {
           </GlassPanel>
         </section>
 
-        <section id="system" className={styles.col4}>
+        <section aria-label="Live event sector radar" className={styles.col4}>
+          <ThreatRadar latestLiveEvent={latestLiveEvent} streamStatus={streamStatus} />
+        </section>
+
+        <section id="system" className={styles.col3}>
           <GlassPanel className={styles.panelFull}>
             <div className={styles.panelHeader}>
               <div>

@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield } from 'lucide-react';
+import { PixelStarship } from '../../components/space/SpaceArcadeOrnaments';
 import { useAuth } from '../../hooks/useAuth';
 import { LoginForm }  from '../../components/auth/LoginForm';
 import { SignupForm } from '../../components/auth/SignupForm';
@@ -25,9 +25,7 @@ export function AuthPage() {
       <GlassPanel elevation={4} padding="none" className={styles.card}>
         <div className={styles.header}>
           <div className={styles.logoRow}>
-            <span className={styles.emblem} aria-hidden="true">
-              <Shield size={20} strokeWidth={2.2} />
-            </span>
+            <PixelStarship size={24} />
             <div>
               <h1 className={styles.logoName}>HONEYPOT // STARBASE</h1>
               <span className="hud-label">AUTH.GATE // PORT 8080</span>

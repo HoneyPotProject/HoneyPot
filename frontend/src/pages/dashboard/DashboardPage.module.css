@@ -19,6 +19,8 @@
   font-weight: 700;
   color: var(--color-text-primary);
   letter-spacing: -0.02em;
+  width: fit-content;
+  view-transition-name: page-title;
 }
 
 .headerActions {
@@ -44,15 +46,17 @@
 
 .col3 { grid-column: span 3; }
 .col4 { grid-column: span 4; }
+.col5 { grid-column: span 5; }
 .col8 { grid-column: span 8; }
 
 @media (max-width: 1100px) {
   .col3 { grid-column: span 6; }
-  .col4, .col8 { grid-column: span 12; }
+  .col4 { grid-column: span 6; }
+  .col5, .col8 { grid-column: span 12; }
 }
 
 @media (max-width: 640px) {
-  .col3 { grid-column: span 12; }
+  .col3, .col4 { grid-column: span 12; }
 }
 
 .panelFull {
@@ -217,4 +221,35 @@
   font-size: 0.78rem;
   color: var(--color-text-muted);
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes dashboardRowReveal {
+      entry 0% {
+        opacity: 0.3;
+        transform: translate3d(0, 12px, 0) scale(0.98);
+      }
+      entry 85%,
+      exit 15% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      exit 100% {
+        opacity: 0.4;
+        transform: translate3d(0, -8px, 0) scale(0.985);
+      }
+    }
+
+    .tableRow {
+      animation: dashboardRowReveal auto linear both;
+      animation-timeline: view(block);
+    }
+  }
+}
+
+:global(html[data-reduce-effects="true"]) .tableRow {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
 }

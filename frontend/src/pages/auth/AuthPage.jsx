@@ -1,11 +1,13 @@
 // ── AuthPage.jsx ──────────────────────────────────────────
-// Space-Arcade Login & Signup Portal with Engine-H3 chunky icon framing.
+// Space-Arcade Login & Signup Portal with 3D Shield Core and Motion pops.
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { motion } from 'motion/react';
 import { useAuth } from '../../hooks/useAuth';
 import { LoginForm }  from '../../components/auth/LoginForm';
 import { SignupForm } from '../../components/auth/SignupForm';
+import { CyberCore3D } from '../../components/3d/CyberCore3D';
 import {
   PixelLabel,
   PixelStarship,
@@ -27,13 +29,22 @@ export function AuthPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.arcadeFrame}>
+      <motion.div
+        className={styles.arcadeFrame}
+        initial={{ opacity: 0, y: 20, scale: 0.95 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+      >
         <div className={styles.card}>
           {/* Space Command Visor Header */}
           <div className={styles.header}>
             <div className={styles.topGarnish}>
               <PixelLabel>AUTH.GATE // SECTOR 8080</PixelLabel>
               <PixelStarship size={24} />
+            </div>
+
+            <div style={{ margin: '4px 0' }}>
+              <CyberCore3D size={76} />
             </div>
 
             <div className={styles.logo}>
@@ -52,7 +63,7 @@ export function AuthPage() {
             </p>
           </div>
 
-          {/* Crisp Retro Tab Switcher */}
+          {/* Crisp Arcade Tab Switcher */}
           <div className={styles.tabs} role="tablist" aria-label="Authentication mode">
             <button
               type="button"
@@ -99,7 +110,7 @@ export function AuthPage() {
             <SignupForm onSuccess={() => navigate('/dashboard')} onSwitchTab={() => setTab('login')} />
           </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

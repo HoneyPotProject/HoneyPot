@@ -31,11 +31,15 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  animation: starTwinkle 1.4s steps(2, start) infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: starTwinkle 1.4s steps(2, start) infinite;
+  }
 }
 
 .sparkleAlt {
-  animation-delay: 0.7s;
+  @media (prefers-reduced-motion: no-preference) {
+    animation-delay: 0.7s;
+  }
 }
 
 @keyframes starTwinkle {
@@ -172,10 +176,4 @@
   background: #FF38B8;
   color: #FFFFFF;
   border-color: #FFFFFF;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sparkle {
-    animation: none !important;
-  }
 }

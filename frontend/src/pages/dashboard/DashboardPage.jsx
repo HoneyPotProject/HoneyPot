@@ -1,12 +1,17 @@
 // ── DashboardPage.jsx ─────────────────────────────────────
-// HoneyPot Starfighter Threat Radar & SOC Dashboard
+// HoneyPot Starfighter 3D Threat Radar & SOC Dashboard
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { motion } from 'motion/react';
+import { toast } from 'sonner';
 import { apiRequest } from '../../services/api';
 import { useEventStream } from '../../hooks/useEventStream';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
+import { CyberCore3D } from '../../components/3d/CyberCore3D';
+import { ThreatGlobe3D } from '../../components/3d/ThreatGlobe3D';
+import { AnimatedCounter } from '../../components/hud/AnimatedCounter';
 import {
   LaserHorizonRule,
   PixelLabel,
@@ -62,8 +67,12 @@ export function DashboardPage() {
         }
         setEvents(eventsRes.events);
       }
+      if (isRefresh) {
+        toast.success('Sector radar synced');
+      }
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
+      if (isRefresh) toast.error('Radar sync failed');
     } finally {
       setRefreshing(false);
     }
@@ -83,6 +92,13 @@ export function DashboardPage() {
       });
 
       const sev = incoming.severity?.toLowerCase();
+      if (sev === 'critical' || sev === 'high') {
+        toast.warning(
+          `[${sev.toUpperCase()}] ${incoming.attack_category?.replace(/_/g, ' ')} from ${incoming.source_ip}`,
+          { duration: 3500 }
+        );
+      }
+
       const cat = incoming.attack_category;
       setStats((prev) => ({
         ...prev,
@@ -192,23 +208,31 @@ export function DashboardPage() {
 
   return (
     <div className={styles.page}>
-      {/* Starfighter Command Header */}
-      <section className={styles.welcome}>
-        <div className={styles.welcomeText}>
-          <div className={styles.welcomeTitleRow}>
-            <PixelStarship size={24} />
-            <RetroIconBox tone="cyan" size="sm">
-              <Radio size={15} strokeWidth={2.5} />
-            </RetroIconBox>
-            <h2 className={`${styles.greeting} hud-title-text`}>STARBASE DECOY ACTIVE</h2>
-            <TwinkleSparkle size={16} />
-            <span className={styles.blinkNotice}>
-              <span className="blink-arcade">[RADAR ON]</span> SENSOR // 8080
-            </span>
+      {/* Starfighter Command Header with Interactive 3D Shield Core */}
+      <motion.section
+        className={styles.welcome}
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+      >
+        <div className={styles.welcomeLeft}>
+          <CyberCore3D size={92} />
+          <div className={styles.welcomeText}>
+            <div className={styles.welcomeTitleRow}>
+              <PixelStarship size={24} />
+              <RetroIconBox tone="cyan" size="sm">
+                <Radio size={15} strokeWidth={2.5} />
+              </RetroIconBox>
+              <h2 className={`${styles.greeting} hud-title-text`}>STARBASE DECOY ACTIVE</h2>
+              <TwinkleSparkle size={16} />
+              <span className={styles.blinkNotice}>
+                <span className="blink-arcade">[RADAR ON]</span> SENSOR // 8080
+              </span>
+            </div>
+            <p className={styles.subtitle}>
+              Scanning inbound sector traffic on <strong>port 8080</strong>. Hover the 3D shield core to overdrive!
+            </p>
           </div>
-          <p className={styles.subtitle}>
-            Scanning inbound sector traffic on <strong>port 8080</strong>. Hostile payloads are trapped and logged.
-          </p>
         </div>
 
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
@@ -221,48 +245,79 @@ export function DashboardPage() {
             {refreshing ? 'Scanning...' : 'Scan Now'}
           </Button>
         </div>
-      </section>
+      </motion.section>
 
       <LaserHorizonRule />
 
-      {/* Top Stat Cards with Engine-H3 Style Chunky Icon Blocks */}
+      {/* Top Stat Cards with Spring Animated Counters */}
       <section aria-label="Stats" className={styles.statsGrid}>
-        {statCards.map((card) => (
-          <Card key={card.label} className={styles.statCard} hover>
-            <RetroIconBox tone={card.tone} size="lg">
-              <card.Icon size={22} strokeWidth={2.5} />
-            </RetroIconBox>
-            <div>
-              <div className={styles.statValue}>{card.value}</div>
-              <div className={styles.statLabel}>{card.label}</div>
-              <div className={styles.statDesc}>{card.desc}</div>
-            </div>
-          </Card>
+        {statCards.map((card, idx) => (
+          <motion.div
+            key={card.label}
+            initial={{ opacity: 0, y: 18, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 24, delay: idx * 0.06 }}
+          >
+            <Card className={styles.statCard} hover animateOnScroll={false}>
+              <RetroIconBox tone={card.tone} size="lg">
+                <card.Icon size={22} strokeWidth={2.5} />
+              </RetroIconBox>
+              <div>
+                <div className={styles.statValue}>
+                  <AnimatedCounter value={card.value} />
+                </div>
+                <div className={styles.statLabel}>{card.label}</div>
+                <div className={styles.statDesc}>{card.desc}</div>
+              </div>
+            </Card>
+          </motion.div>
         ))}
       </section>
 
-      {/* Attack Categories Distribution */}
-      {stats.category_distribution && Object.keys(stats.category_distribution).length > 0 && (
-        <Card>
+      {/* 3D Orbital Threat Globe + Vector Distribution Split */}
+      <section className={styles.telemetrySplit}>
+        <Card className={styles.globeCard} hover>
+          <div className={styles.distHeader}>
+            <h3 className={styles.distTitle}>3D Orbital Threat Globe</h3>
+            <PixelLabel>COBE.WEBGL</PixelLabel>
+          </div>
+          <ThreatGlobe3D size={210} activeCount={stats.total_events || 0} />
+        </Card>
+
+        <Card className={styles.vectorCard}>
           <div className={styles.distHeader}>
             <h3 className={styles.distTitle}>Hostile Vectors Intercepted</h3>
             <PixelLabel>VECTOR.DIST</PixelLabel>
           </div>
-          <div className={styles.distList}>
-            {Object.entries(stats.category_distribution).map(([cat, count]) => (
-              <div key={cat} className={styles.distChip}>
-                <span className={styles.distCat}>{cat.replace(/_/g, ' ').toUpperCase()}</span>
-                <Badge variant="primary">{count}</Badge>
-              </div>
-            ))}
-          </div>
+          {stats.category_distribution && Object.keys(stats.category_distribution).length > 0 ? (
+            <div className={styles.distList}>
+              {Object.entries(stats.category_distribution).map(([cat, count], idx) => (
+                <motion.div
+                  key={cat}
+                  className={styles.distChip}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  whileInView={{ opacity: 1, scale: 1 }}
+                  viewport={{ once: true }}
+                  whileHover={{ y: -2, scale: 1.04 }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 24, delay: idx * 0.04 }}
+                >
+                  <span className={styles.distCat}>{cat.replace(/_/g, ' ').toUpperCase()}</span>
+                  <Badge variant="primary">{count}</Badge>
+                </motion.div>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.emptyVectors}>
+              Awaiting vector telemetry — launch probes to populate attack breakdown.
+            </div>
+          )}
         </Card>
-      )}
+      </section>
 
       <LaserHorizonRule />
 
       {/* Recent Attacks Stream Table */}
-      <section className={styles.recentSection}>
+      <section className={`${styles.recentSection} scroll-pop`}>
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>Recent Intercepted Attacks</h2>
           <span className={styles.streamStatus}>
@@ -297,10 +352,14 @@ export function DashboardPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {events.map((evt) => (
-                    <tr
+                  {events.map((evt, idx) => (
+                    <motion.tr
                       key={evt.event_id}
                       className={styles.tableRow}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.2, delay: Math.min(idx * 0.03, 0.3) }}
+                      whileHover={{ x: 2 }}
                       onClick={() => setSelectedEvent(evt)}
                     >
                       <td>
@@ -335,7 +394,7 @@ export function DashboardPage() {
                           Inspect
                         </Button>
                       </td>
-                    </tr>
+                    </motion.tr>
                   ))}
                 </tbody>
               </table>

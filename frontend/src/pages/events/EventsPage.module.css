@@ -52,7 +52,9 @@
 .pulseDotLive {
   background: var(--lime);
   box-shadow: 0 0 8px var(--lime);
-  animation: arcadePulse 1.4s steps(2, start) infinite;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: arcadePulse 1.4s steps(2, start) infinite;
+  }
 }
 
 .pulseDotConnecting {
@@ -591,11 +593,4 @@
   background: #070C1F;
   color: #FFE135;
   border-radius: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pulseDotLive {
-    animation: none !important;
-    opacity: 1 !important;
-  }
 }

@@ -1,4 +1,4 @@
-/* Button.module.css — Crisp Retro-Gaming Arcade & Y2K Electric Buttons */
+/* Button.module.css — Crisp Retro-Gaming Arcade & Motion-Pop Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -14,11 +14,8 @@
   white-space: nowrap;
   user-select: none;
   position: relative;
+  overflow: hidden;
   box-shadow: 3px 3px 0 #070C1F;
-  transition:
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast),
-    filter var(--transition-fast);
 }
 
 /* Crisp top pixel bevel highlight */
@@ -31,16 +28,16 @@
   pointer-events: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .btn:hover:not(:disabled) {
-    transform: translate(-1px, -1px);
-    box-shadow: 4px 4px 0 #070C1F;
-    filter: brightness(1.05);
-  }
-  .btn:active:not(:disabled) {
-    transform: translate(2px, 2px);
-    box-shadow: 1px 1px 0 #070C1F;
-  }
+.clickBurst {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  background: radial-gradient(circle, rgba(0, 238, 255, 0.55) 0%, transparent 70%);
+  pointer-events: none;
 }
 
 .btn:disabled {
@@ -87,11 +84,13 @@
   border: 2px solid rgba(255, 255, 255, 0.35);
   border-top-color: currentColor;
   border-radius: 50%;
-  animation: spin 0.7s linear infinite;
   flex-shrink: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: spin 0.7s linear infinite;
+  }
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.icon { display: flex; align-items: center; line-height: 1; }
-.label { line-height: 1.1; }
+.icon { display: flex; align-items: center; line-height: 1; position: relative; z-index: 1; }
+.label { line-height: 1.1; position: relative; z-index: 1; }

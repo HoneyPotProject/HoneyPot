@@ -1,33 +1,48 @@
 // ── App.jsx ───────────────────────────────────────────────
-// Root routing: public /auth, protected /dashboard and /documents.
+// Root routing with MotionConfig, 3D SpaceWarpCanvas, Sonner Toasts, and Page Transitions.
 
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { Toaster } from 'sonner';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import { PageLayout } from './components/layout/PageLayout';
+import { SpaceWarpCanvas } from './components/3d/SpaceWarpCanvas';
+import { ScrollProgressBar } from './components/hud/ScrollProgressBar';
 import { AuthPage }      from './pages/auth/AuthPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
 import { EventsPage }    from './pages/events/EventsPage';
 import { AttackersPage } from './pages/attackers/AttackersPage';
 
-/** Shown while the initial session check is running */
 function FullScreenLoader() {
   return (
-    <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
-      Loading...
+    <div
+      style={{
+        display: 'grid',
+        placeItems: 'center',
+        minHeight: '100vh',
+        color: '#00EEFF',
+        fontFamily: 'var(--font-pixel)',
+        letterSpacing: '0.1em',
+      }}
+    >
+      INITIALIZING STARBASE HUD...
     </div>
   );
 }
 
-/** Redirect unauthenticated users to /auth */
-function ProtectedRoute({ children }) {
+function ProtectedRoute({ children, warpPaused, onToggleWarp }) {
   const { isAuthenticated, initializing } = useAuth();
   if (initializing) return <FullScreenLoader />;
   if (!isAuthenticated) return <Navigate to="/auth" replace />;
-  return <PageLayout>{children}</PageLayout>;
+  return (
+    <PageLayout warpPaused={warpPaused} onToggleWarp={onToggleWarp}>
+      {children}
+    </PageLayout>
+  );
 }
 
-/** Keep logged-in users away from /auth */
 function PublicRoute({ children }) {
   const { isAuthenticated, initializing } = useAuth();
   if (initializing) return <FullScreenLoader />;
@@ -35,65 +50,96 @@ function PublicRoute({ children }) {
   return children;
 }
 
-/** Sends / and unknown URLs to the right place once we know the auth state */
 function RootRedirect() {
   const { isAuthenticated, initializing } = useAuth();
   if (initializing) return <FullScreenLoader />;
   return <Navigate to={isAuthenticated ? '/dashboard' : '/auth'} replace />;
 }
 
-function AppRoutes() {
+function AppRoutes({ warpPaused, onToggleWarp }) {
+  const location = useLocation();
+  const isAuth = location.pathname === '/auth';
+
   return (
-    <Routes>
-      {/* Auth page */}
-      <Route
-        path="/auth"
-        element={
-          <PublicRoute>
-            <AuthPage />
-          </PublicRoute>
-        }
-      />
-
-      {/* Protected routes */}
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <DashboardPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/events"
-        element={
-          <ProtectedRoute>
-            <EventsPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/attackers"
-        element={
-          <ProtectedRoute>
-            <AttackersPage />
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Root redirect + catch-all */}
-      <Route path="/" element={<RootRedirect />} />
-      <Route path="*" element={<RootRedirect />} />
-    </Routes>
+    <AnimatePresence mode="wait">
+      <motion.div
+        key={isAuth ? 'auth' : 'shell'}
+        initial={{ opacity: 0, scale: 0.985 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.985 }}
+        transition={{ duration: 0.2 }}
+        style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
+      >
+        <Routes location={location}>
+          <Route
+            path="/auth"
+            element={
+              <PublicRoute>
+                <AuthPage />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute warpPaused={warpPaused} onToggleWarp={onToggleWarp}>
+                <DashboardPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/events"
+            element={
+              <ProtectedRoute warpPaused={warpPaused} onToggleWarp={onToggleWarp}>
+                <EventsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/attackers"
+            element={
+              <ProtectedRoute warpPaused={warpPaused} onToggleWarp={onToggleWarp}>
+                <AttackersPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/" element={<RootRedirect />} />
+          <Route path="*" element={<RootRedirect />} />
+        </Routes>
+      </motion.div>
+    </AnimatePresence>
   );
 }
 
 export default function App() {
+  const [warpPaused, setWarpPaused] = useState(false);
+
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
-    </BrowserRouter>
+    <MotionConfig reducedMotion="user">
+      <SpaceWarpCanvas paused={warpPaused} />
+      <ScrollProgressBar />
+      <Toaster
+        position="bottom-right"
+        toastOptions={{
+          style: {
+            background: '#070E2B',
+            color: '#FFFFFF',
+            border: '2px solid #00EEFF',
+            borderRadius: '2px',
+            boxShadow: '4px 4px 0 #070C1F',
+            fontFamily: 'var(--font-body)',
+            fontWeight: 700,
+          },
+        }}
+      />
+      <BrowserRouter>
+        <AuthProvider>
+          <AppRoutes
+            warpPaused={warpPaused}
+            onToggleWarp={() => setWarpPaused((p) => !p)}
+          />
+        </AuthProvider>
+      </BrowserRouter>
+    </MotionConfig>
   );
 }

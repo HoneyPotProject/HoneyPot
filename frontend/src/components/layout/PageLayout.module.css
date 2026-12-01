@@ -100,6 +100,27 @@
   border: 1px solid #070C1F;
 }
 
+.warpBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 2px;
+  background: #0A184A;
+  border: 1.5px solid #00EEFF;
+  color: #00EEFF;
+  font-family: var(--font-pixel);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  box-shadow: 2px 2px 0 #070C1F;
+}
+
+.warpBtn:hover {
+  background: #00EEFF;
+  color: #070C1F;
+}
+
 /* ── Crisp Retro Arcade Navigation Rail ─────────────────── */
 .navBar {
   display: flex;
@@ -122,6 +143,7 @@
 }
 
 .navLink {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -159,11 +181,39 @@
   color: #FFFFFF;
 }
 
+.navActiveBar {
+  position: absolute;
+  inset: auto 4px -2px 4px;
+  height: 3px;
+  background: #FFE135;
+  pointer-events: none;
+}
+
 .userStrip {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
+}
+
+.cmdBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 2px;
+  background: #070C1F;
+  border: 2px solid #00EEFF;
+  color: #00EEFF;
+  font-family: var(--font-pixel);
+  font-size: 0.64rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 #070C1F;
+}
+
+.cmdBtn:hover {
+  background: #00EEFF;
+  color: #070C1F;
 }
 
 .userGreeting {

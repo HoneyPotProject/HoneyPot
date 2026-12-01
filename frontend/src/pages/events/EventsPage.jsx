@@ -1,13 +1,17 @@
 // ── EventsPage.jsx ─────────────────────────────────────────
-// Searchable, filterable Space-Arcade SOC security events explorer
+// Searchable, filterable Space-Arcade SOC events explorer with 3D Core & Motion pops
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { motion } from 'motion/react';
+import { toast } from 'sonner';
 import { apiRequest } from '../../services/api';
 import { useEventStream } from '../../hooks/useEventStream';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { CyberCore3D } from '../../components/3d/CyberCore3D';
 import {
   LaserHorizonRule,
   PixelStarship,
@@ -71,13 +75,14 @@ function formatCategory(cat) {
 }
 
 export function EventsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [events, setEvents] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
-  const [severityFilter, setSeverityFilter] = useState('');
+  const [severityFilter, setSeverityFilter] = useState(() => searchParams.get('severity') || '');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [ipFilter, setIpFilter] = useState('');
+  const [ipFilter, setIpFilter] = useState(() => searchParams.get('source_ip') || '');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('timestamp');
   const [sortDir, setSortDir] = useState('desc');
@@ -89,6 +94,27 @@ export function EventsPage() {
   const [liveEventIds, setLiveEventIds] = useState(() => new Set());
   const seenIdsRef = useRef(new Set());
   const highlightTimersRef = useRef(new Map());
+
+  // Sync URL query params (e.g. from CommandPalette or AttackersPage)
+  const urlSeverity = searchParams.get('severity') || '';
+  const urlIp = searchParams.get('source_ip') || '';
+  useEffect(() => {
+    let active = true;
+    Promise.resolve().then(() => {
+      if (!active) return;
+      if (urlSeverity) {
+        setSeverityFilter(urlSeverity);
+        setPage(1);
+      }
+      if (urlIp) {
+        setIpFilter(urlIp);
+        setPage(1);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [urlSeverity, urlIp]);
 
   const buildFilterParams = useCallback(
     (includePagination = true) => {
@@ -242,6 +268,7 @@ export function EventsPage() {
     const params = buildFilterParams(false);
     const base = import.meta.env.VITE_API_BASE_URL || '';
     window.open(`${base}/api/events/export?${params.toString()}`, '_blank', 'noopener');
+    toast.success('Exporting filtered events as CSV');
   };
 
   const hasActiveFilters = Boolean(severityFilter || categoryFilter || ipFilter || search);
@@ -251,7 +278,9 @@ export function EventsPage() {
     setCategoryFilter('');
     setIpFilter('');
     setSearch('');
+    setSearchParams({});
     setPage(1);
+    toast('Filters cleared');
   };
 
   const selectedIndex = selectedEvent
@@ -302,36 +331,47 @@ export function EventsPage() {
 
   return (
     <div className={styles.page}>
-      {/* Space Command Hero */}
-      <header className={styles.heroBanner}>
-        <div className={styles.heroTitleGroup}>
-          <span className={styles.heroEyebrow}>
-            <PixelStarship size={20} />
-            <span className={`${styles.pulseDot} ${pulseClass}`} aria-hidden="true" />
-            THREAT TELEMETRY STREAM
-            <span
-              className={`${styles.streamBadge} ${
-                !liveEnabled || streamStatus !== 'connected' ? styles.streamBadgeMuted : ''
-              }`}
-            >
-              {streamLabel}
+      {/* Space Command Hero with 3D Defense Core */}
+      <motion.header
+        className={styles.heroBanner}
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+          <CyberCore3D size={76} />
+          <div className={styles.heroTitleGroup}>
+            <span className={styles.heroEyebrow}>
+              <PixelStarship size={20} />
+              <span className={`${styles.pulseDot} ${pulseClass}`} aria-hidden="true" />
+              THREAT TELEMETRY STREAM
+              <span
+                className={`${styles.streamBadge} ${
+                  !liveEnabled || streamStatus !== 'connected' ? styles.streamBadgeMuted : ''
+                }`}
+              >
+                {streamLabel}
+              </span>
             </span>
-          </span>
-          <div className={styles.heroTitleRow}>
-            <TwinkleSparkle size={16} />
-            <h2 className={`${styles.heroTitle} hud-title-text`}>EVENTS EXPLORER</h2>
-            <TwinkleSparkle alt size={16} />
+            <div className={styles.heroTitleRow}>
+              <TwinkleSparkle size={16} />
+              <h2 className={`${styles.heroTitle} hud-title-text`}>EVENTS EXPLORER</h2>
+              <TwinkleSparkle alt size={16} />
+            </div>
+            <p className={styles.heroSubtitle}>
+              Inspect attack payloads, correlate attacker IPs, and triage live honeypot detections.
+            </p>
           </div>
-          <p className={styles.heroSubtitle}>
-            Inspect attack payloads, correlate attacker IPs, and triage live honeypot detections.
-          </p>
         </div>
 
         <div className={styles.heroActions}>
           <Button
             variant={liveEnabled ? 'primary' : 'outline'}
             size="sm"
-            onClick={() => setLiveEnabled((v) => !v)}
+            onClick={() => {
+              setLiveEnabled((v) => !v);
+              toast(liveEnabled ? 'Live radar paused' : 'Live radar resumed');
+            }}
             leftIcon={<Radio size={14} strokeWidth={2.5} />}
           >
             {liveEnabled ? 'Live: On' : 'Live: Off'}
@@ -347,13 +387,16 @@ export function EventsPage() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={fetchEvents}
+            onClick={() => {
+              fetchEvents();
+              toast.success('Event stream refreshed');
+            }}
             leftIcon={<RefreshCw size={14} strokeWidth={2.5} className={loading ? 'spinner' : ''} />}
           >
             Refresh
           </Button>
         </div>
-      </header>
+      </motion.header>
 
       <LaserHorizonRule />
 
@@ -363,9 +406,12 @@ export function EventsPage() {
           {SEVERITY_OPTIONS.map((opt) => {
             const active = severityFilter === opt.value;
             return (
-              <button
+              <motion.button
                 key={opt.label}
                 type="button"
+                whileHover={{ y: -2, scale: 1.04 }}
+                whileTap={{ scale: 0.93 }}
+                transition={{ type: 'spring', stiffness: 520, damping: 22 }}
                 className={`${styles.sevPill} ${active ? styles.sevPillActive : ''}`}
                 onClick={() => {
                   setSeverityFilter(opt.value);
@@ -378,26 +424,28 @@ export function EventsPage() {
                   aria-hidden="true"
                 />
                 {opt.label}
-              </button>
+              </motion.button>
             );
           })}
         </div>
 
         <div className={styles.viewToggle} role="group" aria-label="Layout view mode">
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.94 }}
             className={`${styles.viewBtn} ${viewMode === 'table' ? styles.viewBtnActive : ''}`}
             onClick={() => setViewMode('table')}
           >
             <Table2 size={14} strokeWidth={2.5} /> Table
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.94 }}
             className={`${styles.viewBtn} ${viewMode === 'feed' ? styles.viewBtnActive : ''}`}
             onClick={() => setViewMode('feed')}
           >
             <LayoutGrid size={14} strokeWidth={2.5} /> Cards
-          </button>
+          </motion.button>
         </div>
       </div>
 
@@ -423,6 +471,7 @@ export function EventsPage() {
               aria-label="Clear IP filter"
               onClick={() => {
                 setIpFilter('');
+                setSearchParams({});
                 setPage(1);
               }}
               style={{ background: 'none', border: 'none', display: 'inline-flex' }}
@@ -475,14 +524,20 @@ export function EventsPage() {
       </Card>
 
       {pendingNewCount > 0 && (
-        <div className={styles.pendingBanner} role="status" aria-live="polite">
+        <motion.div
+          className={styles.pendingBanner}
+          role="status"
+          aria-live="polite"
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+        >
           <span>
             {pendingNewCount} new live {pendingNewCount === 1 ? 'attack' : 'attacks'} captured while viewing this page.
           </span>
           <Button variant="secondary" size="sm" onClick={jumpToNewest}>
             Jump to Live Feed
           </Button>
-        </div>
+        </motion.div>
       )}
 
       {/* Events Content (Table or Feed Cards) */}
@@ -526,13 +581,17 @@ export function EventsPage() {
                 </tr>
               </thead>
               <tbody>
-                {events.map((evt) => {
+                {events.map((evt, idx) => {
                   const confPct = Math.round((evt.confidence || 0) * 100);
                   const isSelected = selectedEvent?.event_id === evt.event_id;
                   const isLiveNew = liveEventIds.has(evt.event_id);
                   return (
-                    <tr
+                    <motion.tr
                       key={evt.event_id}
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: 0.18, delay: Math.min(idx * 0.025, 0.28) }}
+                      whileHover={{ x: 2 }}
                       className={`${styles.tableRow} ${isSelected ? styles.tableRowSelected : ''} ${isLiveNew ? styles.tableRowLive : ''}`}
                       onClick={() => setSelectedEvent(evt)}
                     >
@@ -580,7 +639,7 @@ export function EventsPage() {
                           Inspect
                         </Button>
                       </td>
-                    </tr>
+                    </motion.tr>
                   );
                 })}
               </tbody>
@@ -589,14 +648,20 @@ export function EventsPage() {
         </Card>
       ) : (
         <div className={styles.feedGrid}>
-          {events.map((evt) => {
+          {events.map((evt, idx) => {
             const confPct = Math.round((evt.confidence || 0) * 100);
             const firstReason = evt.detection_reasons?.[0] || 'Signature / heuristic match';
             const isLiveNew = liveEventIds.has(evt.event_id);
             return (
-              <button
+              <motion.button
                 key={evt.event_id}
                 type="button"
+                initial={{ opacity: 0, y: 14, scale: 0.97 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                viewport={{ once: true, amount: 0.1 }}
+                whileHover={{ y: -3, scale: 1.015 }}
+                whileTap={{ scale: 0.97 }}
+                transition={{ type: 'spring', stiffness: 360, damping: 24, delay: Math.min(idx * 0.03, 0.25) }}
                 className={`${styles.feedCard} ${isLiveNew ? styles.feedCardLive : ''}`}
                 onClick={() => setSelectedEvent(evt)}
               >
@@ -626,7 +691,7 @@ export function EventsPage() {
                     INSPECT →
                   </span>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -674,6 +739,7 @@ export function EventsPage() {
         onFilterByIp={(ip) => {
           setIpFilter(ip);
           setPage(1);
+          toast(`Filtered events by IP ${ip}`);
         }}
       />
     </div>

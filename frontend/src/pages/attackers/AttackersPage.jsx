@@ -1,39 +1,36 @@
 // ── AttackersPage.jsx ──────────────────────────────────────
-// Hostile Fleet Index with 3D Threat Globe & click-to-filter navigation.
+// Observed Source IP registry in dark-first Space SOC layout.
 
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { toast } from 'sonner';
+import { Crosshair, RefreshCw, Users } from 'lucide-react';
 import { apiRequest } from '../../services/api';
-import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
+import { navigateWithTransition } from '../../utils/viewTransition';
+import { truncate } from '../../utils/formatters';
 import { Button } from '../../components/ui/Button';
-import { ThreatGlobe3D } from '../../components/3d/ThreatGlobe3D';
+import { Badge } from '../../components/ui/Badge';
 import {
-  LaserHorizonRule,
-  PixelLabel,
-  PixelStarship,
-  RetroIconBox,
-  TwinkleSparkle,
-} from '../../components/space/SpaceArcadeOrnaments';
-import { Users, RefreshCw, Crosshair } from 'lucide-react';
+  EmptyState,
+  ErrorState,
+  GlassPanel,
+  Skeleton,
+} from '../../components/primitives';
 import styles from '../dashboard/DashboardPage.module.css';
 
 export function AttackersPage() {
   const [sources, setSources] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
 
-  const fetchAttackers = useCallback(async (manual = false) => {
+  const fetchAttackers = useCallback(async () => {
     setLoading(true);
+    setError('');
     try {
       const res = await apiRequest('/api/attackers');
       setSources(res.sources || []);
-      if (manual) toast.success('Hostile fleet index updated');
     } catch (err) {
-      console.error('Failed to load attackers:', err);
-      if (manual) toast.error('Failed to refresh attackers');
+      setError(err.message || 'Failed to load observed source IPs.');
     } finally {
       setLoading(false);
     }
@@ -42,7 +39,7 @@ export function AttackersPage() {
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
-      if (active) fetchAttackers(false);
+      if (active) fetchAttackers();
     });
     return () => {
       active = false;
@@ -51,75 +48,67 @@ export function AttackersPage() {
 
   return (
     <div className={styles.page}>
-      <motion.section
-        className={styles.welcome}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-      >
-        <div className={styles.welcomeLeft}>
-          <ThreatGlobe3D size={115} activeCount={sources.length} />
-          <div className={styles.welcomeText}>
-            <div className={styles.welcomeTitleRow}>
-              <PixelStarship size={24} />
-              <RetroIconBox tone="pink" size="sm">
-                <Users size={15} strokeWidth={2.5} />
-              </RetroIconBox>
-              <h2 className={`${styles.greeting} hud-title-text`}>HOSTILE FLEET INDEX</h2>
-              <TwinkleSparkle alt size={16} />
-              <PixelLabel>HOST.RADAR</PixelLabel>
-            </div>
-            <p className={styles.subtitle}>
-              Aggregated threat profiles grouped by observed intruder IP. Click any row to lock onto its events!
-            </p>
-          </div>
+      <div className={styles.compactHeader}>
+        <div>
+          <span className="hud-label">SOURCE TELEMETRY</span>
+          <h2 className={styles.sectionMainTitle}>Observed Source IPs</h2>
         </div>
 
         <Button
-          variant="secondary"
+          variant="primary"
           size="sm"
-          onClick={() => fetchAttackers(true)}
-          leftIcon={<RefreshCw size={14} strokeWidth={2.5} className={loading ? 'spinner' : ''} />}
+          onClick={fetchAttackers}
+          leftIcon={<RefreshCw size={14} className={loading ? 'spinner' : ''} />}
         >
           Refresh
         </Button>
-      </motion.section>
+      </div>
 
-      <LaserHorizonRule />
+      {error && (
+        <ErrorState
+          title="Unable to load observed source IPs"
+          message={error}
+          onRetry={fetchAttackers}
+        />
+      )}
 
-      <Card padding="none" className={styles.tableCard}>
-        {sources.length === 0 ? (
-          <div className={styles.empty}>
-            <RetroIconBox tone="cyan" size="lg">
-              <Users size={26} strokeWidth={2.5} />
-            </RetroIconBox>
-            <p style={{ fontWeight: 800, color: 'var(--black)' }}>
-              No attacker source IPs observed yet.
-            </p>
+      <GlassPanel padding="none" className={styles.tablePanel}>
+        {loading && sources.length === 0 ? (
+          <div style={{ padding: 'var(--space-5)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <Skeleton height="36px" />
+            <Skeleton height="36px" />
+            <Skeleton height="36px" />
           </div>
+        ) : sources.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="No observed source IPs yet"
+            description="Source IP profiles will appear here once incoming requests are detected."
+          />
         ) : (
-          <div className={styles.tableWrap} role="region" aria-label="Attacker profiles table">
+          <div className={styles.tableWrap} role="region" aria-label="Observed source IP profiles">
             <table className={styles.table}>
               <thead>
                 <tr>
-                  <th>Attacker Source IP</th>
-                  <th>Total Attacks</th>
+                  <th>Observed Source IP</th>
+                  <th>Total Events</th>
                   <th>Last Category</th>
                   <th>First Observed</th>
                   <th>Last Observed</th>
-                  <th>Target</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
-                {sources.map((src, idx) => (
-                  <motion.tr
+                {sources.map((src) => (
+                  <tr
                     key={src.source_ip}
                     className={styles.tableRow}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.2, delay: Math.min(idx * 0.03, 0.3) }}
-                    whileHover={{ x: 2 }}
-                    onClick={() => navigate(`/events?source_ip=${encodeURIComponent(src.source_ip)}`)}
+                    onClick={() =>
+                      navigateWithTransition(
+                        navigate,
+                        `/events?source_ip=${encodeURIComponent(src.source_ip)}`
+                      )
+                    }
                   >
                     <td>
                       <code className={styles.ipCode}>{src.source_ip}</code>
@@ -127,34 +116,37 @@ export function AttackersPage() {
                     <td>
                       <Badge variant="primary">{src.total_events} events</Badge>
                     </td>
-                    <td>
-                      <strong style={{ textTransform: 'uppercase', fontSize: '0.84rem' }}>
-                        {src.last_category?.replace(/_/g, ' ') || 'N/A'}
-                      </strong>
+                    <td className={styles.catCell}>
+                      {truncate(String(src.last_category || 'N/A').replace(/_/g, ' '), 40)}
                     </td>
-                    <td className={styles.updatedAt}>
+                    <td className={styles.timeCell}>
                       {src.first_seen ? new Date(src.first_seen).toLocaleString() : 'N/A'}
                     </td>
-                    <td className={styles.updatedAt}>
+                    <td className={styles.timeCell}>
                       {src.last_seen ? new Date(src.last_seen).toLocaleString() : 'N/A'}
                     </td>
                     <td onClick={(e) => e.stopPropagation()}>
                       <Button
-                        variant="outline"
+                        variant="ghost"
                         size="sm"
-                        onClick={() => navigate(`/events?source_ip=${encodeURIComponent(src.source_ip)}`)}
-                        leftIcon={<Crosshair size={14} strokeWidth={2.5} />}
+                        onClick={() =>
+                          navigateWithTransition(
+                            navigate,
+                            `/events?source_ip=${encodeURIComponent(src.source_ip)}`
+                          )
+                        }
+                        leftIcon={<Crosshair size={14} />}
                       >
-                        Track IP
+                        View Events
                       </Button>
                     </td>
-                  </motion.tr>
+                  </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-      </Card>
+      </GlassPanel>
     </div>
   );
 }

@@ -1,9 +1,7 @@
 // ── EventInspectorModal.jsx ────────────────────────────────
-// Immersive Space-Arcade forensic inspector with Motion pops & Sonner toasts.
+// Dark-first Glass Forensic Inspector using native <dialog> + SeverityBadge.
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { toast } from 'sonner';
 import {
   Activity,
   AlertTriangle,
@@ -20,17 +18,10 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest } from '../../services/api';
-import { Badge } from '../../components/ui/Badge';
+import { truncate } from '../../utils/formatters';
 import { Button } from '../../components/ui/Button';
-import { RetroIconBox } from '../../components/space/SpaceArcadeOrnaments';
+import { SeverityBadge } from '../../components/primitives/SeverityBadge';
 import styles from './EventInspectorModal.module.css';
-
-const SEVERITY_BADGE = {
-  critical: 'danger',
-  high: 'warning',
-  medium: 'info',
-  low: 'success',
-};
 
 const TABS = [
   { id: 'overview', label: 'Detections & Context', icon: ShieldAlert },
@@ -112,13 +103,9 @@ export function EventInspectorModal({
       );
     };
 
-    const onPointerDown = (e) => {
-      pressedOutside = isOutside(e);
-    };
+    const onPointerDown = (e) => { pressedOutside = isOutside(e); };
     const onPointerUp = (e) => {
-      if (pressedOutside && isOutside(e)) {
-        onClose();
-      }
+      if (pressedOutside && isOutside(e)) onClose();
       pressedOutside = false;
     };
 
@@ -209,14 +196,13 @@ export function EventInspectorModal({
           ? styles.meterFillMedium
           : styles.meterFillLow;
 
-  const copyValue = async (key, text, label) => {
+  const copyValue = async (key, text) => {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedKey(key);
-      toast.success(`Copied ${label} to clipboard`);
       setTimeout(() => setCopiedKey((curr) => (curr === key ? null : curr)), 1600);
     } catch {
-      toast.error('Clipboard permission unavailable');
+      // Clipboard may be unavailable
     }
   };
 
@@ -240,10 +226,8 @@ export function EventInspectorModal({
       setTriageNotes('');
       const refreshed = await apiRequest(`/api/events/${encodeURIComponent(active.event_id)}`);
       setDetail(refreshed);
-      toast.success('Analyst triage note saved');
     } catch (err) {
       setNoteError(err.message || 'Failed to save annotation.');
-      toast.error('Failed to save triage note');
     } finally {
       setSavingNote(false);
     }
@@ -271,102 +255,85 @@ export function EventInspectorModal({
       onClose={onClose}
       aria-labelledby={titleId}
     >
-      <motion.div
-        key={active.event_id}
-        className={styles.shell}
-        initial={{ opacity: 0, scale: 0.96 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ type: 'spring', stiffness: 360, damping: 26 }}
-      >
+      <div className={styles.shell}>
         {/* Top Command Bar */}
         <div className={styles.topBar}>
           <div className={styles.topBarLeft}>
-            <span className={styles.liveDot} aria-hidden="true" />
             <span className={styles.topBarLabel}>Forensic Inspector</span>
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.94 }}
               className={styles.eventIdChip}
-              onClick={() => copyValue('id', active.event_id, 'Event ID')}
+              onClick={() => copyValue('id', active.event_id)}
               title="Copy Event ID"
             >
               <span>{active.event_id}</span>
-              {copiedKey === 'id' ? <Check size={12} strokeWidth={2.5} /> : <Copy size={12} strokeWidth={2.5} />}
-            </motion.button>
+              {copiedKey === 'id' ? <Check size={12} /> : <Copy size={12} />}
+            </button>
           </div>
 
           <div className={styles.topBarActions}>
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.92 }}
               className={styles.navBtn}
               disabled={!hasPrev}
               onClick={onPrev}
               title="Previous event (Left Arrow)"
             >
-              <ChevronLeft size={14} strokeWidth={2.5} /> Prev
-            </motion.button>
-            <motion.button
+              <ChevronLeft size={14} /> Prev
+            </button>
+            <button
               type="button"
-              whileTap={{ scale: 0.92 }}
               className={styles.navBtn}
               disabled={!hasNext}
               onClick={onNext}
               title="Next event (Right Arrow)"
             >
-              Next <ChevronRight size={14} strokeWidth={2.5} />
-            </motion.button>
-            <motion.button
+              Next <ChevronRight size={14} />
+            </button>
+            <button
               type="button"
-              whileHover={{ scale: 1.06 }}
-              whileTap={{ scale: 0.9 }}
               className={styles.closeBtn}
               onClick={onClose}
               aria-label="Close event inspector"
             >
-              <X size={16} strokeWidth={2.5} />
-            </motion.button>
+              <X size={16} />
+            </button>
           </div>
         </div>
 
         {/* Scrollable Inspector Body */}
         <div className={styles.scrollArea}>
-          {/* Threat Hero Banner */}
           <section className={`${styles.hero} ${heroClass}`}>
             <div className={styles.heroMain}>
               <div className={styles.heroBadges}>
-                <Badge variant={SEVERITY_BADGE[severity] || 'default'} dot>
-                  {severity.toUpperCase()} SEVERITY
-                </Badge>
+                <SeverityBadge severity={severity} label={`${severity.toUpperCase()} SEVERITY`} />
                 <span className={styles.statusPill}>
                   Status: {(detail?.investigation_status || 'new').replace(/_/g, ' ')}
                 </span>
                 {active.target && (
-                  <span className={styles.statusPill}>Target: {active.target}</span>
+                  <span className={styles.statusPill}>Target: {truncate(active.target, 32)}</span>
                 )}
               </div>
 
               <h1 id={titleId} className={styles.heroTitle}>
-                {formatCategory(active.attack_category)}
+                {truncate(formatCategory(active.attack_category), 64)}
               </h1>
 
               <div className={styles.heroMetaRow}>
-                <motion.button
+                <button
                   type="button"
-                  whileTap={{ scale: 0.94 }}
                   className={`${styles.metaChip} ${styles.metaChipBtn}`}
-                  onClick={() => copyValue('ip', active.source_ip, 'Source IP')}
-                  title="Copy Source IP"
+                  onClick={() => copyValue('ip', active.source_ip)}
+                  title="Copy Observed Source IP"
                 >
-                  <Globe size={14} strokeWidth={2.5} />
-                  <span>{active.source_ip}</span>
-                  {copiedKey === 'ip' ? <Check size={13} strokeWidth={2.5} /> : <Copy size={13} strokeWidth={2.5} />}
-                </motion.button>
+                  <Globe size={14} />
+                  <span>Observed IP: {active.source_ip}</span>
+                  {copiedKey === 'ip' ? <Check size={13} /> : <Copy size={13} />}
+                </button>
 
                 {onFilterByIp && (
-                  <motion.button
+                  <button
                     type="button"
-                    whileTap={{ scale: 0.94 }}
                     className={`${styles.metaChip} ${styles.metaChipBtn}`}
                     onClick={() => {
                       onFilterByIp(active.source_ip);
@@ -374,11 +341,11 @@ export function EventInspectorModal({
                     }}
                   >
                     Filter all from IP
-                  </motion.button>
+                  </button>
                 )}
 
                 <span className={styles.metaChip}>
-                  <Clock size={14} strokeWidth={2.5} />
+                  <Clock size={14} />
                   <span>
                     {new Date(active.timestamp).toLocaleString()}
                     {formatRelativeTime(active.timestamp)
@@ -389,7 +356,6 @@ export function EventInspectorModal({
               </div>
             </div>
 
-            {/* Confidence Gauge */}
             <div className={styles.confidenceCard}>
               <div className={styles.confidenceHeader}>
                 <span className={styles.confidenceLabel}>Confidence</span>
@@ -403,14 +369,12 @@ export function EventInspectorModal({
                 aria-valuemax={100}
                 aria-label="Detection confidence"
               >
-                <motion.div
+                <div
                   className={`${styles.meterFill} ${meterClass}`}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${confidencePct}%` }}
-                  transition={{ type: 'spring', stiffness: 160, damping: 22 }}
+                  style={{ width: `${confidencePct}%` }}
                 />
               </div>
-              <span style={{ fontSize: '0.72rem', color: 'var(--text-faint)', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.74rem', color: 'var(--color-text-muted)' }}>
                 {detectors.length > 0
                   ? `${detectors.length} detector${detectors.length > 1 ? 's' : ''} triggered`
                   : 'Heuristic signature match'}
@@ -418,30 +382,23 @@ export function EventInspectorModal({
             </div>
           </section>
 
-          {/* HTTP Wire Replay Strip */}
           <div className={styles.wireStrip}>
             <div className={styles.wireLeft}>
               <span className={styles.methodPill}>{active.method || 'GET'}</span>
-              <code className={styles.wirePath}>{active.path || '/'}</code>
+              <code className={styles.wirePath}>{truncate(active.path || '/', 240)}</code>
             </div>
-            <motion.button
+            <button
               type="button"
-              whileTap={{ scale: 0.93 }}
               className={styles.copyBtn}
               onClick={() =>
-                copyValue(
-                  'curl',
-                  `curl -X ${active.method || 'GET'} "http://target${active.path || '/'}"`,
-                  'cURL command'
-                )
+                copyValue('curl', `curl -X ${active.method || 'GET'} "http://target${active.path || '/'}"`)
               }
             >
-              {copiedKey === 'curl' ? <Check size={13} strokeWidth={2.5} /> : <Terminal size={13} strokeWidth={2.5} />}
-              {copiedKey === 'curl' ? 'Copied cURL' : 'Copy cURL'}
-            </motion.button>
+              {copiedKey === 'curl' ? <Check size={13} /> : <Terminal size={13} />}
+              {copiedKey === 'curl' ? 'Copied' : 'Copy cURL'}
+            </button>
           </div>
 
-          {/* Tablist */}
           <div className={styles.tablist} role="tablist" aria-label="Event forensic sections">
             {TABS.map((tab, idx) => {
               const Icon = tab.icon;
@@ -456,294 +413,232 @@ export function EventInspectorModal({
                       : null;
 
               return (
-                <motion.button
+                <button
                   key={tab.id}
                   id={`tab-${tab.id}`}
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
                   tabIndex={isSelected ? 0 : -1}
-                  whileTap={{ scale: 0.95 }}
                   className={styles.tab}
                   onClick={() => setActiveTab(tab.id)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 >
-                  <Icon size={15} strokeWidth={2.5} />
+                  <Icon size={15} />
                   <span>{tab.label}</span>
                   {count !== null && <span className={styles.tabCount}>{count}</span>}
-                </motion.button>
+                </button>
               );
             })}
           </div>
 
-          {/* Animated Tab Panels */}
           <div className={styles.panelWrap}>
-            <AnimatePresence mode="wait">
-              {activeTab === 'overview' && (
-                <motion.div
-                  key="overview"
-                  role="tabpanel"
-                  aria-labelledby="tab-overview"
-                  tabIndex={0}
-                  className={styles.twoCol}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.16 }}
-                >
-                  <div>
-                    <h2 className={styles.sectionHeading}>
-                      <RetroIconBox tone="gold" size="sm">
-                        <AlertTriangle size={14} strokeWidth={2.5} />
-                      </RetroIconBox>
-                      <span>Detection Reasons ({reasons.length})</span>
-                    </h2>
-                    {reasons.length === 0 ? (
-                      <div className={styles.emptyState}>No explicit detection reasons recorded.</div>
-                    ) : (
-                      <div className={styles.reasonList}>
-                        {reasons.map((reason, idx) => (
-                          <motion.div
-                            key={idx}
-                            className={styles.reasonCard}
-                            initial={{ opacity: 0, x: -8 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: idx * 0.04 }}
-                          >
-                            <span className={styles.reasonIndex}>
-                              {String(idx + 1).padStart(2, '0')}
-                            </span>
-                            <p className={styles.reasonText}>{reason}</p>
-                          </motion.div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  <div>
-                    <h2 className={styles.sectionHeading}>
-                      <RetroIconBox tone="cyan" size="sm">
-                        <ShieldAlert size={14} strokeWidth={2.5} />
-                      </RetroIconBox>
-                      <span>Telemetry &amp; Metadata</span>
-                    </h2>
-                    <div className={styles.kvCard}>
-                      <div className={styles.kvRow}>
-                        <span className={styles.kvKey}>Request ID</span>
-                        <span className={styles.kvVal}>{active.request_id || 'N/A'}</span>
-                      </div>
-                      <div className={styles.kvRow}>
-                        <span className={styles.kvKey}>Target</span>
-                        <span className={styles.kvVal}>{active.target || 'honeypot-core'}</span>
-                      </div>
-                      <div className={styles.kvRow}>
-                        <span className={styles.kvKey}>Detectors</span>
-                        <div className={styles.detectorPills}>
-                          {detectors.length > 0 ? (
-                            detectors.map((d) => (
-                              <span key={d} className={styles.detectorPill}>
-                                {d}
-                              </span>
-                            ))
-                          ) : (
-                            <span className={styles.kvVal}>Default Engine</span>
-                          )}
-                        </div>
-                      </div>
-                      {Object.entries(metadata).map(([k, v]) => (
-                        <div key={k} className={styles.kvRow}>
-                          <span className={styles.kvKey}>{k.replace(/_/g, ' ')}</span>
-                          <span className={styles.kvVal}>
-                            {typeof v === 'object' ? JSON.stringify(v) : String(v)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-
-              {activeTab === 'evidence' && (
-                <motion.div
-                  key="evidence"
-                  role="tabpanel"
-                  aria-labelledby="tab-evidence"
-                  tabIndex={0}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.16 }}
-                >
-                  <div className={styles.terminalBox}>
-                    <div className={styles.terminalHeader}>
-                      <span>evidence.json</span>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <motion.button
-                          type="button"
-                          whileTap={{ scale: 0.93 }}
-                          className={styles.copyBtn}
-                          onClick={() => setWrapJson((w) => !w)}
-                        >
-                          {wrapJson ? 'No Wrap' : 'Wrap Lines'}
-                        </motion.button>
-                        <motion.button
-                          type="button"
-                          whileTap={{ scale: 0.93 }}
-                          className={styles.copyBtn}
-                          onClick={() => copyValue('json', evidenceJson, 'Evidence JSON')}
-                        >
-                          {copiedKey === 'json' ? <Check size={13} strokeWidth={2.5} /> : <Copy size={13} strokeWidth={2.5} />}
-                          {copiedKey === 'json' ? 'Copied' : 'Copy JSON'}
-                        </motion.button>
-                      </div>
-                    </div>
-                    <pre
-                      className={`${styles.terminalPre} ${wrapJson ? styles.terminalPreWrap : ''}`}
-                    >
-                      {evidenceJson}
-                    </pre>
-                  </div>
-                </motion.div>
-              )}
-
-              {activeTab === 'related' && (
-                <motion.div
-                  key="related"
-                  role="tabpanel"
-                  aria-labelledby="tab-related"
-                  tabIndex={0}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.16 }}
-                >
+            {activeTab === 'overview' && (
+              <div
+                role="tabpanel"
+                aria-labelledby="tab-overview"
+                tabIndex={0}
+                className={styles.twoCol}
+              >
+                <div>
                   <h2 className={styles.sectionHeading}>
-                    <RetroIconBox tone="lime" size="sm">
-                      <Activity size={14} strokeWidth={2.5} />
-                    </RetroIconBox>
-                    <span>Other Events from {active.source_ip}</span>
+                    <AlertTriangle size={14} /> Detection Reasons ({reasons.length})
                   </h2>
-                  {detailLoading ? (
-                    <div className={styles.emptyState}>Correlating attacker timeline...</div>
-                  ) : relatedEvents.length === 0 ? (
-                    <div className={styles.emptyState}>
-                      No other events recorded from {active.source_ip}.
-                    </div>
+                  {reasons.length === 0 ? (
+                    <div className={styles.emptyState}>No explicit detection reasons recorded.</div>
                   ) : (
-                    <div className={styles.relatedList}>
-                      {relatedEvents.map((rel) => (
-                        <motion.button
-                          key={rel.event_id}
-                          type="button"
-                          whileHover={{ x: 3 }}
-                          whileTap={{ scale: 0.98 }}
-                          className={styles.relatedItem}
-                          onClick={() => onSelectRelated && onSelectRelated(rel.event_id)}
-                        >
-                          <div className={styles.relatedInfo}>
-                            <strong style={{ textTransform: 'uppercase', fontSize: '0.85rem' }}>
-                              {formatCategory(rel.attack_category)}
-                            </strong>
-                            <span className={styles.relatedPath}>{rel.path}</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                            <Badge variant={SEVERITY_BADGE[rel.severity?.toLowerCase()] || 'default'}>
-                              {rel.severity?.toUpperCase()}
-                            </Badge>
-                            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-faint)' }}>
-                              {new Date(rel.timestamp).toLocaleString()}
-                            </span>
-                          </div>
-                        </motion.button>
+                    <div className={styles.reasonList}>
+                      {reasons.map((reason, idx) => (
+                        <div key={idx} className={styles.reasonCard}>
+                          <span className={styles.reasonIndex}>
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                          <p className={styles.reasonText}>{truncate(String(reason), 240)}</p>
+                        </div>
                       ))}
                     </div>
                   )}
-                </motion.div>
-              )}
+                </div>
 
-              {activeTab === 'triage' && (
-                <motion.div
-                  key="triage"
-                  role="tabpanel"
-                  aria-labelledby="tab-triage"
-                  tabIndex={0}
-                  className={styles.twoCol}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.16 }}
-                >
-                  <form className={styles.triageForm} onSubmit={handleSaveAnnotation}>
-                    <h2 className={styles.sectionHeading}>
-                      <RetroIconBox tone="pink" size="sm">
-                        <MessageSquarePlus size={14} strokeWidth={2.5} />
-                      </RetroIconBox>
-                      <span>Update Investigation Status</span>
-                    </h2>
-                    <div className={styles.statusSelectRow}>
-                      {TRIAGE_STATUSES.map((st) => (
-                        <motion.button
-                          key={st.value}
-                          type="button"
-                          whileTap={{ scale: 0.94 }}
-                          className={`${styles.statusChoice} ${
-                            triageStatus === st.value ? styles.statusChoiceActive : ''
-                          }`}
-                          onClick={() => setTriageStatus(st.value)}
-                        >
-                          {st.label}
-                        </motion.button>
+                <div>
+                  <h2 className={styles.sectionHeading}>
+                    <ShieldAlert size={14} /> Telemetry &amp; Metadata
+                  </h2>
+                  <div className={styles.kvCard}>
+                    <div className={styles.kvRow}>
+                      <span className={styles.kvKey}>Request ID</span>
+                      <span className={styles.kvVal}>{active.request_id || 'N/A'}</span>
+                    </div>
+                    <div className={styles.kvRow}>
+                      <span className={styles.kvKey}>Target</span>
+                      <span className={styles.kvVal}>{truncate(active.target || 'honeypot-core', 64)}</span>
+                    </div>
+                    <div className={styles.kvRow}>
+                      <span className={styles.kvKey}>Detectors</span>
+                      <div className={styles.detectorPills}>
+                        {detectors.length > 0 ? (
+                          detectors.map((d) => (
+                            <span key={d} className={styles.detectorPill}>
+                              {d}
+                            </span>
+                          ))
+                        ) : (
+                          <span className={styles.kvVal}>Default Engine</span>
+                        )}
+                      </div>
+                    </div>
+                    {Object.entries(metadata).map(([k, v]) => (
+                      <div key={k} className={styles.kvRow}>
+                        <span className={styles.kvKey}>{k.replace(/_/g, ' ')}</span>
+                        <span className={styles.kvVal}>
+                          {truncate(typeof v === 'object' ? JSON.stringify(v) : String(v), 180)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'evidence' && (
+              <div role="tabpanel" aria-labelledby="tab-evidence" tabIndex={0}>
+                <div className={styles.terminalBox}>
+                  <div className={styles.terminalHeader}>
+                    <span>evidence.json</span>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button
+                        type="button"
+                        className={styles.copyBtn}
+                        onClick={() => setWrapJson((w) => !w)}
+                      >
+                        {wrapJson ? 'No Wrap' : 'Wrap Lines'}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.copyBtn}
+                        onClick={() => copyValue('json', evidenceJson)}
+                      >
+                        {copiedKey === 'json' ? <Check size={13} /> : <Copy size={13} />}
+                        {copiedKey === 'json' ? 'Copied' : 'Copy JSON'}
+                      </button>
+                    </div>
+                  </div>
+                  <pre
+                    className={`${styles.terminalPre} ${wrapJson ? styles.terminalPreWrap : ''}`}
+                  >
+                    {evidenceJson}
+                  </pre>
+                </div>
+              </div>
+            )}
+
+            {activeTab === 'related' && (
+              <div role="tabpanel" aria-labelledby="tab-related" tabIndex={0}>
+                <h2 className={styles.sectionHeading}>
+                  <Activity size={14} /> Other Events from Observed IP {active.source_ip}
+                </h2>
+                {detailLoading ? (
+                  <div className={styles.emptyState}>Correlating source IP timeline...</div>
+                ) : relatedEvents.length === 0 ? (
+                  <div className={styles.emptyState}>
+                    No other events recorded from {active.source_ip}.
+                  </div>
+                ) : (
+                  <div className={styles.relatedList}>
+                    {relatedEvents.map((rel) => (
+                      <button
+                        key={rel.event_id}
+                        type="button"
+                        className={styles.relatedItem}
+                        onClick={() => onSelectRelated && onSelectRelated(rel.event_id)}
+                      >
+                        <div className={styles.relatedInfo}>
+                          <strong style={{ textTransform: 'capitalize', fontSize: '0.86rem' }}>
+                            {truncate(formatCategory(rel.attack_category), 48)}
+                          </strong>
+                          <span className={styles.relatedPath}>{truncate(rel.path || '/', 80)}</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
+                          <SeverityBadge severity={rel.severity} />
+                          <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                            {new Date(rel.timestamp).toLocaleString()}
+                          </span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === 'triage' && (
+              <div role="tabpanel" aria-labelledby="tab-triage" tabIndex={0} className={styles.twoCol}>
+                <form className={styles.triageForm} onSubmit={handleSaveAnnotation}>
+                  <h2 className={styles.sectionHeading}>Update Investigation Status</h2>
+                  <div className={styles.statusSelectRow}>
+                    {TRIAGE_STATUSES.map((st) => (
+                      <button
+                        key={st.value}
+                        type="button"
+                        className={`${styles.statusChoice} ${
+                          triageStatus === st.value ? styles.statusChoiceActive : ''
+                        }`}
+                        onClick={() => setTriageStatus(st.value)}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
+                  </div>
+                  <textarea
+                    className={styles.noteTextarea}
+                    placeholder="Add investigation notes or observations..."
+                    value={triageNotes}
+                    onChange={(e) => setTriageNotes(e.target.value)}
+                  />
+                  {noteError && (
+                    <span style={{ color: 'var(--sev-critical)', fontSize: '0.8rem', fontWeight: 600 }}>
+                      {noteError}
+                    </span>
+                  )}
+                  <div>
+                    <Button type="submit" loading={savingNote} size="sm">
+                      Save Triage Note
+                    </Button>
+                  </div>
+                </form>
+
+                <div>
+                  <h2 className={styles.sectionHeading}>
+                    Analyst Log ({annotations.length})
+                  </h2>
+                  {annotations.length === 0 ? (
+                    <div className={styles.emptyState}>No analyst notes yet for this event.</div>
+                  ) : (
+                    <div className={styles.relatedList}>
+                      {annotations.map((note) => (
+                        <div key={note.id} className={styles.noteCard}>
+                          <div className={styles.noteMeta}>
+                            <span>
+                              {note.analyst_id || 'Analyst'} ·{' '}
+                              <strong style={{ textTransform: 'uppercase', color: 'var(--color-text-primary)' }}>
+                                {note.status.replace(/_/g, ' ')}
+                              </strong>
+                            </span>
+                            <span>{new Date(note.created_at).toLocaleString()}</span>
+                          </div>
+                          <p style={{ fontSize: '0.86rem', color: 'var(--color-text-primary)' }}>
+                            {note.notes}
+                          </p>
+                        </div>
                       ))}
                     </div>
-                    <textarea
-                      className={styles.noteTextarea}
-                      placeholder="Add forensic notes, IOCs, or mitigation steps..."
-                      value={triageNotes}
-                      onChange={(e) => setTriageNotes(e.target.value)}
-                    />
-                    {noteError && (
-                      <span style={{ color: 'var(--pink-dark)', fontSize: '0.8rem', fontWeight: 700 }}>
-                        {noteError}
-                      </span>
-                    )}
-                    <div>
-                      <Button type="submit" loading={savingNote} size="sm">
-                        Save Triage Note
-                      </Button>
-                    </div>
-                  </form>
-
-                  <div>
-                    <h2 className={styles.sectionHeading}>
-                      Analyst Log ({annotations.length})
-                    </h2>
-                    {annotations.length === 0 ? (
-                      <div className={styles.emptyState}>No analyst notes yet for this event.</div>
-                    ) : (
-                      <div className={styles.relatedList}>
-                        {annotations.map((note) => (
-                          <div key={note.id} className={styles.noteCard}>
-                            <div className={styles.noteMeta}>
-                              <span>
-                                {note.analyst_id || 'Analyst'} ·{' '}
-                                <strong style={{ textTransform: 'uppercase', color: 'var(--black)' }}>
-                                  {note.status.replace(/_/g, ' ')}
-                                </strong>
-                              </span>
-                              <span>{new Date(note.created_at).toLocaleString()}</span>
-                            </div>
-                            <p style={{ fontSize: '0.86rem', color: 'var(--black)' }}>{note.notes}</p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
-      </motion.div>
+      </div>
     </dialog>
   );
 }

@@ -1,4 +1,4 @@
-/* AuthPage.module.css — Retro Space-Arcade Access Portal */
+/* AuthPage.module.css — Dark-First Glass Access Gate */
 .page {
   min-height: 100dvh;
   display: flex;
@@ -7,101 +7,83 @@
   padding: var(--space-6) var(--space-4);
 }
 
-.arcadeFrame {
-  width: 100%;
-  max-width: 470px;
-  padding: 2px;
-  border-radius: 3px;
-  background: var(--chrome-bezel);
-  box-shadow: 6px 6px 0 #070C1F, 0 0 32px rgba(0, 238, 255, 0.25);
-}
-
 .card {
   width: 100%;
-  background: var(--panel-surface);
-  border: 2px solid #070C1F;
-  border-radius: 2px;
+  max-width: 440px;
   overflow: hidden;
-  position: relative;
 }
 
 .header {
-  position: relative;
-  padding: var(--space-5) var(--space-6);
-  text-align: center;
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  background:
-    radial-gradient(ellipse at 20% 0%, rgba(0, 238, 255, 0.22) 0%, transparent 50%),
-    radial-gradient(ellipse at 85% 100%, rgba(255, 56, 184, 0.2) 0%, transparent 48%),
-    linear-gradient(160deg, #091642 0%, #04091E 100%);
-  border-bottom: 2px solid #070C1F;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: rgba(8, 13, 30, 0.72);
 }
 
-.topGarnish {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  margin-bottom: var(--space-1);
-}
-
-.logo {
+.logoRow {
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
 
+.emblem {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  background: rgba(0, 238, 255, 0.14);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-accent-cyan);
+  box-shadow: var(--glow-cyan);
+  flex-shrink: 0;
+}
+
 .logoName {
-  font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-text-primary);
 }
 
 .tagline {
-  font-size: 0.88rem;
-  color: #D2E5FF;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
 }
 
-/* Crisp Arcade Tab Switcher */
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: var(--chrome-surface);
-  border-bottom: 2px solid #070C1F;
   padding: 6px;
   gap: 6px;
+  background: rgba(5, 8, 20, 0.65);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .tab {
-  border: 2px solid #070C1F;
-  border-radius: 2px;
-  background: #FFFFFF;
-  color: #070C1F;
-  font-family: var(--font-display);
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   padding: 8px 12px;
-  cursor: pointer;
-  box-shadow: 2px 2px 0 #070C1F;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 
 .tab:hover {
-  background: #FFF4B0;
+  color: var(--color-text-primary);
+  background: rgba(148, 178, 255, 0.08);
 }
 
 .tab.activeTab {
-  background: #0B5FFF;
-  color: #FFE135;
-  box-shadow: 2px 2px 0 #00EEFF;
+  background: rgba(0, 238, 255, 0.16);
+  border-color: var(--color-border-strong);
+  color: var(--color-accent-cyan);
 }
 
-/* Panels */
 .panel {
-  padding: var(--space-5) var(--space-6) var(--space-6);
-  background: var(--panel-surface);
+  padding: var(--space-6);
 }

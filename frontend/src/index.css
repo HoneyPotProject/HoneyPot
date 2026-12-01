@@ -1,105 +1,9 @@
 /* ============================================================
-   DESIGN SYSTEM — h-ui: Retro Space-Shooter + Y2K Arcade HUD
-   Crisp edges, 3D starfield, native scroll-driven reveals, Motion
+   GLOBAL BASE STYLES — HONEYPOT // STARBASE
    ============================================================ */
 
-/* ── Tokens ─────────────────────────────────────────────── */
-:root {
-  --space-void:        #04071A;
-  --space-visor:       #081034;
-  --space-visor-deep:  #050A22;
-  --space-stars-tile:  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Crect width='140' height='140' fill='none'/%3E%3Crect x='12' y='16' width='2' height='2' fill='%23ffffff' opacity='0.55'/%3E%3Crect x='54' y='10' width='2' height='2' fill='%2300eeff' opacity='0.55'/%3E%3Crect x='108' y='24' width='2' height='2' fill='%23ffe135' opacity='0.55'/%3E%3C/svg%3E");
+@import './styles/tokens.css';
 
-  --arcade-cyan:       #00EEFF;
-  --arcade-cyan-dark:  #00A8C8;
-  --arcade-blue:       #0B5FFF;
-  --arcade-blue-deep:  #06267A;
-  --arcade-pink:       #FF38B8;
-  --arcade-pink-dark:  #C4007A;
-  --arcade-gold:       #FFE135;
-  --arcade-gold-dark:  #D4B000;
-  --arcade-lime:       #38FF66;
-  --arcade-lime-dark:  #009E46;
-  --arcade-orange:     #FF6B00;
-  --arcade-orange-dark:#C84E00;
-  --arcade-purple:     #7B38FF;
-  --arcade-silver:     #DCE5F4;
-  --arcade-silver-dark:#8899B8;
-
-  --panel-surface:     rgba(247, 249, 255, 0.96);
-  --panel-alt:         #E5ECFA;
-  --white:             #FFFFFF;
-  --black:             #070C1F;
-
-  --cream:             #F4F7FF;
-  --cream-dark:        #E2E9F7;
-  --yellow:            var(--arcade-gold);
-  --yellow-dark:       var(--arcade-gold-dark);
-  --sky:               var(--arcade-cyan);
-  --sky-dark:          var(--arcade-blue);
-  --pink:              var(--arcade-pink);
-  --pink-dark:         var(--arcade-pink-dark);
-  --lime:              var(--arcade-lime);
-  --lime-dark:         var(--arcade-lime-dark);
-  --orange:            var(--arcade-orange);
-  --orange-dark:       var(--arcade-orange-dark);
-  --purple:            var(--arcade-purple);
-  --purple-dark:       #5018CC;
-
-  --bg-base:           var(--space-void);
-  --bg-elevated:       var(--panel-alt);
-  --bg-surface:        var(--panel-surface);
-  --text-primary:      #070C1F;
-  --text-muted:        #223154;
-  --text-faint:        #475A82;
-
-  --chrome-surface: linear-gradient(
-    180deg,
-    #FFFFFF 0%,
-    #DCE6F6 35%,
-    #B4C4DE 65%,
-    #EFF4FC 100%
-  );
-  --chrome-bezel: linear-gradient(
-    135deg,
-    #00EEFF 0%,
-    #FFFFFF 25%,
-    #0B5FFF 50%,
-    #FF38B8 75%,
-    #FFE135 100%
-  );
-
-  --border:            2px solid #070C1F;
-  --border-thin:       1.5px solid #070C1F;
-  --border-hud:        2px solid #00EEFF;
-  --shadow:            4px 4px 0 #070C1F;
-  --shadow-sm:         2px 2px 0 #070C1F;
-  --shadow-lg:         6px 6px 0 #070C1F;
-  --shadow-cyan:       4px 4px 0 #00EEFF;
-  --active-translate:  translate(2px, 2px);
-
-  --radius-sm:   2px;
-  --radius-md:   3px;
-  --radius-lg:   4px;
-  --radius-xl:   4px;
-  --radius-full: 2px;
-
-  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
-  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px;
-  --space-12: 48px;--space-16: 64px;
-
-  --font-techno:  "Michroma", "Orbitron", "Arial Black", sans-serif;
-  --font-display: "Orbitron", "Space Grotesk", system-ui, sans-serif;
-  --font-body:    "Space Grotesk", "Segoe UI", system-ui, sans-serif;
-  --font-mono:    "Space Mono", "Lucida Console", monospace;
-  --font-pixel:   "Silkscreen", "Space Mono", monospace;
-
-  --transition-fast:   100ms steps(4, end);
-  --transition-normal: 180ms cubic-bezier(0.22, 1, 0.36, 1);
-  --transition-slow:   300ms ease;
-}
-
-/* ── Reset ──────────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -108,21 +12,20 @@
 
 html {
   font-size: 16px;
+  color-scheme: dark;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
 }
 
 body {
-  font-family: var(--font-body);
-  background-color: var(--space-void);
+  font-family: var(--font-sans);
+  background-color: var(--color-bg-void);
   background-image:
-    var(--space-stars-tile),
-    radial-gradient(circle at 15% 12%, rgba(0, 238, 255, 0.14) 0%, transparent 40%),
-    radial-gradient(circle at 86% 18%, rgba(255, 56, 184, 0.12) 0%, transparent 38%),
-    radial-gradient(circle at 50% 90%, rgba(11, 95, 255, 0.22) 0%, transparent 52%);
-  background-size: 140px 140px, 100% 100%, 100% 100%, 100% 100%;
+    radial-gradient(ellipse 70% 45% at 15% 10%, rgba(0, 238, 255, 0.08) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 45% at 88% 18%, rgba(255, 56, 184, 0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 50% at 50% 95%, rgba(59, 130, 246, 0.1) 0%, transparent 65%);
   background-attachment: fixed;
-  color: var(--text-primary);
+  color: var(--color-text-primary);
   min-height: 100dvh;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
@@ -133,11 +36,11 @@ body {
   display: flex;
   flex-direction: column;
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
 }
 
 a {
-  color: var(--arcade-blue);
+  color: var(--color-accent-cyan);
   text-decoration: none;
 }
 
@@ -152,6 +55,7 @@ button {
 
 input, textarea, select {
   font-family: inherit;
+  color: inherit;
 }
 
 ul, ol { list-style: none; }
@@ -162,29 +66,25 @@ img, video, svg {
 }
 
 /* ── Scrollbar ──────────────────────────────────────────── */
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: #070E2B; border-left: 1px solid #1C3470; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--color-bg-void); }
 ::-webkit-scrollbar-thumb {
-  background: var(--arcade-cyan);
-  border: 2px solid #070E2B;
-  border-radius: 0;
+  background: rgba(148, 178, 255, 0.28);
+  border-radius: var(--radius-pill);
 }
-::-webkit-scrollbar-thumb:hover { background: var(--arcade-gold); }
+::-webkit-scrollbar-thumb:hover { background: var(--color-accent-cyan); }
 
-/* ── Selection ──────────────────────────────────────────── */
+/* ── Selection & Accessible Focus ───────────────────────── */
 ::selection {
-  background: var(--arcade-gold);
-  color: var(--black);
+  background: var(--color-accent-cyan);
+  color: var(--color-text-inverse);
 }
 
-/* ── Focus ──────────────────────────────────────────────── */
 :focus-visible {
-  outline: 2.5px solid var(--arcade-cyan);
+  outline: 2px solid var(--color-accent-cyan);
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(7, 12, 31, 0.85);
 }
 
-/* ── Utility Classes ────────────────────────────────────── */
 .visually-hidden {
   position: absolute;
   width: 1px; height: 1px;
@@ -193,73 +93,52 @@ img, video, svg {
   white-space: nowrap;
 }
 
-.hud-title-text {
-  font-family: var(--font-techno);
-  color: #FFFFFF;
-  text-shadow: 2px 2px 0 #0B5FFF, 0 0 14px rgba(0, 238, 255, 0.45);
+/* ── Utility Typography ─────────────────────────────────── */
+.hud-label {
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
-.blink-arcade {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: blinkArcade 1.4s steps(2, start) infinite;
-  }
-}
-
-/* ── Native CSS Scroll-Driven Entry Effects ─────────────── */
-@media (prefers-reduced-motion: no-preference) {
-  @supports ((animation-timeline: view()) and (animation-range: entry)) {
-    @keyframes scrollRevealPop {
-      entry 0% {
-        opacity: 0.35;
-        transform: translateY(18px) scale(0.97);
-      }
-      entry 100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
-    }
-
-    .scroll-pop {
-      animation: scrollRevealPop auto linear both;
-      animation-timeline: view(block);
-      animation-range: entry 0% entry 85%;
-    }
-  }
-}
-
-/* ── Animations ─────────────────────────────────────────── */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes blinkArcade {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0.3; }
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.animate-fade-in {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: fadeIn var(--transition-normal) both;
-  }
+.mono-value {
+  font-family: var(--font-mono);
 }
 
 /* ── Spinner ─────────────────────────────────────────────── */
 .spinner {
   width: 16px; height: 16px;
-  border: 2px solid rgba(0, 238, 255, 0.25);
-  border-top-color: var(--arcade-cyan);
+  border: 2px solid rgba(0, 238, 255, 0.22);
+  border-top-color: var(--color-accent-cyan);
   border-radius: 50%;
   @media (prefers-reduced-motion: no-preference) {
-    animation: spin 0.7s linear infinite;
+    animation: spin 0.75s linear infinite;
   }
 }
 
-/* ── View Transitions reduced motion ────────────────────── */
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── View Transitions API support ───────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(page-shell) {
+    animation: vtPageOut var(--duration-base) var(--ease-out) both;
+  }
+  ::view-transition-new(page-shell) {
+    animation: vtPageIn var(--duration-slow) var(--ease-out) both;
+  }
+}
+
+@keyframes vtPageOut {
+  from { opacity: 1; transform: scale(1); }
+  to   { opacity: 0; transform: scale(0.98); }
+}
+
+@keyframes vtPageIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),

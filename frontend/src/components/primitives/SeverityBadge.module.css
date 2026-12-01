@@ -1,0 +1,79 @@
+/* SeverityBadge.module.css — Consistent severity colors everywhere */
+
+.badge {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-display);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+/* Low = green, no glow */
+.low {
+  background: var(--sev-low-bg);
+  color: var(--sev-low);
+  border-color: var(--sev-low-border);
+}
+
+/* Medium = cyan */
+.medium {
+  background: var(--sev-medium-bg);
+  color: var(--sev-medium);
+  border-color: var(--sev-medium-border);
+  box-shadow: var(--glow-medium);
+}
+
+/* High = orange */
+.high {
+  background: var(--sev-high-bg);
+  color: var(--sev-high);
+  border-color: var(--sev-high-border);
+  box-shadow: var(--glow-high);
+}
+
+/* Critical = magenta/red with soft pulsing glow */
+.critical {
+  background: var(--sev-critical-bg);
+  color: var(--sev-critical);
+  border-color: var(--sev-critical-border);
+  box-shadow: var(--glow-critical);
+}
+
+.critical::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 1px solid var(--sev-critical);
+  opacity: 0;
+  pointer-events: none;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: criticalPulse 2.2s var(--ease-out) infinite;
+  }
+}
+
+@keyframes criticalPulse {
+  0%, 100% { opacity: 0.15; transform: scale(1); }
+  50%      { opacity: 0.65; transform: scale(1.04); }
+}
+
+:root[data-reduce-effects="true"] .critical::after {
+  animation: none;
+  opacity: 0;
+}

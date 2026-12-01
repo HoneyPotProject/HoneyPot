@@ -1,14 +1,13 @@
-/* Avatar.module.css — Crisp Square Pilot Badge Avatar */
+/* Avatar.module.css — Dark-First Operator Badge */
 .avatar {
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: linear-gradient(180deg, #0B5FFF 0%, #061A5E 100%);
-  border: 2px solid #070C1F;
-  box-shadow: 2px 2px 0 #00EEFF;
+  background: rgba(0, 238, 255, 0.14);
+  border: 1px solid var(--color-border-strong);
 }
 
 .sm  { width: 28px;  height: 28px; }
@@ -24,15 +23,15 @@
 }
 
 .initials {
-  font-weight: 800;
-  color: #FFE135;
+  font-weight: 700;
+  color: var(--color-accent-cyan);
   letter-spacing: 0.04em;
   line-height: 1;
-  font-family: var(--font-pixel);
+  font-family: var(--font-display);
 }
 
-.sm  .initials { font-size: 0.64rem; }
-.md  .initials { font-size: 0.76rem; }
-.lg  .initials { font-size: 0.96rem; }
-.xl  .initials { font-size: 1.25rem; }
-.xxl .initials { font-size: 1.55rem; }
+.sm  .initials { font-size: 0.62rem; }
+.md  .initials { font-size: 0.74rem; }
+.lg  .initials { font-size: 0.94rem; }
+.xl  .initials { font-size: 1.2rem; }
+.xxl .initials { font-size: 1.5rem; }

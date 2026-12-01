@@ -1,193 +1,339 @@
 // ── PageLayout.jsx ────────────────────────────────────────
-// Fused Space-Shooter HUD + Motion Page Transitions + Vercel cmdk Launcher.
+// Dark-first Space SOC App Shell: Collapsible Left Nav Rail + Slim Top Bar + Cmd+K Palette.
 
-import { useState } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
-import { useAuth } from '../../hooks/useAuth';
-import { Avatar } from '../ui/Avatar';
-import { CommandPalette } from '../hud/CommandPalette';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  LaserHorizonRule,
-  PixelLabel,
-  PixelStarship,
-  RetroIconBox,
-  SpaceArcadeFooter,
-  TwinkleSparkle,
-  WireframeGlobe,
-} from '../space/SpaceArcadeOrnaments';
-import {
+  Activity,
+  BarChart3,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Command,
+  Cpu,
   LayoutDashboard,
-  ShieldAlert,
-  Users,
   LogOut,
-  Command as CommandIcon,
-  Pause,
-  Play,
+  Shield,
+  ShieldAlert,
+  Sparkles,
+  Users,
 } from 'lucide-react';
+import { useAuth } from '../../hooks/useAuth';
+import { useEffects } from '../../hooks/useEffects';
+import { apiRequest } from '../../services/api';
+import { navigateWithTransition } from '../../utils/viewTransition';
+import { Avatar } from '../ui/Avatar';
+import { StatusDot } from '../primitives/StatusDot';
+import { CommandPalette } from './CommandPalette';
 import styles from './PageLayout.module.css';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard, tone: 'cyan' },
-  { to: '/events', label: 'Events Explorer', Icon: ShieldAlert, tone: 'gold' },
-  { to: '/attackers', label: 'Attackers', Icon: Users, tone: 'lime' },
+  { id: 'dashboard', to: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+  { id: 'live', to: '/dashboard#live-stream', label: 'Live Monitoring', Icon: Activity },
+  { id: 'events', to: '/events', label: 'Events Explorer', Icon: ShieldAlert },
+  { id: 'attackers', to: '/attackers', label: 'Attackers', Icon: Users },
+  { id: 'analytics', to: '/dashboard#analytics', label: 'Analytics', Icon: BarChart3 },
+  { id: 'system', to: '/dashboard#system', label: 'System', Icon: Cpu },
 ];
 
-const PAGE_SUBTITLES = {
-  '/dashboard': 'Sector Telemetry & Real-Time 3D Intrusion Radar',
-  '/events': 'Live Attack Stream & Deep Payload Forensics',
-  '/attackers': 'Hostile Fleet Index & Observed Intruder IPs',
+const ROUTE_TITLES = {
+  '/dashboard': 'Dashboard',
+  '/events': 'Events Explorer',
+  '/attackers': 'Observed Source IPs',
 };
 
-export function PageLayout({ children, warpPaused = false, onToggleWarp }) {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [cmdOpen, setCmdOpen] = useState(false);
+function getActiveItemId(location) {
+  const full = `${location.pathname}${location.hash}`;
+  if (full === '/dashboard#live-stream') return 'live';
+  if (full === '/dashboard#analytics') return 'analytics';
+  if (full === '/dashboard#system') return 'system';
+  if (location.pathname === '/events') return 'events';
+  if (location.pathname === '/attackers') return 'attackers';
+  return 'dashboard';
+}
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/auth');
+export function PageLayout({ children }) {
+  const { user, logout } = useAuth();
+  const { reduceEffects, toggleReduceEffects } = useEffects();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const [collapsed, setCollapsed] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [backendStatus, setBackendStatus] = useState('reconnecting');
+
+  const navListRef = useRef(null);
+  const itemRefs = useRef(new Map());
+  const indicatorRef = useRef(null);
+  const menuWrapRef = useRef(null);
+
+  const activeId = getActiveItemId(location);
+  const pageTitle = ROUTE_TITLES[location.pathname] || 'Command Console';
+
+  // Scroll-aware top bar
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Global Cmd/Ctrl+K shortcut
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Close user menu on outside click or Escape
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (menuWrapRef.current && !menuWrapRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
+
+  // Honest backend health probe using existing /api/health endpoint
+  useEffect(() => {
+    let cancelled = false;
+    const checkHealth = async () => {
+      try {
+        const res = await apiRequest('/api/health');
+        if (!cancelled) {
+          setBackendStatus(res?.status === 'ok' ? 'connected' : 'reconnecting');
+        }
+      } catch {
+        if (!cancelled) setBackendStatus('offline');
+      }
+    };
+    checkHealth();
+    const timer = window.setInterval(checkHealth, 30000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  // Slide glowing indicator bar cleanly to active nav item
+  useLayoutEffect(() => {
+    const indicator = indicatorRef.current;
+    const activeEl = itemRefs.current.get(activeId);
+    if (!indicator || !activeEl) return;
+
+    indicator.style.transform = `translateY(${activeEl.offsetTop}px)`;
+    indicator.style.height = `${activeEl.offsetHeight}px`;
+    indicator.style.opacity = '1';
+  }, [activeId, collapsed]);
+
+  // Scroll to section anchor when hash changes on /dashboard
+  useEffect(() => {
+    if (!location.hash) return;
+    const id = location.hash.slice(1);
+    const el = document.getElementById(id);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [location.pathname, location.hash]);
+
+  const handleNavClick = (e, to) => {
+    e.preventDefault();
+    navigateWithTransition(navigate, to);
   };
 
-  const subtitle =
-    PAGE_SUBTITLES[location.pathname] || 'Space-Arcade Cyber Defense Console';
+  const handleLogout = async () => {
+    setMenuOpen(false);
+    await logout();
+    navigateWithTransition(navigate, '/auth');
+  };
+
+  const healthLabel =
+    backendStatus === 'connected'
+      ? 'API Healthy'
+      : backendStatus === 'reconnecting'
+        ? 'Checking API'
+        : 'API Offline';
 
   return (
-    <div className={styles.pageWrap}>
-      <CommandPalette
-        open={cmdOpen}
-        onClose={(mode) => setCmdOpen((prev) => (mode === 'toggle' ? !prev : false))}
-        warpPaused={warpPaused}
-        onToggleWarp={onToggleWarp}
-      />
-
-      <div className={styles.column}>
-        {/* Space-Shooter Command Visor Header */}
-        <motion.div
-          className={styles.arcadeFrame}
-          initial={{ opacity: 0, y: -14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-        >
-          <header className={styles.headerVisor}>
-            <div className={styles.brandGroup}>
-              <PixelStarship size={30} />
-              <WireframeGlobe size={34} />
-              <div className={styles.brandText}>
-                <div className={styles.titleRow}>
-                  <TwinkleSparkle size={16} />
-                  <h1 className={`${styles.siteTitle} hud-title-text`}>
-                    HONEYPOT // STARBASE
-                  </h1>
-                  <TwinkleSparkle alt size={16} />
-                </div>
-                <p className={styles.siteSubtitle}>{subtitle}</p>
-              </div>
+    <div className={styles.shell}>
+      {/* Left Nav Rail (Desktop) / Bottom Tab Bar (Mobile) */}
+      <aside
+        className={[styles.rail, collapsed ? styles.railCollapsed : ''].filter(Boolean).join(' ')}
+      >
+        <div className={styles.brandRow}>
+          <div className={styles.brandEmblem} aria-hidden="true">
+            <Shield size={18} strokeWidth={2.2} />
+          </div>
+          {!collapsed && (
+            <div className={styles.brandText}>
+              <span className={styles.brandTitle}>HONEYPOT</span>
+              <span className={styles.brandSub}>STARBASE // SOC</span>
             </div>
+          )}
+        </div>
 
-            <div className={styles.telemetryCluster}>
-              <PixelLabel>SECTOR // 8080</PixelLabel>
-              <span className={styles.statusCapsule}>
-                <span className={`${styles.statusLed} blink-arcade`} aria-hidden="true" />
-                [LIVE] DECOY MATRIX ONLINE
-              </span>
-              {onToggleWarp && (
-                <button
-                  type="button"
-                  className={styles.warpBtn}
-                  onClick={onToggleWarp}
-                  title={warpPaused ? 'Play 3D Starfield Warp' : 'Pause 3D Starfield Warp'}
-                >
-                  {warpPaused ? <Play size={12} strokeWidth={2.5} /> : <Pause size={12} strokeWidth={2.5} />}
-                  <span>{warpPaused ? 'Play 3D' : 'Pause 3D'}</span>
-                </button>
-              )}
-            </div>
-          </header>
-        </motion.div>
-
-        {/* Crisp Retro Gaming Nav Rail with Shared Motion Active Indicator */}
-        <nav className={styles.navBar} aria-label="Main navigation">
-          <ul className={styles.navLinks}>
-            {NAV_ITEMS.map(({ to, label, Icon, tone }) => {
-              const isActive = location.pathname === to;
+        <nav className={styles.navScroll} aria-label="Primary">
+          <ul ref={navListRef} className={styles.navList}>
+            <span ref={indicatorRef} className={styles.slidingIndicator} aria-hidden="true" />
+            {NAV_ITEMS.map(({ id, to, label, Icon }) => {
+              const isActive = activeId === id;
               return (
-                <li key={to} style={{ position: 'relative' }}>
-                  <NavLink
-                    to={to}
-                    className={[styles.navLink, isActive ? styles.navLinkActive : '']
+                <li key={id}>
+                  <a
+                    ref={(el) => {
+                      if (el) itemRefs.current.set(id, el);
+                      else itemRefs.current.delete(id);
+                    }}
+                    href={to}
+                    aria-current={isActive ? 'page' : undefined}
+                    aria-label={label}
+                    data-tooltip={collapsed ? label : undefined}
+                    className={[styles.navItem, isActive ? styles.navItemActive : '']
                       .filter(Boolean)
                       .join(' ')}
+                    onClick={(e) => handleNavClick(e, to)}
                   >
-                    {isActive && (
-                      <motion.span
-                        layoutId="activeNavGlow"
-                        className={styles.navActiveBar}
-                        transition={{ type: 'spring', stiffness: 450, damping: 32 }}
-                      />
-                    )}
-                    <RetroIconBox tone={tone} size="sm">
-                      <Icon size={14} strokeWidth={2.5} aria-hidden="true" />
-                    </RetroIconBox>
-                    <span style={{ position: 'relative', zIndex: 1 }}>{label}</span>
-                  </NavLink>
+                    <span className={styles.navIcon} aria-hidden="true">
+                      <Icon size={18} strokeWidth={2} />
+                    </span>
+                    {!collapsed && <span className={styles.navLabel}>{label}</span>}
+                  </a>
                 </li>
               );
             })}
           </ul>
-
-          <div className={styles.userStrip}>
-            <motion.button
-              type="button"
-              className={styles.cmdBtn}
-              onClick={() => setCmdOpen(true)}
-              whileHover={{ y: -1, scale: 1.03 }}
-              whileTap={{ scale: 0.94 }}
-              title="Open Command Palette (Ctrl/Cmd + K)"
-            >
-              <CommandIcon size={13} strokeWidth={2.5} aria-hidden="true" />
-              <span>CMD+K</span>
-            </motion.button>
-
-            <Avatar name={user?.username || user?.name || 'Admin'} src={user?.avatar} size="sm" />
-            <span className={styles.userGreeting}>
-              PILOT: {user?.username || user?.name || 'Admin'}
-            </span>
-            <motion.button
-              type="button"
-              className={styles.signOutBtn}
-              onClick={handleLogout}
-              whileHover={{ y: -1, scale: 1.03 }}
-              whileTap={{ scale: 0.94 }}
-            >
-              <LogOut size={14} strokeWidth={2.5} aria-hidden="true" />
-              <span>Eject</span>
-            </motion.button>
-          </div>
         </nav>
 
-        <LaserHorizonRule />
-
-        {/* Animated Page Content Transitions */}
-        <AnimatePresence mode="wait">
-          <motion.main
-            key={location.pathname}
-            className={styles.content}
-            initial={{ opacity: 0, y: 14, scale: 0.99 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.99 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+        <div className={styles.railFooter}>
+          <button
+            type="button"
+            className={styles.collapseBtn}
+            onClick={() => setCollapsed((c) => !c)}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Expand navigation rail' : 'Collapse navigation rail'}
           >
-            {children}
-          </motion.main>
-        </AnimatePresence>
+            {collapsed ? (
+              <ChevronRight size={16} />
+            ) : (
+              <>
+                <ChevronLeft size={16} />
+                <span>Collapse</span>
+              </>
+            )}
+          </button>
+        </div>
+      </aside>
 
-        <LaserHorizonRule />
+      {/* Main Column */}
+      <div className={styles.mainWrap}>
+        {/* Slim Scroll-Aware Top Bar */}
+        <header className={[styles.topBar, scrolled ? styles.topBarScrolled : ''].filter(Boolean).join(' ')}>
+          <div className={styles.topLeft}>
+            <div className={styles.breadcrumb}>
+              <span className={styles.crumbPrefix}>STARBASE</span>
+              <span className={styles.crumbSep} aria-hidden="true">/</span>
+              <h1 className={styles.pageTitle} tabIndex={-1}>
+                {pageTitle}
+              </h1>
+            </div>
+          </div>
 
-        {/* Retro Space-Arcade Console Footer */}
-        <SpaceArcadeFooter />
+          <div className={styles.topRight}>
+            <div className={styles.healthPill} title="Backend API liveness status">
+              <StatusDot status={backendStatus} />
+              <span className={`hud-label ${styles.healthPillLabel}`}>{healthLabel}</span>
+            </div>
+
+            <button
+              type="button"
+              className={styles.cmdTrigger}
+              onClick={() => setCmdOpen(true)}
+              aria-label="Open command palette"
+            >
+              <Command size={13} aria-hidden="true" />
+              <span>Search</span>
+              <kbd className={styles.kbd}>⌘K</kbd>
+            </button>
+
+            <div ref={menuWrapRef} className={styles.userMenuWrap}>
+              <button
+                type="button"
+                className={styles.userTrigger}
+                onClick={() => setMenuOpen((o) => !o)}
+                aria-expanded={menuOpen}
+                aria-haspopup="menu"
+                aria-label="Operator menu"
+              >
+                <Avatar name={user?.username || user?.name || 'Admin'} src={user?.avatar} size="sm" />
+                <ChevronDown size={14} aria-hidden="true" />
+              </button>
+
+              {menuOpen && (
+                <div className={styles.userDropdown} role="menu" aria-label="Operator controls">
+                  <div className={styles.userHeader}>
+                    <div className={styles.userName}>{user?.username || user?.name || 'Operator'}</div>
+                    <div className={styles.userRole}>{user?.email || 'Authenticated Session'}</div>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={reduceEffects}
+                    className={styles.menuAction}
+                    onClick={toggleReduceEffects}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <Sparkles size={14} aria-hidden="true" />
+                      <span>Reduce effects</span>
+                    </span>
+                    <span
+                      className={[styles.togglePill, reduceEffects ? styles.togglePillOn : '']
+                        .filter(Boolean)
+                        .join(' ')}
+                    >
+                      {reduceEffects ? 'ON' : 'OFF'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={[styles.menuAction, styles.menuActionDanger].join(' ')}
+                    onClick={handleLogout}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                      <LogOut size={14} aria-hidden="true" />
+                      <span>Sign out</span>
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* Full-Width Responsive Workspace */}
+        <main className={styles.content}>{children}</main>
       </div>
+
+      <CommandPalette isOpen={cmdOpen} onClose={() => setCmdOpen(false)} />
     </div>
   );
 }

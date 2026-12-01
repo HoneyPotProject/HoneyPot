@@ -1,0 +1,53 @@
+/* EmptyState.module.css — Honest empty state with subtle radar illustration */
+
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--space-3);
+  padding: var(--space-10) var(--space-6);
+}
+
+.radarWrap {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--color-border-default);
+  background: rgba(0, 238, 255, 0.05);
+  color: var(--color-accent-cyan);
+}
+
+.radarRing {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px dashed rgba(0, 238, 255, 0.32);
+  @media (prefers-reduced-motion: no-preference) {
+    animation: radarSpin 16s linear infinite;
+  }
+}
+
+@keyframes radarSpin {
+  to { transform: rotate(360deg); }
+}
+
+.title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text-primary);
+}
+
+.description {
+  max-width: 46ch;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+}
+
+.actions {
+  margin-top: var(--space-2);
+}

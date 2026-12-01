@@ -1,43 +1,40 @@
 // ── EventsPage.jsx ─────────────────────────────────────────
-// Searchable, filterable Space-Arcade SOC events explorer with 3D Core & Motion pops
+// Searchable, filterable Events Explorer with sticky filter bar & honest states.
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { toast } from 'sonner';
-import { apiRequest } from '../../services/api';
-import { useEventStream } from '../../hooks/useEventStream';
-import { Card } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
-import { Button } from '../../components/ui/Button';
-import { Input } from '../../components/ui/Input';
-import { CyberCore3D } from '../../components/3d/CyberCore3D';
 import {
-  LaserHorizonRule,
-  PixelStarship,
-  RetroIconBox,
-  TwinkleSparkle,
-} from '../../components/space/SpaceArcadeOrnaments';
-import {
-  Search,
-  RefreshCw,
-  Terminal,
-  Eye,
   Download,
+  Eye,
   LayoutGrid,
-  Table2,
   Radio,
+  RefreshCw,
+  Search,
+  Table2,
   X,
 } from 'lucide-react';
+import { apiRequest } from '../../services/api';
+import { useEventStream } from '../../hooks/useEventStream';
+import { truncate } from '../../utils/formatters';
+import { Button } from '../../components/ui/Button';
+import { Input } from '../../components/ui/Input';
+import {
+  EmptyState,
+  ErrorState,
+  GlassPanel,
+  SeverityBadge,
+  Skeleton,
+  StatusDot,
+} from '../../components/primitives';
 import { EventInspectorModal } from './EventInspectorModal';
 import styles from './EventsPage.module.css';
 
 const SEVERITY_OPTIONS = [
-  { value: '', label: 'All', color: '#DCE5F4' },
-  { value: 'critical', label: 'Critical', color: '#FF38B8' },
-  { value: 'high', label: 'High', color: '#FF6B00' },
-  { value: 'medium', label: 'Medium', color: '#00EEFF' },
-  { value: 'low', label: 'Low', color: '#38FF66' },
+  { value: '', label: 'All', color: 'var(--color-text-muted)' },
+  { value: 'critical', label: 'Critical', color: 'var(--sev-critical)' },
+  { value: 'high', label: 'High', color: 'var(--sev-high)' },
+  { value: 'medium', label: 'Medium', color: 'var(--sev-medium)' },
+  { value: 'low', label: 'Low', color: 'var(--sev-low)' },
 ];
 
 const CATEGORY_OPTIONS = [
@@ -50,16 +47,6 @@ const CATEGORY_OPTIONS = [
   { value: 'brute_force', label: 'Brute Force' },
   { value: 'suspicious_request', label: 'Suspicious Request' },
 ];
-
-function getSeverityBadgeVariant(severity) {
-  switch (severity?.toLowerCase()) {
-    case 'critical': return 'danger';
-    case 'high': return 'warning';
-    case 'medium': return 'info';
-    case 'low': return 'success';
-    default: return 'default';
-  }
-}
 
 function getSeverityBarClass(severity) {
   switch (severity?.toLowerCase()) {
@@ -88,14 +75,14 @@ export function EventsPage() {
   const [sortDir, setSortDir] = useState('desc');
   const [viewMode, setViewMode] = useState('table');
   const [liveEnabled, setLiveEnabled] = useState(true);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [pendingNewCount, setPendingNewCount] = useState(0);
   const [liveEventIds, setLiveEventIds] = useState(() => new Set());
   const seenIdsRef = useRef(new Set());
   const highlightTimersRef = useRef(new Map());
 
-  // Sync URL query params (e.g. from CommandPalette or AttackersPage)
   const urlSeverity = searchParams.get('severity') || '';
   const urlIp = searchParams.get('source_ip') || '';
   useEffect(() => {
@@ -136,6 +123,7 @@ export function EventsPage() {
 
   const fetchEvents = useCallback(async () => {
     setLoading(true);
+    setError('');
     try {
       const params = buildFilterParams(true);
       const res = await apiRequest(`/api/events?${params.toString()}`);
@@ -144,8 +132,7 @@ export function EventsPage() {
         if (evt?.event_id) seenIdsRef.current.add(evt.event_id);
       }
       if (seenIdsRef.current.size > 1000) {
-        const recent = Array.from(seenIdsRef.current).slice(-500);
-        seenIdsRef.current = new Set(recent);
+        seenIdsRef.current = new Set(Array.from(seenIdsRef.current).slice(-500));
       }
       setEvents(fetched);
       setTotal(res.total || 0);
@@ -153,7 +140,7 @@ export function EventsPage() {
         setPendingNewCount(0);
       }
     } catch (err) {
-      console.error('Failed to fetch events:', err);
+      setError(err.message || 'Unable to load security events.');
     } finally {
       setLoading(false);
     }
@@ -215,8 +202,7 @@ export function EventsPage() {
 
       seenIdsRef.current.add(incoming.event_id);
       if (seenIdsRef.current.size > 1000) {
-        const recent = Array.from(seenIdsRef.current).slice(-500);
-        seenIdsRef.current = new Set(recent);
+        seenIdsRef.current = new Set(Array.from(seenIdsRef.current).slice(-500));
       }
 
       setTotal((prev) => prev + 1);
@@ -268,7 +254,6 @@ export function EventsPage() {
     const params = buildFilterParams(false);
     const base = import.meta.env.VITE_API_BASE_URL || '';
     window.open(`${base}/api/events/export?${params.toString()}`, '_blank', 'noopener');
-    toast.success('Exporting filtered events as CSV');
   };
 
   const hasActiveFilters = Boolean(severityFilter || categoryFilter || ipFilter || search);
@@ -280,7 +265,6 @@ export function EventsPage() {
     setSearch('');
     setSearchParams({});
     setPage(1);
-    toast('Filters cleared');
   };
 
   const selectedIndex = selectedEvent
@@ -296,15 +280,23 @@ export function EventsPage() {
     try {
       const fetched = await apiRequest(`/api/events/${encodeURIComponent(eventId)}`);
       if (fetched) setSelectedEvent(fetched);
-    } catch (err) {
-      console.error('Failed to load related event:', err);
+    } catch {
+      // Keep current selection if lookup fails
     }
   };
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  const dotStatus = !liveEnabled
+    ? 'offline'
+    : streamStatus === 'connected'
+      ? 'connected'
+      : streamStatus === 'reconnecting' || streamStatus === 'connecting'
+        ? 'reconnecting'
+        : 'offline';
+
   const streamLabel = !liveEnabled
-    ? 'Paused'
+    ? 'Stream Paused'
     : streamStatus === 'connected'
       ? 'Stream Active'
       : streamStatus === 'reconnecting'
@@ -312,12 +304,6 @@ export function EventsPage() {
         : streamStatus === 'unauthorized'
           ? 'Auth Required'
           : 'Connecting';
-
-  const pulseClass = !liveEnabled
-    ? styles.pulseDotPaused
-    : streamStatus === 'connected'
-      ? styles.pulseDotLive
-      : styles.pulseDotConnecting;
 
   const jumpToNewest = () => {
     setSortBy('timestamp');
@@ -331,48 +317,20 @@ export function EventsPage() {
 
   return (
     <div className={styles.page}>
-      {/* Space Command Hero with 3D Defense Core */}
-      <motion.header
-        className={styles.heroBanner}
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
-          <CyberCore3D size={76} />
-          <div className={styles.heroTitleGroup}>
-            <span className={styles.heroEyebrow}>
-              <PixelStarship size={20} />
-              <span className={`${styles.pulseDot} ${pulseClass}`} aria-hidden="true" />
-              THREAT TELEMETRY STREAM
-              <span
-                className={`${styles.streamBadge} ${
-                  !liveEnabled || streamStatus !== 'connected' ? styles.streamBadgeMuted : ''
-                }`}
-              >
-                {streamLabel}
-              </span>
-            </span>
-            <div className={styles.heroTitleRow}>
-              <TwinkleSparkle size={16} />
-              <h2 className={`${styles.heroTitle} hud-title-text`}>EVENTS EXPLORER</h2>
-              <TwinkleSparkle alt size={16} />
-            </div>
-            <p className={styles.heroSubtitle}>
-              Inspect attack payloads, correlate attacker IPs, and triage live honeypot detections.
-            </p>
-          </div>
+      {/* Compact Header */}
+      <div className={styles.compactHeader}>
+        <div className={styles.titleGroup}>
+          <span className="hud-label">DETECTION LOGS</span>
+          <h2 className={styles.pageHeading}>Events Explorer</h2>
         </div>
 
-        <div className={styles.heroActions}>
+        <div className={styles.headerActions}>
+          <StatusDot status={dotStatus} label={streamLabel} />
           <Button
             variant={liveEnabled ? 'primary' : 'outline'}
             size="sm"
-            onClick={() => {
-              setLiveEnabled((v) => !v);
-              toast(liveEnabled ? 'Live radar paused' : 'Live radar resumed');
-            }}
-            leftIcon={<Radio size={14} strokeWidth={2.5} />}
+            onClick={() => setLiveEnabled((v) => !v)}
+            leftIcon={<Radio size={14} />}
           >
             {liveEnabled ? 'Live: On' : 'Live: Off'}
           </Button>
@@ -380,185 +338,184 @@ export function EventsPage() {
             variant="outline"
             size="sm"
             onClick={handleExportCsv}
-            leftIcon={<Download size={14} strokeWidth={2.5} />}
+            leftIcon={<Download size={14} />}
           >
             Export CSV
           </Button>
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => {
-              fetchEvents();
-              toast.success('Event stream refreshed');
-            }}
-            leftIcon={<RefreshCw size={14} strokeWidth={2.5} className={loading ? 'spinner' : ''} />}
+            onClick={fetchEvents}
+            leftIcon={<RefreshCw size={14} className={loading ? 'spinner' : ''} />}
           >
             Refresh
           </Button>
         </div>
-      </motion.header>
+      </div>
 
-      <LaserHorizonRule />
+      {/* Sticky Filter & Toolbar Bar */}
+      <div className={styles.stickyFilters}>
+        <div className={styles.toolbarRow}>
+          <div className={styles.severityPills} role="group" aria-label="Filter by severity">
+            {SEVERITY_OPTIONS.map((opt) => {
+              const active = severityFilter === opt.value;
+              return (
+                <button
+                  key={opt.label}
+                  type="button"
+                  className={[styles.sevPill, active ? styles.sevPillActive : ''].filter(Boolean).join(' ')}
+                  onClick={() => {
+                    setSeverityFilter(opt.value);
+                    setPage(1);
+                  }}
+                >
+                  <span
+                    className={styles.sevDot}
+                    style={{ background: opt.color }}
+                    aria-hidden="true"
+                  />
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
-      {/* Severity Quick Pills + View Mode Switcher */}
-      <div className={styles.toolbarRow}>
-        <div className={styles.severityPills} role="group" aria-label="Filter by severity">
-          {SEVERITY_OPTIONS.map((opt) => {
-            const active = severityFilter === opt.value;
-            return (
-              <motion.button
-                key={opt.label}
-                type="button"
-                whileHover={{ y: -2, scale: 1.04 }}
-                whileTap={{ scale: 0.93 }}
-                transition={{ type: 'spring', stiffness: 520, damping: 22 }}
-                className={`${styles.sevPill} ${active ? styles.sevPillActive : ''}`}
-                onClick={() => {
-                  setSeverityFilter(opt.value);
-                  setPage(1);
-                }}
-              >
-                <span
-                  className={styles.sevDot}
-                  style={{ background: opt.color }}
-                  aria-hidden="true"
-                />
-                {opt.label}
-              </motion.button>
-            );
-          })}
+          <div className={styles.viewToggle} role="group" aria-label="Layout view mode">
+            <button
+              type="button"
+              className={[styles.viewBtn, viewMode === 'table' ? styles.viewBtnActive : ''].filter(Boolean).join(' ')}
+              onClick={() => setViewMode('table')}
+            >
+              <Table2 size={14} /> Table
+            </button>
+            <button
+              type="button"
+              className={[styles.viewBtn, viewMode === 'feed' ? styles.viewBtnActive : ''].filter(Boolean).join(' ')}
+              onClick={() => setViewMode('feed')}
+            >
+              <LayoutGrid size={14} /> Cards
+            </button>
+          </div>
         </div>
 
-        <div className={styles.viewToggle} role="group" aria-label="Layout view mode">
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.94 }}
-            className={`${styles.viewBtn} ${viewMode === 'table' ? styles.viewBtnActive : ''}`}
-            onClick={() => setViewMode('table')}
+        <div className={styles.filterRow}>
+          <div className={styles.searchWrap}>
+            <Input
+              placeholder="Search observed source IP, path, or detection reason..."
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              leftIcon={<Search size={15} />}
+            />
+          </div>
+
+          {ipFilter && (
+            <span className={styles.ipChip}>
+              Observed IP: {ipFilter}
+              <button
+                type="button"
+                aria-label="Clear source IP filter"
+                onClick={() => {
+                  setIpFilter('');
+                  setSearchParams({});
+                  setPage(1);
+                }}
+                style={{ background: 'none', border: 'none', display: 'inline-flex', color: 'inherit' }}
+              >
+                <X size={13} />
+              </button>
+            </span>
+          )}
+
+          <select
+            className={styles.selectInput}
+            aria-label="Filter by attack category"
+            value={categoryFilter}
+            onChange={(e) => {
+              setCategoryFilter(e.target.value);
+              setPage(1);
+            }}
           >
-            <Table2 size={14} strokeWidth={2.5} /> Table
-          </motion.button>
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.94 }}
-            className={`${styles.viewBtn} ${viewMode === 'feed' ? styles.viewBtnActive : ''}`}
-            onClick={() => setViewMode('feed')}
+            {CATEGORY_OPTIONS.map((cat) => (
+              <option key={cat.value} value={cat.value}>
+                {cat.label}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className={styles.selectInput}
+            aria-label="Sort events"
+            value={`${sortBy}:${sortDir}`}
+            onChange={(e) => {
+              const [by, dir] = e.target.value.split(':');
+              setSortBy(by);
+              setSortDir(dir);
+              setPage(1);
+            }}
           >
-            <LayoutGrid size={14} strokeWidth={2.5} /> Cards
-          </motion.button>
+            <option value="timestamp:desc">Newest First</option>
+            <option value="timestamp:asc">Oldest First</option>
+            <option value="confidence:desc">Highest Confidence</option>
+            <option value="severity:desc">Highest Severity</option>
+          </select>
+
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" onClick={clearFilters}>
+              Clear
+            </Button>
+          )}
+
+          <span className={styles.totalCount}>{total} events</span>
         </div>
       </div>
 
-      {/* Filters Bar */}
-      <Card className={styles.filterCard}>
-        <div className={styles.searchWrap}>
-          <Input
-            placeholder="Search by IP, path, or detection reason..."
-            value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
-            leftIcon={<Search size={16} strokeWidth={2.5} />}
-          />
-        </div>
-
-        {ipFilter && (
-          <span className={styles.ipChip}>
-            IP: {ipFilter}
-            <button
-              type="button"
-              aria-label="Clear IP filter"
-              onClick={() => {
-                setIpFilter('');
-                setSearchParams({});
-                setPage(1);
-              }}
-              style={{ background: 'none', border: 'none', display: 'inline-flex' }}
-            >
-              <X size={13} strokeWidth={2.5} />
-            </button>
-          </span>
-        )}
-
-        <select
-          className={styles.selectInput}
-          aria-label="Filter by attack category"
-          value={categoryFilter}
-          onChange={(e) => {
-            setCategoryFilter(e.target.value);
-            setPage(1);
-          }}
-        >
-          {CATEGORY_OPTIONS.map((cat) => (
-            <option key={cat.value} value={cat.value}>
-              {cat.label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          className={styles.selectInput}
-          aria-label="Sort events"
-          value={`${sortBy}:${sortDir}`}
-          onChange={(e) => {
-            const [by, dir] = e.target.value.split(':');
-            setSortBy(by);
-            setSortDir(dir);
-            setPage(1);
-          }}
-        >
-          <option value="timestamp:desc">Newest First</option>
-          <option value="timestamp:asc">Oldest First</option>
-          <option value="confidence:desc">Highest Confidence</option>
-          <option value="severity:desc">Highest Severity</option>
-        </select>
-
-        {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={clearFilters}>
-            Clear
-          </Button>
-        )}
-
-        <span className={styles.totalCount}>{total} events</span>
-      </Card>
-
-      {pendingNewCount > 0 && (
-        <motion.div
-          className={styles.pendingBanner}
-          role="status"
-          aria-live="polite"
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-        >
-          <span>
-            {pendingNewCount} new live {pendingNewCount === 1 ? 'attack' : 'attacks'} captured while viewing this page.
-          </span>
-          <Button variant="secondary" size="sm" onClick={jumpToNewest}>
-            Jump to Live Feed
-          </Button>
-        </motion.div>
+      {error && (
+        <ErrorState
+          title="Unable to load events"
+          message={error}
+          onRetry={fetchEvents}
+        />
       )}
 
-      {/* Events Content (Table or Feed Cards) */}
-      {events.length === 0 ? (
-        <Card padding="none">
-          <div className={styles.emptyState}>
-            <RetroIconBox tone="gold" size="lg">
-              <Terminal size={26} strokeWidth={2.5} />
-            </RetroIconBox>
-            <p style={{ fontWeight: 800, color: 'var(--black)' }}>
-              No security events match your current filters.
-            </p>
-            {hasActiveFilters && (
-              <Button variant="outline" size="sm" onClick={clearFilters}>
-                Reset Filters
-              </Button>
-            )}
+      {pendingNewCount > 0 && (
+        <div className={styles.pendingBanner} role="status" aria-live="polite">
+          <span>
+            {pendingNewCount} new {pendingNewCount === 1 ? 'event' : 'events'} arrived while viewing this page.
+          </span>
+          <Button variant="primary" size="sm" onClick={jumpToNewest}>
+            Jump to Live Feed
+          </Button>
+        </div>
+      )}
+
+      {/* Events Content */}
+      {loading && events.length === 0 ? (
+        <GlassPanel>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <Skeleton height="36px" />
+            <Skeleton height="36px" />
+            <Skeleton height="36px" />
           </div>
-        </Card>
+        </GlassPanel>
+      ) : events.length === 0 ? (
+        <GlassPanel>
+          <EmptyState
+            title="No matching security events"
+            description="No captured events match your current filters."
+            action={
+              hasActiveFilters ? (
+                <Button variant="outline" size="sm" onClick={clearFilters}>
+                  Reset Filters
+                </Button>
+              ) : null
+            }
+          />
+        </GlassPanel>
       ) : viewMode === 'table' ? (
-        <Card padding="none" style={{ overflow: 'hidden' }}>
+        <GlassPanel padding="none" className={styles.tablePanel}>
           <div
             tabIndex={0}
             role="region"
@@ -567,13 +524,13 @@ export function EventsPage() {
           >
             <table className={styles.table}>
               <caption id="events-table-caption" className={styles.tableCaption}>
-                Security events log
+                Captured security events
               </caption>
               <thead>
                 <tr>
                   <th>Severity</th>
-                  <th>Attack Category</th>
-                  <th>Source IP</th>
+                  <th>Category</th>
+                  <th>Observed Source IP</th>
                   <th>Method &amp; Target</th>
                   <th>Confidence</th>
                   <th>Timestamp</th>
@@ -581,42 +538,40 @@ export function EventsPage() {
                 </tr>
               </thead>
               <tbody>
-                {events.map((evt, idx) => {
+                {events.map((evt) => {
                   const confPct = Math.round((evt.confidence || 0) * 100);
                   const isSelected = selectedEvent?.event_id === evt.event_id;
                   const isLiveNew = liveEventIds.has(evt.event_id);
                   return (
-                    <motion.tr
+                    <tr
                       key={evt.event_id}
-                      initial={{ opacity: 0, x: -8 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.18, delay: Math.min(idx * 0.025, 0.28) }}
-                      whileHover={{ x: 2 }}
-                      className={`${styles.tableRow} ${isSelected ? styles.tableRowSelected : ''} ${isLiveNew ? styles.tableRowLive : ''}`}
+                      className={[
+                        styles.tableRow,
+                        isSelected ? styles.tableRowSelected : '',
+                        isLiveNew ? styles.tableRowLive : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
                       onClick={() => setSelectedEvent(evt)}
                     >
                       <td
                         data-label="Severity"
                         className={`${styles.sevBarCell} ${getSeverityBarClass(evt.severity)}`}
                       >
-                        <Badge variant={getSeverityBadgeVariant(evt.severity)} dot>
-                          {evt.severity?.toUpperCase()}
-                        </Badge>
+                        <SeverityBadge severity={evt.severity} />
                       </td>
                       <td data-label="Category">
                         <span className={styles.categoryTitle}>
-                          {formatCategory(evt.attack_category)}
+                          {truncate(formatCategory(evt.attack_category), 36)}
                         </span>
                         {isLiveNew && <span className={styles.liveTag}>LIVE</span>}
                       </td>
-                      <td data-label="Source IP">
+                      <td data-label="Observed Source IP">
                         <code className={styles.ipCode}>{evt.source_ip}</code>
                       </td>
                       <td data-label="Request">
                         <span className={styles.methodTag}>{evt.method}</span>
-                        <code className={styles.pathCode}>
-                          {evt.path?.length > 42 ? `${evt.path.slice(0, 42)}…` : evt.path}
-                        </code>
+                        <code className={styles.pathCode}>{truncate(evt.path || '/', 44)}</code>
                       </td>
                       <td data-label="Confidence">
                         <div className={styles.confWrap}>
@@ -631,73 +586,67 @@ export function EventsPage() {
                       </td>
                       <td data-label="Action" onClick={(e) => e.stopPropagation()}>
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           size="sm"
                           onClick={() => setSelectedEvent(evt)}
-                          leftIcon={<Eye size={14} strokeWidth={2.5} />}
+                          leftIcon={<Eye size={14} />}
+                          aria-label={`Inspect event ${evt.event_id}`}
                         >
                           Inspect
                         </Button>
                       </td>
-                    </motion.tr>
+                    </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-        </Card>
+        </GlassPanel>
       ) : (
         <div className={styles.feedGrid}>
-          {events.map((evt, idx) => {
+          {events.map((evt) => {
             const confPct = Math.round((evt.confidence || 0) * 100);
-            const firstReason = evt.detection_reasons?.[0] || 'Signature / heuristic match';
+            const firstReason = truncate(
+              evt.detection_reasons?.[0] || 'Signature / heuristic match',
+              110
+            );
             const isLiveNew = liveEventIds.has(evt.event_id);
             return (
-              <motion.button
+              <button
                 key={evt.event_id}
                 type="button"
-                initial={{ opacity: 0, y: 14, scale: 0.97 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                viewport={{ once: true, amount: 0.1 }}
-                whileHover={{ y: -3, scale: 1.015 }}
-                whileTap={{ scale: 0.97 }}
-                transition={{ type: 'spring', stiffness: 360, damping: 24, delay: Math.min(idx * 0.03, 0.25) }}
-                className={`${styles.feedCard} ${isLiveNew ? styles.feedCardLive : ''}`}
+                className={[styles.feedCard, isLiveNew ? styles.feedCardLive : ''].filter(Boolean).join(' ')}
                 onClick={() => setSelectedEvent(evt)}
               >
                 <div className={styles.feedCardTop}>
-                  <Badge variant={getSeverityBadgeVariant(evt.severity)} dot>
-                    {evt.severity?.toUpperCase()} · {confPct}%
-                  </Badge>
+                  <SeverityBadge
+                    severity={evt.severity}
+                    label={`${String(evt.severity || 'low').toUpperCase()} · ${confPct}%`}
+                  />
                   <code className={styles.ipCode}>{evt.source_ip}</code>
                 </div>
 
-                <div>
-                  <h2 className={styles.feedCardTitle}>
-                    {formatCategory(evt.attack_category)}
-                    {isLiveNew && <span className={styles.liveTag}>LIVE</span>}
-                  </h2>
-                </div>
+                <h3 className={styles.feedCardTitle}>
+                  {truncate(formatCategory(evt.attack_category), 42)}
+                  {isLiveNew && <span className={styles.liveTag}>LIVE</span>}
+                </h3>
 
                 <div className={styles.feedCardPath}>
-                  <strong>{evt.method}</strong> {evt.path}
+                  <strong>{evt.method}</strong> {truncate(evt.path || '/', 64)}
                 </div>
 
                 <p className={styles.feedCardReason}>{firstReason}</p>
 
                 <div className={styles.feedCardFooter}>
                   <span>{new Date(evt.timestamp).toLocaleString()}</span>
-                  <span style={{ color: '#0B5FFF', fontWeight: 800 }}>
-                    INSPECT →
-                  </span>
+                  <span style={{ color: 'var(--color-accent-cyan)' }}>Inspect →</span>
                 </div>
-              </motion.button>
+              </button>
             );
           })}
         </div>
       )}
 
-      {/* Pagination Controls */}
       {total > pageSize && (
         <div className={styles.pagination}>
           <Button
@@ -722,7 +671,6 @@ export function EventsPage() {
         </div>
       )}
 
-      {/* Immersive Forensic Event Inspector */}
       <EventInspectorModal
         event={selectedEvent}
         isOpen={Boolean(selectedEvent)}
@@ -739,7 +687,6 @@ export function EventsPage() {
         onFilterByIp={(ip) => {
           setIpFilter(ip);
           setPage(1);
-          toast(`Filtered events by IP ${ip}`);
         }}
       />
     </div>

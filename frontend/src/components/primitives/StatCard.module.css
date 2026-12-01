@@ -1,0 +1,78 @@
+/* StatCard.module.css — Layered 3D depth inside TiltCard */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  transform-style: preserve-3d;
+}
+
+.iconLayer {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--color-border-default);
+  background: rgba(0, 238, 255, 0.1);
+  color: var(--color-accent-cyan);
+  transform: translateZ(16px);
+}
+
+.tone-critical {
+  background: var(--sev-critical-bg);
+  border-color: var(--sev-critical-border);
+  color: var(--sev-critical);
+}
+
+.tone-high {
+  background: var(--sev-high-bg);
+  border-color: var(--sev-high-border);
+  color: var(--sev-high);
+}
+
+.tone-medium {
+  background: var(--sev-medium-bg);
+  border-color: var(--sev-medium-border);
+  color: var(--sev-medium);
+}
+
+.tone-low {
+  background: var(--sev-low-bg);
+  border-color: var(--sev-low-border);
+  color: var(--sev-low);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  transform-style: preserve-3d;
+}
+
+.value {
+  font-family: var(--font-mono);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--color-text-primary);
+  transform: translateZ(24px);
+}
+
+.label {
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+  transform: translateZ(12px);
+}
+
+.subtitle {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  transform: translateZ(6px);
+}

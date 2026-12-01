@@ -1,8 +1,8 @@
 // ── Button.jsx ────────────────────────────────────────────
-// Arcade spring-pop button with tactile click burst animation via Motion.
+// Pure CSS + subtle pointer magnetic CTA pull (<= 6px) on primary buttons.
 
-import { useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { useRef } from 'react';
+import { useEffects } from '../../hooks/useEffects';
 import styles from './Button.module.css';
 
 export function Button({
@@ -16,10 +16,33 @@ export function Button({
   className = '',
   disabled,
   type = 'button',
-  onClick,
   ...props
 }) {
-  const [burstId, setBurstId] = useState(0);
+  const btnRef = useRef(null);
+  const { reduceEffects } = useEffects();
+
+  const canMagnet = () => {
+    if (variant !== 'primary' || disabled || loading || reduceEffects) return false;
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (window.matchMedia('(hover: none)').matches) return false;
+    return true;
+  };
+
+  const handlePointerMove = (e) => {
+    const el = btnRef.current;
+    if (!el || !canMagnet()) return;
+    const r = el.getBoundingClientRect();
+    const dx = ((e.clientX - r.left) / r.width - 0.5) * 10;
+    const dy = ((e.clientY - r.top) / r.height - 0.5) * 10;
+    const clamp = (v) => Math.max(-6, Math.min(6, v));
+    el.style.transform = `translate3d(${clamp(dx).toFixed(1)}px, ${clamp(dy).toFixed(1)}px, 0)`;
+  };
+
+  const handlePointerLeave = () => {
+    const el = btnRef.current;
+    if (el) el.style.transform = '';
+  };
 
   const classes = [
     styles.btn,
@@ -28,41 +51,21 @@ export function Button({
     fullWidth ? styles.fullWidth : '',
     loading ? styles.loading : '',
     className,
-  ].filter(Boolean).join(' ');
-
-  const handleClick = (e) => {
-    if (!disabled && !loading) {
-      setBurstId((id) => id + 1);
-    }
-    if (onClick) onClick(e);
-  };
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <motion.button
+    <button
+      ref={btnRef}
       type={type}
       className={classes}
       disabled={disabled || loading}
       aria-busy={loading}
-      onClick={handleClick}
-      whileHover={disabled || loading ? undefined : { y: -2, scale: 1.025 }}
-      whileTap={disabled || loading ? undefined : { scale: 0.94, x: 2, y: 2 }}
-      transition={{ type: 'spring', stiffness: 550, damping: 22 }}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
       {...props}
     >
-      <AnimatePresence>
-        {burstId > 0 && (
-          <motion.span
-            key={burstId}
-            className={styles.clickBurst}
-            aria-hidden="true"
-            initial={{ scale: 0.3, opacity: 0.85 }}
-            animate={{ scale: 1.9, opacity: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.42, ease: 'easeOut' }}
-          />
-        )}
-      </AnimatePresence>
-
       {loading ? (
         <span className={styles.spinner} aria-hidden="true" />
       ) : leftIcon ? (
@@ -72,6 +75,6 @@ export function Button({
       {!loading && rightIcon && (
         <span className={styles.icon} aria-hidden="true">{rightIcon}</span>
       )}
-    </motion.button>
+    </button>
   );
 }

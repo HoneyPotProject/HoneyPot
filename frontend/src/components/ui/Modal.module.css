@@ -1,14 +1,14 @@
-/* Modal.module.css — Crisp Retro Space-Arcade Dialog */
+/* Modal.module.css — Dark-First Glass Dialog */
 .dialog {
   position: fixed;
   margin: auto;
   padding: 0;
-  border: 2px solid #00EEFF;
-  border-radius: 3px;
-  background: var(--panel-surface);
-  box-shadow:
-    6px 6px 0 #070C1F,
-    0 20px 56px rgba(2, 6, 24, 0.85);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-glass-strong);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  box-shadow: var(--shadow-4), var(--glow-cyan);
   max-height: 90dvh;
   overflow: hidden;
 }
@@ -22,8 +22,8 @@
 }
 
 .dialog::backdrop {
-  background: rgba(4, 7, 26, 0.78);
-  backdrop-filter: blur(4px);
+  background: rgba(3, 5, 14, 0.78);
+  backdrop-filter: blur(6px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -44,46 +44,45 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 18px;
-  border-bottom: 2px solid #070C1F;
-  background: linear-gradient(135deg, #060D2E 0%, #0D2266 55%, #071238 100%);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: rgba(8, 13, 30, 0.85);
   flex-shrink: 0;
 }
 
 .title {
-  font-family: var(--font-techno);
-  font-size: 0.92rem;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
   font-weight: 700;
-  color: #FFE135;
-  letter-spacing: 0.04em;
+  color: var(--color-accent-cyan);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  text-shadow: 2px 2px 0 #070C1F;
 }
 
 .closeBtn {
-  background: #FF38B8;
-  border: 2px solid #FFFFFF;
-  border-radius: 2px;
-  color: #FFFFFF;
+  background: rgba(148, 178, 255, 0.1);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-xs);
+  color: var(--color-text-primary);
   cursor: pointer;
   width: 30px;
   height: 30px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 2px 2px 0 #070C1F;
   flex-shrink: 0;
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
 }
 
 .closeBtn:hover {
-  background: #FFE135;
-  color: #070C1F;
+  background: var(--sev-critical-bg);
+  border-color: var(--sev-critical-border);
+  color: var(--sev-critical);
 }
 
 .body {
   padding: var(--space-5);
   overflow-y: auto;
   flex: 1;
-  background: var(--panel-surface);
-  color: var(--text-primary);
+  color: var(--color-text-primary);
 }

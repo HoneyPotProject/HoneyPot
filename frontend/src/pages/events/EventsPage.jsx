@@ -1,8 +1,9 @@
 // ── EventsPage.jsx ─────────────────────────────────────────
 // Searchable, filterable SOC security events explorer with immersive inspector
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { apiRequest } from '../../services/api';
+import { useEventStream } from '../../hooks/useEventStream';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -75,9 +76,13 @@ export function EventsPage() {
   const [sortBy, setSortBy] = useState('timestamp');
   const [sortDir, setSortDir] = useState('desc');
   const [viewMode, setViewMode] = useState('table');
-  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [liveEnabled, setLiveEnabled] = useState(true);
   const [loading, setLoading] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [pendingNewCount, setPendingNewCount] = useState(0);
+  const [liveEventIds, setLiveEventIds] = useState(() => new Set());
+  const seenIdsRef = useRef(new Set());
+  const highlightTimersRef = useRef(new Map());
 
   const buildFilterParams = useCallback(
     (includePagination = true) => {
@@ -102,14 +107,25 @@ export function EventsPage() {
     try {
       const params = buildFilterParams(true);
       const res = await apiRequest(`/api/events?${params.toString()}`);
-      setEvents(res.events || []);
+      const fetched = res.events || [];
+      for (const evt of fetched) {
+        if (evt?.event_id) seenIdsRef.current.add(evt.event_id);
+      }
+      if (seenIdsRef.current.size > 1000) {
+        const recent = Array.from(seenIdsRef.current).slice(-500);
+        seenIdsRef.current = new Set(recent);
+      }
+      setEvents(fetched);
       setTotal(res.total || 0);
+      if (page === 1 && sortBy === 'timestamp' && sortDir === 'desc') {
+        setPendingNewCount(0);
+      }
     } catch (err) {
       console.error('Failed to fetch events:', err);
     } finally {
       setLoading(false);
     }
-  }, [buildFilterParams]);
+  }, [buildFilterParams, page, sortBy, sortDir]);
 
   useEffect(() => {
     let active = true;
@@ -122,10 +138,100 @@ export function EventsPage() {
   }, [fetchEvents]);
 
   useEffect(() => {
-    if (!autoRefresh) return;
-    const id = setInterval(fetchEvents, 10000);
+    const timers = highlightTimersRef.current;
+    return () => {
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
+    };
+  }, []);
+
+  const matchesActiveFilters = useCallback(
+    (evt) => {
+      if (severityFilter && evt.severity?.toLowerCase() !== severityFilter.toLowerCase()) {
+        return false;
+      }
+      if (categoryFilter && evt.attack_category !== categoryFilter) {
+        return false;
+      }
+      if (ipFilter && evt.source_ip !== ipFilter) {
+        return false;
+      }
+      if (search) {
+        const needle = search.toLowerCase();
+        const haystack = [
+          evt.source_ip,
+          evt.path,
+          ...(Array.isArray(evt.detection_reasons) ? evt.detection_reasons : []),
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        if (!haystack.includes(needle)) {
+          return false;
+        }
+      }
+      return true;
+    },
+    [severityFilter, categoryFilter, ipFilter, search]
+  );
+
+  const handleLiveEvent = useCallback(
+    (incoming) => {
+      if (!incoming?.event_id) return;
+      if (seenIdsRef.current.has(incoming.event_id)) return;
+      if (!matchesActiveFilters(incoming)) return;
+
+      seenIdsRef.current.add(incoming.event_id);
+      if (seenIdsRef.current.size > 1000) {
+        const recent = Array.from(seenIdsRef.current).slice(-500);
+        seenIdsRef.current = new Set(recent);
+      }
+
+      setTotal((prev) => prev + 1);
+
+      if (page === 1 && sortBy === 'timestamp' && sortDir === 'desc') {
+        setEvents((prev) => {
+          if (prev.some((e) => e.event_id === incoming.event_id)) return prev;
+          return [incoming, ...prev].slice(0, pageSize);
+        });
+
+        setLiveEventIds((prev) => {
+          const next = new Set(prev);
+          next.add(incoming.event_id);
+          return next;
+        });
+
+        const existingTimer = highlightTimersRef.current.get(incoming.event_id);
+        if (existingTimer) window.clearTimeout(existingTimer);
+        const timerId = window.setTimeout(() => {
+          setLiveEventIds((prev) => {
+            if (!prev.has(incoming.event_id)) return prev;
+            const next = new Set(prev);
+            next.delete(incoming.event_id);
+            return next;
+          });
+          highlightTimersRef.current.delete(incoming.event_id);
+        }, 2500);
+        highlightTimersRef.current.set(incoming.event_id, timerId);
+      } else {
+        setPendingNewCount((prev) => prev + 1);
+      }
+    },
+    [matchesActiveFilters, page, pageSize, sortBy, sortDir]
+  );
+
+  const { status: streamStatus } = useEventStream({
+    enabled: liveEnabled,
+    onEvent: handleLiveEvent,
+    onReconnect: fetchEvents,
+  });
+
+  // Fallback poll only when Live is enabled but WebSocket isn't connected.
+  useEffect(() => {
+    if (!liveEnabled || streamStatus === 'connected') return undefined;
+    const id = setInterval(fetchEvents, 5000);
     return () => clearInterval(id);
-  }, [autoRefresh, fetchEvents]);
+  }, [liveEnabled, streamStatus, fetchEvents]);
 
   const handleExportCsv = () => {
     const params = buildFilterParams(false);
@@ -163,14 +269,47 @@ export function EventsPage() {
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  const streamLabel = !liveEnabled
+    ? 'Paused'
+    : streamStatus === 'connected'
+      ? 'Stream Active'
+      : streamStatus === 'reconnecting'
+        ? 'Reconnecting'
+        : streamStatus === 'unauthorized'
+          ? 'Auth Required'
+          : 'Connecting';
+
+  const pulseClass = !liveEnabled
+    ? styles.pulseDotPaused
+    : streamStatus === 'connected'
+      ? styles.pulseDotLive
+      : styles.pulseDotConnecting;
+
+  const jumpToNewest = () => {
+    setSortBy('timestamp');
+    setSortDir('desc');
+    setPage(1);
+    setPendingNewCount(0);
+    if (page === 1 && sortBy === 'timestamp' && sortDir === 'desc') {
+      fetchEvents();
+    }
+  };
+
   return (
     <div className={styles.page}>
       {/* Tactical Command Hero */}
       <header className={styles.heroBanner}>
         <div className={styles.heroTitleGroup}>
           <span className={styles.heroEyebrow}>
-            <span className={styles.pulseDot} aria-hidden="true" />
+            <span className={`${styles.pulseDot} ${pulseClass}`} aria-hidden="true" />
             Threat Telemetry Stream
+            <span
+              className={`${styles.streamBadge} ${
+                !liveEnabled || streamStatus !== 'connected' ? styles.streamBadgeMuted : ''
+              }`}
+            >
+              {streamLabel}
+            </span>
           </span>
           <h1 className={styles.heroTitle}>Events Explorer</h1>
           <p className={styles.heroSubtitle}>
@@ -180,12 +319,12 @@ export function EventsPage() {
 
         <div className={styles.heroActions}>
           <Button
-            variant={autoRefresh ? 'primary' : 'outline'}
+            variant={liveEnabled ? 'primary' : 'outline'}
             size="sm"
-            onClick={() => setAutoRefresh((v) => !v)}
+            onClick={() => setLiveEnabled((v) => !v)}
             leftIcon={<Radio size={14} />}
           >
-            {autoRefresh ? 'Live: On' : 'Live: Off'}
+            {liveEnabled ? 'Live: On' : 'Live: Off'}
           </Button>
           <Button
             variant="outline"
@@ -323,6 +462,17 @@ export function EventsPage() {
         <span className={styles.totalCount}>{total} events</span>
       </Card>
 
+      {pendingNewCount > 0 && (
+        <div className={styles.pendingBanner} role="status" aria-live="polite">
+          <span>
+            {pendingNewCount} new live {pendingNewCount === 1 ? 'attack' : 'attacks'} captured while viewing this page.
+          </span>
+          <Button variant="primary" size="sm" onClick={jumpToNewest}>
+            Jump to Live Feed
+          </Button>
+        </div>
+      )}
+
       {/* Events Content (Table or Feed Cards) */}
       {events.length === 0 ? (
         <Card padding="none">
@@ -365,10 +515,11 @@ export function EventsPage() {
                 {events.map((evt) => {
                   const confPct = Math.round((evt.confidence || 0) * 100);
                   const isSelected = selectedEvent?.event_id === evt.event_id;
+                  const isLiveNew = liveEventIds.has(evt.event_id);
                   return (
                     <tr
                       key={evt.event_id}
-                      className={`${styles.tableRow} ${isSelected ? styles.tableRowSelected : ''}`}
+                      className={`${styles.tableRow} ${isSelected ? styles.tableRowSelected : ''} ${isLiveNew ? styles.tableRowLive : ''}`}
                       onClick={() => setSelectedEvent(evt)}
                     >
                       <td
@@ -383,6 +534,7 @@ export function EventsPage() {
                         <span className={styles.categoryTitle}>
                           {formatCategory(evt.attack_category)}
                         </span>
+                        {isLiveNew && <span className={styles.liveTag}>LIVE</span>}
                       </td>
                       <td data-label="Source IP">
                         <code className={styles.ipCode}>{evt.source_ip}</code>
@@ -426,11 +578,12 @@ export function EventsPage() {
           {events.map((evt) => {
             const confPct = Math.round((evt.confidence || 0) * 100);
             const firstReason = evt.detection_reasons?.[0] || 'Signature / heuristic match';
+            const isLiveNew = liveEventIds.has(evt.event_id);
             return (
               <button
                 key={evt.event_id}
                 type="button"
-                className={styles.feedCard}
+                className={`${styles.feedCard} ${isLiveNew ? styles.feedCardLive : ''}`}
                 onClick={() => setSelectedEvent(evt)}
               >
                 <div className={styles.feedCardTop}>
@@ -441,7 +594,10 @@ export function EventsPage() {
                 </div>
 
                 <div>
-                  <h2 className={styles.feedCardTitle}>{formatCategory(evt.attack_category)}</h2>
+                  <h2 className={styles.feedCardTitle}>
+                    {formatCategory(evt.attack_category)}
+                    {isLiveNew && <span className={styles.liveTag}>LIVE</span>}
+                  </h2>
                 </div>
 
                 <div className={styles.feedCardPath}>

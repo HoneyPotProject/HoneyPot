@@ -49,6 +49,93 @@
   border: 1.5px solid var(--black);
 }
 
+.pulseDotLive {
+  background: var(--lime);
+  box-shadow: 0 0 0 0 rgba(170, 255, 0, 0.7);
+  animation: livePulse 1.6s infinite;
+}
+
+.pulseDotConnecting {
+  background: var(--orange);
+}
+
+.pulseDotPaused {
+  background: var(--cream-dark);
+}
+
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 rgba(10, 10, 10, 0.45); }
+  70% { box-shadow: 0 0 0 6px rgba(10, 10, 10, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(10, 10, 10, 0); }
+}
+
+.streamBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 6px;
+  padding: 2px 8px;
+  background: var(--black);
+  color: var(--lime);
+  border-radius: var(--radius-full);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.streamBadgeMuted {
+  background: var(--white);
+  color: var(--text-muted);
+  border: 1px solid var(--black);
+}
+
+.pendingBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  background: var(--lime);
+  border: var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.tableRowLive {
+  background: #F4FFE0;
+  animation: liveRowFlash 1.8s ease-out;
+}
+
+.feedCardLive {
+  background: #F4FFE0;
+  border-color: var(--black);
+  box-shadow: 4px 4px 0 var(--lime-dark);
+  animation: liveRowFlash 1.8s ease-out;
+}
+
+.liveTag {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 1px 6px;
+  background: var(--lime);
+  color: var(--black);
+  border: 1px solid var(--black);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  vertical-align: middle;
+}
+
+@keyframes liveRowFlash {
+  0% { background-color: #DCFF8A; }
+  100% { background-color: #F4FFE0; }
+}
+
 .heroTitle {
   font-size: clamp(1.5rem, 2.5vw, 2rem);
   font-weight: 800;

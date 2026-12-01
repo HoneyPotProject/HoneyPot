@@ -1,9 +1,10 @@
 // ── DashboardPage.jsx ─────────────────────────────────────
 // HoneyPot Security Operations Center (SOC) Dashboard
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../../services/api';
+import { useEventStream } from '../../hooks/useEventStream';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -36,6 +37,8 @@ export function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const seenIdsRef = useRef(new Set());
+  const syncTimerRef = useRef(null);
 
   const fetchData = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -46,7 +49,15 @@ export function DashboardPage() {
       ]);
 
       if (statsRes) setStats(statsRes);
-      if (eventsRes && eventsRes.events) setEvents(eventsRes.events);
+      if (eventsRes && eventsRes.events) {
+        for (const evt of eventsRes.events) {
+          if (evt?.event_id) seenIdsRef.current.add(evt.event_id);
+        }
+        if (seenIdsRef.current.size > 500) {
+          seenIdsRef.current = new Set(Array.from(seenIdsRef.current).slice(-250));
+        }
+        setEvents(eventsRes.events);
+      }
     } catch (err) {
       console.error('Failed to load dashboard data:', err);
     } finally {
@@ -55,14 +66,66 @@ export function DashboardPage() {
     }
   }, []);
 
-  // Initial fetch and 3-second live refresh interval
+  const handleLiveEvent = useCallback(
+    (incoming) => {
+      if (!incoming?.event_id || seenIdsRef.current.has(incoming.event_id)) return;
+      seenIdsRef.current.add(incoming.event_id);
+      if (seenIdsRef.current.size > 500) {
+        seenIdsRef.current = new Set(Array.from(seenIdsRef.current).slice(-250));
+      }
+
+      setEvents((prev) => {
+        if (prev.some((e) => e.event_id === incoming.event_id)) return prev;
+        return [incoming, ...prev].slice(0, 15);
+      });
+
+      const sev = incoming.severity?.toLowerCase();
+      const cat = incoming.attack_category;
+      setStats((prev) => ({
+        ...prev,
+        total_events: (prev.total_events || 0) + 1,
+        events_last_24h: (prev.events_last_24h || 0) + 1,
+        critical_events: (prev.critical_events || 0) + (sev === 'critical' ? 1 : 0),
+        high_severity_events: (prev.high_severity_events || 0) + (sev === 'high' ? 1 : 0),
+        category_distribution: cat
+          ? {
+              ...(prev.category_distribution || {}),
+              [cat]: ((prev.category_distribution || {})[cat] || 0) + 1,
+            }
+          : prev.category_distribution,
+      }));
+
+      // Sync exact server stats (e.g., unique_sources) after a short debounce.
+      if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = window.setTimeout(() => {
+        fetchData(false);
+      }, 600);
+    },
+    [fetchData]
+  );
+
+  const { status: streamStatus } = useEventStream({
+    enabled: true,
+    onEvent: handleLiveEvent,
+    onReconnect: () => fetchData(false),
+  });
+
+  // Initial fetch and fallback polling when WebSocket is disconnected
   useEffect(() => {
-    fetchData();
-    const interval = setInterval(() => {
-      fetchData(false);
-    }, 3000);
-    return () => clearInterval(interval);
-  }, [fetchData]);
+    Promise.resolve().then(() => fetchData(false));
+    const interval = setInterval(
+      () => {
+        fetchData(false);
+      },
+      streamStatus === 'connected' ? 15000 : 3000
+    );
+    return () => {
+      clearInterval(interval);
+      if (syncTimerRef.current) {
+        window.clearTimeout(syncTimerRef.current);
+      }
+    };
+  }, [fetchData, streamStatus]);
 
   const getSeverityBadgeVariant = (severity) => {
     switch (severity?.toLowerCase()) {
@@ -179,7 +242,9 @@ export function DashboardPage() {
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>Recent Intercepted Attacks</h2>
           <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-faint)' }}>
-            Auto-refreshing every 3s
+            {streamStatus === 'connected'
+              ? 'Live WebSocket stream active'
+              : 'Auto-refreshing every 3s'}
           </span>
         </div>
 
@@ -191,7 +256,7 @@ export function DashboardPage() {
               </div>
               <p style={{ fontWeight: 700, color: 'var(--black)' }}>No attacks captured yet.</p>
               <p style={{ fontSize: '0.85rem' }}>
-                Run <code>python scripts/simulate_attacks.py</code> in your terminal to send harmless test probes to port 8080!
+                Run <code>python scripts/simulate_attacks.py</code> in your terminal to send harmless test probes to port 8000!
               </p>
             </div>
           ) : (

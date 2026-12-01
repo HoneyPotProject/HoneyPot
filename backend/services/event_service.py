@@ -5,6 +5,7 @@ from datetime import datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.database.models import ensure_utc
 from backend.database.repository import EventRepository, SourceRepository
 from backend.services.ws_manager import ws_manager
 
@@ -47,7 +48,7 @@ class EventService:
                     "event_id": event_dict["event_id"],
                     "source_ip": event_dict["source_ip"],
                     "timestamp": (
-                        event_dict["timestamp"].isoformat()
+                        ensure_utc(event_dict["timestamp"]).isoformat()
                         if isinstance(event_dict["timestamp"], datetime)
                         else str(event_dict["timestamp"])
                     ),
@@ -57,8 +58,11 @@ class EventService:
                     "target": event_dict.get("target", "/"),
                     "method": event_dict.get("method", "GET"),
                     "path": event_dict.get("path", "/"),
+                    "request_id": event_dict.get("request_id"),
                     "detector_names": event_dict.get("detector_names", []),
                     "detection_reasons": event_dict.get("detection_reasons", []),
+                    "evidence": event_dict.get("evidence", {}),
+                    "metadata": event_dict.get("metadata", {}),
                 },
             }
             await ws_manager.broadcast(ws_payload)

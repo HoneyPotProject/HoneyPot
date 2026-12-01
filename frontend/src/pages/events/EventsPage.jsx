@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest } from '../../services/api';
+import { useDebounce } from '../../hooks/useDebounce';
 import { useEffects } from '../../hooks/useEffects';
 import { useEventStream } from '../../hooks/useEventStream';
 import { useToast } from '../../hooks/useToast';
@@ -81,7 +82,8 @@ export function EventsPage() {
   const [severityFilter, setSeverityFilter] = useState(() => searchParams.get('severity') || '');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [ipFilter, setIpFilter] = useState(() => searchParams.get('source_ip') || '');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
+  const debouncedSearch = useDebounce(search, 250);
   const [sortBy, setSortBy] = useState('timestamp');
   const [sortDir, setSortDir] = useState('desc');
   const [viewMode, setViewMode] = useState('table');
@@ -93,6 +95,8 @@ export function EventsPage() {
   const [liveEventIds, setLiveEventIds] = useState(() => new Set());
   const seenIdsRef = useRef(new Set());
   const highlightTimersRef = useRef(new Map());
+  const abortRef = useRef(null);
+  const fetchSeqRef = useRef(0);
   const sevPillRefs = useRef({});
   const sevGliderRef = useRef(null);
   const viewBtnRefs = useRef({});
@@ -102,6 +106,7 @@ export function EventsPage() {
 
   const urlSeverity = searchParams.get('severity') || '';
   const urlIp = searchParams.get('source_ip') || '';
+  const urlSearch = searchParams.get('search') || '';
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
@@ -114,14 +119,18 @@ export function EventsPage() {
         setIpFilter(urlIp);
         setPage(1);
       }
+      if (urlSearch) {
+        setSearch(urlSearch);
+        setPage(1);
+      }
     });
     return () => {
       active = false;
     };
-  }, [urlSeverity, urlIp]);
+  }, [urlSeverity, urlIp, urlSearch]);
 
   const buildFilterParams = useCallback(
-    (includePagination = true) => {
+    (includePagination = true, searchOverride = null) => {
       const params = new URLSearchParams();
       if (includePagination) {
         params.append('page', String(page));
@@ -129,39 +138,61 @@ export function EventsPage() {
         params.append('sort_by', sortBy);
         params.append('sort_dir', sortDir);
       }
+      const q = (searchOverride !== null ? searchOverride : debouncedSearch).trim();
       if (severityFilter) params.append('severity', severityFilter);
       if (categoryFilter) params.append('attack_category', categoryFilter);
       if (ipFilter) params.append('source_ip', ipFilter);
-      if (search) params.append('search', search);
+      if (q) params.append('search', q);
       return params;
     },
-    [page, pageSize, sortBy, sortDir, severityFilter, categoryFilter, ipFilter, search]
+    [page, pageSize, sortBy, sortDir, severityFilter, categoryFilter, ipFilter, debouncedSearch]
   );
 
-  const fetchEvents = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const params = buildFilterParams(true);
-      const res = await apiRequest(`/api/events?${params.toString()}`);
-      const fetched = res.events || [];
-      for (const evt of fetched) {
-        if (evt?.event_id) seenIdsRef.current.add(evt.event_id);
+  const fetchEvents = useCallback(
+    async (searchOverride = null) => {
+      if (abortRef.current) {
+        abortRef.current.abort();
       }
-      if (seenIdsRef.current.size > 1000) {
-        seenIdsRef.current = new Set(Array.from(seenIdsRef.current).slice(-500));
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const seq = fetchSeqRef.current + 1;
+      fetchSeqRef.current = seq;
+
+      setLoading(true);
+      setError('');
+      try {
+        const effectiveOverride = typeof searchOverride === 'string' ? searchOverride : null;
+        const params = buildFilterParams(true, effectiveOverride);
+        const res = await apiRequest(`/api/events?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted || seq !== fetchSeqRef.current) return;
+
+        const fetched = res?.events || [];
+        for (const evt of fetched) {
+          if (evt?.event_id) seenIdsRef.current.add(evt.event_id);
+        }
+        if (seenIdsRef.current.size > 1000) {
+          seenIdsRef.current = new Set(Array.from(seenIdsRef.current).slice(-500));
+        }
+        setEvents(fetched);
+        setTotal(res?.total || 0);
+        if (page === 1 && sortBy === 'timestamp' && sortDir === 'desc') {
+          setPendingNewCount(0);
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError' || controller.signal.aborted || seq !== fetchSeqRef.current) {
+          return;
+        }
+        setError(err.message || 'Unable to load security events.');
+      } finally {
+        if (!controller.signal.aborted && seq === fetchSeqRef.current) {
+          setLoading(false);
+        }
       }
-      setEvents(fetched);
-      setTotal(res.total || 0);
-      if (page === 1 && sortBy === 'timestamp' && sortDir === 'desc') {
-        setPendingNewCount(0);
-      }
-    } catch (err) {
-      setError(err.message || 'Unable to load security events.');
-    } finally {
-      setLoading(false);
-    }
-  }, [buildFilterParams, page, sortBy, sortDir]);
+    },
+    [buildFilterParams, page, sortBy, sortDir]
+  );
 
   useEffect(() => {
     let active = true;
@@ -178,6 +209,9 @@ export function EventsPage() {
     return () => {
       timers.forEach((id) => window.clearTimeout(id));
       timers.clear();
+      if (abortRef.current) {
+        abortRef.current.abort();
+      }
     };
   }, []);
 
@@ -192,11 +226,18 @@ export function EventsPage() {
       if (ipFilter && evt.source_ip !== ipFilter) {
         return false;
       }
-      if (search) {
-        const needle = search.toLowerCase();
+      const trimmedSearch = search.trim();
+      if (trimmedSearch) {
+        const needle = trimmedSearch.toLowerCase();
         const haystack = [
+          evt.event_id,
           evt.source_ip,
           evt.path,
+          evt.target,
+          evt.method,
+          evt.severity,
+          evt.attack_category,
+          formatCategory(evt.attack_category),
           ...(Array.isArray(evt.detection_reasons) ? evt.detection_reasons : []),
         ]
           .filter(Boolean)
@@ -386,7 +427,7 @@ export function EventsPage() {
   const hasActiveFilters = Boolean(severityFilter || categoryFilter || ipFilter || search);
 
   const handleExportCsv = () => {
-    const params = buildFilterParams(false);
+    const params = buildFilterParams(false, search);
     const base = import.meta.env.VITE_API_BASE_URL || '';
     window.open(`${base}/api/events/export?${params.toString()}`, '_blank', 'noopener');
     pushToast({
@@ -545,6 +586,15 @@ export function EventsPage() {
                   className={[styles.sevPill, active ? styles.sevPillActive : ''].filter(Boolean).join(' ')}
                   onClick={() => {
                     setSeverityFilter(opt.value);
+                    if (urlSeverity) {
+                      const next = new URLSearchParams(searchParams);
+                      if (opt.value) {
+                        next.set('severity', opt.value);
+                      } else {
+                        next.delete('severity');
+                      }
+                      setSearchParams(next);
+                    }
                     setPage(1);
                   }}
                 >
@@ -589,13 +639,44 @@ export function EventsPage() {
         <div className={styles.filterRow}>
           <div className={styles.searchWrap}>
             <Input
-              placeholder="Search observed source IP, path, or detection reason..."
+              aria-label="Search events by IP, path, category, method, or detection reason"
+              placeholder="Search IP, path, category, method, severity, or reason..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
                 setPage(1);
               }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  fetchEvents(search);
+                }
+              }}
               leftIcon={<Search size={15} />}
+              rightElement={
+                search ? (
+                  <button
+                    type="button"
+                    aria-label="Clear search query"
+                    onClick={() => {
+                      setSearch('');
+                      setPage(1);
+                      fetchEvents('');
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--color-text-muted)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '2px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <X size={14} />
+                  </button>
+                ) : null
+              }
             />
           </div>
 

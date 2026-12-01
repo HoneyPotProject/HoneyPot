@@ -5,7 +5,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import select, func, desc
+from sqlalchemy import select, func, desc, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -133,13 +133,22 @@ class EventRepository:
             query = query.where(SecurityEventModel.timestamp >= start_time)
         if end_time:
             query = query.where(SecurityEventModel.timestamp <= end_time)
-        if search:
-            # Simple text search across path, source_ip, and detection_reasons.
-            like = f"%{search}%"
+        if search and search.strip():
+            cleaned = search.strip()
+            like = f"%{cleaned}%"
+            cat_like = f"%{cleaned.replace(' ', '_')}%"
             query = query.where(
-                SecurityEventModel.path.like(like)
-                | SecurityEventModel.source_ip.like(like)
-                | SecurityEventModel.detection_reasons.like(like)
+                or_(
+                    SecurityEventModel.path.ilike(like),
+                    SecurityEventModel.source_ip.ilike(like),
+                    SecurityEventModel.detection_reasons.ilike(like),
+                    SecurityEventModel.attack_category.ilike(like),
+                    SecurityEventModel.attack_category.ilike(cat_like),
+                    SecurityEventModel.method.ilike(like),
+                    SecurityEventModel.severity.ilike(like),
+                    SecurityEventModel.target.ilike(like),
+                    SecurityEventModel.event_id.ilike(like),
+                )
             )
 
         # Count total matching rows.
@@ -149,6 +158,7 @@ class EventRepository:
         sort_map = {
             "timestamp": SecurityEventModel.timestamp,
             "severity": SecurityEventModel.severity,
+            "confidence": SecurityEventModel.confidence,
             "source_ip": SecurityEventModel.source_ip,
             "attack_category": SecurityEventModel.attack_category,
             "path": SecurityEventModel.path,

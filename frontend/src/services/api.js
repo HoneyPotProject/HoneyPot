@@ -2,12 +2,14 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 export async function apiRequest(endpoint, options = {}) {
+  const { signal, ...fetchOptions } = options;
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
+    ...fetchOptions,
+    signal,
     credentials: 'include',
     headers: {
-      ...options.headers,
-      ...(options.body instanceof FormData
+      ...fetchOptions.headers,
+      ...(fetchOptions.body instanceof FormData
         ? {}
         : { 'Content-Type': 'application/json' }),
     },

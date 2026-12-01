@@ -22,9 +22,9 @@ body {
   background-color: var(--color-bg-void);
   background-image:
     var(--space-stars-tile),
-    radial-gradient(ellipse 70% 45% at 15% 10%, rgba(0, 238, 255, 0.09) 0%, transparent 65%),
-    radial-gradient(ellipse 60% 45% at 88% 18%, rgba(255, 56, 184, 0.08) 0%, transparent 60%),
-    radial-gradient(ellipse 80% 50% at 50% 95%, rgba(11, 95, 255, 0.14) 0%, transparent 65%);
+    radial-gradient(circle at 15% 12%, rgba(0, 238, 255, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 86% 18%, rgba(255, 56, 184, 0.12) 0%, transparent 38%),
+    radial-gradient(circle at 50% 90%, rgba(11, 95, 255, 0.22) 0%, transparent 52%);
   background-size: 140px 140px, 100% 100%, 100% 100%, 100% 100%;
   background-attachment: fixed;
   color: var(--color-text-primary);

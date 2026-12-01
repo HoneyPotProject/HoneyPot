@@ -1,12 +1,14 @@
 // ── StarfieldParallax.jsx ─────────────────────────────────
-// Single-canvas 3-layer parallax starfield + grid floor (capped DPR & stars, pauses when hidden).
+// h-ui-v2 style 3D deep-space starfighter forward warp + perspective vector horizon grid
+// rendered via pure HTML5 Canvas 2D (no external 3D libs, capped DPR, pauses when hidden).
 
 import { useEffect, useRef } from 'react';
 import { useEffects } from '../../hooks/useEffects';
 
-const DISTANT_STARS = 120;
-const MID_DUST = 42;
-const MAX_SHIFT_PX = 12;
+const STAR_COUNT = 520;
+const FIELD_DEPTH = 900;
+const FIELD_SPREAD = 1100;
+const PALETTE = ['#ffffff', '#00eeff', '#ffe135', '#ff38b8', '#38ff66'];
 
 export function StarfieldParallax() {
   const canvasRef = useRef(null);
@@ -14,16 +16,12 @@ export function StarfieldParallax() {
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return undefined;
-
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduceEffects || prefersReduced) {
-      return undefined;
-    }
+    if (!canvas || reduceEffects) return undefined;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return undefined;
 
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -40,127 +38,181 @@ export function StarfieldParallax() {
     };
     resize();
 
-    const makeStar = (layer) => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      r: layer === 1 ? Math.random() * 1.3 + 0.6 : Math.random() * 1.9 + 1.1,
-      speed: layer === 1 ? 0.08 : 0.22,
-      color:
-        layer === 1
-          ? ['#FFFFFF', '#BDD0F4', '#00EEFF'][Math.floor(Math.random() * 3)]
-          : ['#00EEFF', '#FFE135', '#FF38B8', '#38FF66'][Math.floor(Math.random() * 4)],
-      alpha: layer === 1 ? 0.45 + Math.random() * 0.4 : 0.35 + Math.random() * 0.45,
+    const makeStar = (initial = false) => ({
+      x: (Math.random() - 0.5) * FIELD_SPREAD,
+      y: (Math.random() - 0.5) * FIELD_SPREAD,
+      z: initial ? 60 + Math.random() * (FIELD_DEPTH - 60) : FIELD_DEPTH,
+      pz: FIELD_DEPTH,
+      color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
     });
 
-    const distant = Array.from({ length: DISTANT_STARS }, () => makeStar(1));
-    const dust = Array.from({ length: MID_DUST }, () => makeStar(2));
+    const stars = Array.from({ length: STAR_COUNT }, () => makeStar(true));
+    for (const s of stars) s.pz = s.z;
 
-    let targetX = 0;
-    let targetY = 0;
-    let curX = 0;
-    let curY = 0;
-    let scrollFactor = window.scrollY * 0.04;
+    let pointerX = 0;
+    let pointerY = 0;
+    let camX = 0;
+    let camY = 0;
+    let gridOffset = 0;
     let rafId = 0;
     let hidden = document.hidden;
+    let lastTime = performance.now();
 
     const onPointerMove = (e) => {
-      targetX = (e.clientX / Math.max(width, 1) - 0.5) * 2;
-      targetY = (e.clientY / Math.max(height, 1) - 0.5) * 2;
-    };
-
-    const onScroll = () => {
-      scrollFactor = Math.min(window.scrollY * 0.04, 48);
+      pointerX = (e.clientX / Math.max(width, 1) - 0.5) * 2;
+      pointerY = (e.clientY / Math.max(height, 1) - 0.5) * 2;
     };
 
     const onVisibility = () => {
       hidden = document.hidden;
-      if (!hidden && !rafId) {
+      if (!hidden && !prefersReduced && !rafId) {
+        lastTime = performance.now();
         rafId = requestAnimationFrame(draw);
       }
     };
 
-    const drawGridFloor = (ox, oy) => {
-      const horizonY = height * 0.72 + oy * 0.5;
-      const floorH = height - horizonY;
-      if (floorH <= 20) return;
+    const drawHorizonGrid = (vanishX, vanishY) => {
+      const horizonY = vanishY + height * 0.16;
+      const floorBottom = height + 40;
+      if (floorBottom <= horizonY + 12) return;
 
+      const floorHeight = floorBottom - horizonY;
       ctx.save();
-      ctx.strokeStyle = 'rgba(0, 238, 255, 0.08)';
-      ctx.lineWidth = 1;
 
-      const vanishX = width * 0.5 + ox * 1.2;
-      const cols = 14;
+      // Perspective horizon glow line
+      ctx.strokeStyle = 'rgba(0, 238, 255, 0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      ctx.lineTo(width, horizonY);
+      ctx.stroke();
+
+      // Converging longitudinal rays (blue + cyan like h-ui-v2 GridHelper)
+      const cols = 16;
       for (let i = -cols; i <= cols; i += 1) {
+        const isCenterAxis = i === 0 || i % 4 === 0;
+        ctx.strokeStyle = isCenterAxis
+          ? 'rgba(0, 238, 255, 0.22)'
+          : 'rgba(11, 95, 255, 0.24)';
+        ctx.lineWidth = isCenterAxis ? 1.15 : 0.9;
         ctx.beginPath();
-        ctx.moveTo(vanishX + i * 28, horizonY);
-        ctx.lineTo(vanishX + i * 165, height + 20);
+        ctx.moveTo(vanishX + i * 26, horizonY);
+        ctx.lineTo(vanishX + i * 195, floorBottom);
         ctx.stroke();
       }
 
-      const rows = 7;
-      for (let r = 1; r <= rows; r += 1) {
-        const t = Math.pow(r / rows, 1.7);
-        const y = horizonY + t * floorH;
+      // Scrolling horizontal depth grid lines accelerating toward viewer
+      const rows = 10;
+      for (let r = 0; r < rows; r += 1) {
+        const phase = (r + gridOffset) / rows;
+        const depthT = Math.pow(phase, 2.15);
+        const y = horizonY + depthT * floorHeight;
+        const alpha = 0.08 + depthT * 0.22;
+        ctx.strokeStyle = r % 2 === 0
+          ? `rgba(0, 238, 255, ${alpha.toFixed(3)})`
+          : `rgba(11, 95, 255, ${(alpha * 1.15).toFixed(3)})`;
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(width, y);
         ctx.stroke();
       }
+
       ctx.restore();
     };
 
-    const draw = () => {
+    const renderFrame = (dt, animateMotion) => {
+      ctx.clearRect(0, 0, width, height);
+
+      if (animateMotion) {
+        camX += (pointerX * 32 - camX) * 0.045;
+        camY += (pointerY * 20 - camY) * 0.045;
+      }
+
+      const cx = width * 0.5 - camX;
+      const cy = height * 0.44 - camY;
+      const focal = Math.min(width, height) * 0.65;
+
+      // 3D Vector Horizon Grid below (matching h-ui-v2 SpaceWarpCanvas)
+      drawHorizonGrid(cx, cy);
+
+      if (animateMotion) {
+        gridOffset = (gridOffset + dt * 1.65) % 1;
+      }
+
+      // 3D Starfighter forward warp stars
+      const warpSpeed = 165 * dt;
+      for (const s of stars) {
+        if (animateMotion) {
+          s.pz = s.z;
+          s.z -= warpSpeed;
+          if (s.z <= 8) {
+            s.x = (Math.random() - 0.5) * FIELD_SPREAD;
+            s.y = (Math.random() - 0.5) * FIELD_SPREAD;
+            s.z = FIELD_DEPTH;
+            s.pz = FIELD_DEPTH;
+          }
+        }
+
+        const scale = focal / Math.max(s.z, 1);
+        const sx = cx + (s.x - camX * 1.5) * scale;
+        const sy = cy + (s.y - camY * 1.5) * scale;
+
+        if (sx < -40 || sx > width + 40 || sy < -40 || sy > height + 40) {
+          continue;
+        }
+
+        const depthFactor = 1 - s.z / FIELD_DEPTH;
+        const size = Math.max(0.8, depthFactor * 2.9);
+        const alpha = Math.min(0.95, 0.25 + depthFactor * 0.72);
+
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = s.color;
+
+        if (animateMotion && s.pz > s.z) {
+          const prevScale = focal / Math.max(s.pz, 1);
+          const px = cx + (s.x - camX * 1.5) * prevScale;
+          const py = cy + (s.y - camY * 1.5) * prevScale;
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = Math.max(0.9, size * 0.72);
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+        } else {
+          ctx.fillRect(sx - size * 0.5, sy - size * 0.5, size, size);
+        }
+      }
+
+      ctx.globalAlpha = 1;
+    };
+
+    const draw = (now) => {
       if (hidden) {
         rafId = 0;
         return;
       }
-
-      curX += (targetX * MAX_SHIFT_PX - curX) * 0.06;
-      curY += (targetY * MAX_SHIFT_PX - curY) * 0.06;
-
-      ctx.clearRect(0, 0, width, height);
-
-      // Layer 3: Perspective grid floor
-      drawGridFloor(curX, -scrollFactor * 0.35);
-
-      // Layer 1: Distant stars
-      for (const s of distant) {
-        s.y -= s.speed;
-        if (s.y < -4) s.y = height + 4;
-        const px = (s.x + curX * 0.35 + width) % width;
-        const py = (s.y + curY * 0.35 - scrollFactor * 0.25 + height) % height;
-        ctx.globalAlpha = s.alpha;
-        ctx.fillStyle = s.color;
-        ctx.fillRect(px, py, s.r, s.r);
-      }
-
-      // Layer 2: Mid dust
-      for (const d of dust) {
-        d.y -= d.speed;
-        if (d.y < -4) d.y = height + 4;
-        const px = (d.x + curX * 0.9 + width) % width;
-        const py = (d.y + curY * 0.9 - scrollFactor * 0.6 + height) % height;
-        ctx.globalAlpha = d.alpha;
-        ctx.fillStyle = d.color;
-        ctx.fillRect(px, py, d.r, d.r);
-      }
-
-      ctx.globalAlpha = 1;
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      renderFrame(dt, true);
       rafId = requestAnimationFrame(draw);
     };
 
     window.addEventListener('resize', resize);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
 
-    rafId = requestAnimationFrame(draw);
+    // Render static frame (also covers prefers-reduced-motion: reduce)
+    renderFrame(0.016, false);
+
+    if (!prefersReduced) {
+      rafId = requestAnimationFrame(draw);
+    }
 
     return () => {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [reduceEffects]);

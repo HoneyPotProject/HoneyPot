@@ -1,10 +1,9 @@
 // ── App.jsx ───────────────────────────────────────────────
-// Root routing: public /auth, protected /dashboard, /events, /attackers.
 
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
-import { EffectsProvider } from './context/EffectsContext';
-import { ToastProvider } from './context/ToastContext';
+import { EffectsProvider1 } from './context/EffectsContext.jsx';
+import { ToastProvider } from './context/ToastContext.jsx';
 import { useAuth } from './hooks/useAuth';
 import { PageLayout } from './components/layout/PageLayout';
 import { StarfieldParallax } from './components/effects/StarfieldParallax';
@@ -131,7 +130,7 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <EffectsProvider>
+    <EffectsProvider1>
       <ToastProvider>
         <BrowserRouter>
           <AuthProvider>
@@ -142,6 +141,6 @@ export default function App() {
           </AuthProvider>
         </BrowserRouter>
       </ToastProvider>
-    </EffectsProvider>
+      </EffectsProvider1>
   );
 }

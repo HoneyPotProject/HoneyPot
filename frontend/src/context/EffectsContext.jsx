@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { EffectsContext } from './effectsContext';
 
-export function EffectsProvider({ children }) {
+export function EffectsProvider1({ children }) {
   const [reduceEffects, setReduceEffects] = useState(false);
 
   useEffect(() => {

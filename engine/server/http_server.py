@@ -12,8 +12,6 @@ logger = logging.getLogger(__name__)
 
 
 class HoneypotHTTPServer:
-    """Decoy HTTP listener opened on the honeypot port (e.g. 8080)."""
-
     def __init__(
         self,
         host: str,
@@ -33,7 +31,6 @@ class HoneypotHTTPServer:
         return self._running and self._server is not None and self._server.is_serving()
 
     async def start(self) -> None:
-        """Start the asyncio TCP server."""
         if self._running:
             return
 
@@ -50,7 +47,6 @@ class HoneypotHTTPServer:
             raise
 
     async def stop(self) -> None:
-        """Stop serving and close all connections."""
         if not self._running or self._server is None:
             return
 

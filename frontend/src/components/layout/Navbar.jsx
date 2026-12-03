@@ -8,8 +8,9 @@ import { Menu, Hand } from 'lucide-react';
 import styles from './Navbar.module.css';
 
 const PAGE_TITLES = {
-  '/dashboard': 'Dashboard',
-  '/documents': 'Documents',
+  '/dashboard': 'Security Operations Center',
+  '/events': 'Events Explorer',
+  '/attackers': 'Attacker Intelligence',
 };
 
 export function Navbar({ onToggleSidebar }) {

@@ -1,18 +1,18 @@
-/* Avatar.module.css — Neobrutalism */
+/* Avatar.module.css — Chunky Pixel Pilot Badge */
 .avatar {
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: var(--yellow);
-  border: var(--border);
-  box-shadow: var(--shadow-sm);
+  background: #0B5FFF;
+  border: 2px solid var(--color-accent-cyan);
+  box-shadow: 2px 2px 0 #02040D;
 }
 
 .sm  { width: 28px;  height: 28px; }
-.md  { width: 36px;  height: 36px; }
+.md  { width: 34px;  height: 34px; }
 .lg  { width: 48px;  height: 48px; }
 .xl  { width: 64px;  height: 64px; }
 .xxl { width: 80px;  height: 80px; }
@@ -24,15 +24,15 @@
 }
 
 .initials {
-  font-weight: 800;
-  color: var(--black);
-  letter-spacing: 0.03em;
+  font-weight: 700;
+  color: var(--color-accent-yellow);
+  letter-spacing: 0.04em;
   line-height: 1;
   font-family: var(--font-display);
 }
 
-.sm  .initials { font-size: 0.65rem; }
-.md  .initials { font-size: 0.8rem;  }
-.lg  .initials { font-size: 1rem;    }
-.xl  .initials { font-size: 1.3rem;  }
-.xxl .initials { font-size: 1.6rem;  }
+.sm  .initials { font-size: 0.6rem; }
+.md  .initials { font-size: 0.72rem; }
+.lg  .initials { font-size: 0.92rem; }
+.xl  .initials { font-size: 1.2rem; }
+.xxl .initials { font-size: 1.5rem; }

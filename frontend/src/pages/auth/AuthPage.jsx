@@ -1,12 +1,13 @@
 // ── AuthPage.jsx ──────────────────────────────────────────
-// Combined Login + Signup page with tab switching.
+// Dark-first Space SOC Login & Signup gate.
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { PixelStarship } from '../../components/space/SpaceArcadeOrnaments';
 import { useAuth } from '../../hooks/useAuth';
 import { LoginForm }  from '../../components/auth/LoginForm';
 import { SignupForm } from '../../components/auth/SignupForm';
-import { Hexagon } from 'lucide-react';
+import { GlassPanel } from '../../components/primitives/GlassPanel';
 import styles from './AuthPage.module.css';
 
 export function AuthPage() {
@@ -21,23 +22,23 @@ export function AuthPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.card}>
-        {/* Header */}
+      <GlassPanel elevation={4} padding="none" className={styles.card}>
         <div className={styles.header}>
-          <div className={styles.logo}>
-            <span className={styles.logoIcon}>
-              <Hexagon size={24} strokeWidth={2.5} />
-            </span>
-            <span className={styles.logoName}>HoneyPot</span>
+          <div className={styles.logoRow}>
+            <PixelStarship size={24} />
+            <div>
+              <h1 className={styles.logoName}>HONEYPOT // STARBASE</h1>
+              <span className="hud-label">AUTH.GATE // PORT 8080</span>
+            </div>
           </div>
+
           <p className={styles.tagline}>
             {tab === 'login'
-              ? 'Welcome back! Sign in to continue.'
-              : 'Create your account and get started.'}
+              ? 'Authenticate to access telemetry and observed source IP logs.'
+              : 'Initialize an operator profile for this telemetry console.'}
           </p>
         </div>
 
-        {/* Tab Switcher */}
         <div className={styles.tabs} role="tablist" aria-label="Authentication mode">
           <button
             type="button"
@@ -61,11 +62,8 @@ export function AuthPage() {
           >
             Sign Up
           </button>
-          {/* Hidden — no sliding indicator needed in neobrutalism; solid bg does the work */}
-          <div className={styles.tabIndicator} aria-hidden="true" />
         </div>
 
-        {/* Form Panels */}
         <div
           id="panel-login"
           role="tabpanel"
@@ -85,7 +83,7 @@ export function AuthPage() {
         >
           <SignupForm onSuccess={() => navigate('/dashboard')} onSwitchTab={() => setTab('login')} />
         </div>
-      </div>
+      </GlassPanel>
     </div>
   );
 }

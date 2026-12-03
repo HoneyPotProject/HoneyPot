@@ -1,31 +1,33 @@
-/* Badge.module.css — Neobrutalism */
+/* Badge.module.css — Chunky Pixel Badges */
 .badge {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 10px;
-  border-radius: var(--radius-sm);
-  font-size: 0.6875rem;
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   white-space: nowrap;
   text-transform: uppercase;
-  border: var(--border-thin);
+  border: 2px solid #04071A;
+  box-shadow: 2px 2px 0 #02040D;
 }
 
 .dot {
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: 0;
   background: currentColor;
   flex-shrink: 0;
 }
 
-/* Colors — always black text on saturated fills for 4.5:1 contrast */
-.default   { background: var(--cream-dark); color: var(--black); border-color: var(--black); }
-.primary   { background: var(--purple);     color: var(--white); border-color: var(--black); }
-.secondary { background: var(--sky);        color: var(--black); border-color: var(--black); }
-.success   { background: var(--lime);       color: var(--black); border-color: var(--black); }
-.warning   { background: var(--yellow);     color: var(--black); border-color: var(--black); }
-.danger    { background: var(--pink);       color: var(--black); border-color: var(--black); }
-.info      { background: var(--sky);        color: var(--black); border-color: var(--black); }
+.default   { background: #1A2859; color: var(--color-text-primary); }
+.primary   { background: #0B5FFF; color: #FFE135; }
+.secondary { background: var(--color-accent-cyan); color: #04071A; }
+.success   { background: var(--sev-low); color: #041E0E; }
+.warning   { background: var(--sev-high); color: #FFFFFF; }
+.danger    { background: var(--sev-critical); color: #FFFFFF; }
+.info      { background: var(--sev-medium); color: #041326; }

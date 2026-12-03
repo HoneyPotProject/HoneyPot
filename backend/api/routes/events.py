@@ -118,7 +118,7 @@ async def export_events(
         writer.writerow(
             [
                 row.event_id,
-                row.timestamp,
+                row.timestamp.isoformat() if isinstance(row.timestamp, datetime) else row.timestamp,
                 row.source_ip,
                 row.attack_category,
                 row.severity,

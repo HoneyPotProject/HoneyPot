@@ -6,6 +6,4 @@ sqlalchemy[asyncio]
 aiosqlite
 python-multipart
 httpx
-pytest
-pytest-asyncio
 alembic

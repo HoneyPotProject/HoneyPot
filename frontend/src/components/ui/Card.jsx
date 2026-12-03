@@ -1,20 +1,18 @@
 // ── Card.jsx ──────────────────────────────────────────────
-// Glass-morphism card container with optional hover effect.
+// Dark-first GlassPanel wrapper preserving existing Card API.
 
-import styles from './Card.module.css';
+import { GlassPanel } from '../primitives/GlassPanel';
 
 export function Card({ children, className = '', hover = false, padding = 'md', ...props }) {
   return (
-    <div
-      className={[
-        styles.card,
-        hover ? styles.hover : '',
-        styles[`pad-${padding}`],
-        className,
-      ].filter(Boolean).join(' ')}
+    <GlassPanel
+      elevation={2}
+      padding={padding}
+      interactive={hover}
+      className={className}
       {...props}
     >
       {children}
-    </div>
+    </GlassPanel>
   );
 }

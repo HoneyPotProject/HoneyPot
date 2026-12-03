@@ -1,11 +1,12 @@
-/* Input.module.css — Neobrutalism */
-.container { display: flex; flex-direction: column; gap: var(--space-2); }
+/* Input.module.css — Chunky Dark-Space Terminal Input */
+.container { display: flex; flex-direction: column; gap: var(--space-1); }
 
 .label {
-  font-size: 0.8125rem;
+  font-family: var(--font-display);
+  font-size: 0.64rem;
   font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: 0.04em;
+  color: var(--color-accent-cyan);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
@@ -17,78 +18,71 @@
 
 .input {
   width: 100%;
-  background: var(--white);
-  border: var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-size: 0.9375rem;
-  font-family: var(--font-display);
+  background: var(--color-bg-input);
+  border: 2px solid #2A458C;
+  border-radius: var(--radius-xs);
+  color: var(--color-text-primary);
+  font-size: 0.9rem;
+  font-family: var(--font-sans);
   font-weight: 500;
-  padding: 0.65rem var(--space-4);
-  box-shadow: var(--shadow-sm);
-  transition:
-    box-shadow var(--transition-fast),
-    transform var(--transition-fast);
+  padding: 8px 12px;
+  box-shadow: 2px 2px 0 #02040D;
+  transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
   outline: none;
 }
 
-.input::placeholder { color: #999; }
+.input::placeholder { color: var(--color-text-muted); }
 
 .input:hover:not(:disabled) {
-  box-shadow: 3px 3px 0 var(--black);
+  border-color: var(--color-accent-cyan);
 }
 
 .input:focus {
-  box-shadow: none;
-  transform: translate(2px, 2px);
-  outline: 3px solid var(--yellow);
-  outline-offset: 1px;
+  border-color: var(--color-accent-cyan);
+  box-shadow: 2px 2px 0 #00EEFF;
 }
 
 .input:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
 .input.hasError {
-  border-color: var(--pink);
-  box-shadow: 2px 2px 0 var(--pink);
-}
-.input.hasError:focus {
-  outline-color: var(--pink);
+  border-color: var(--sev-critical);
+  box-shadow: 2px 2px 0 var(--sev-critical);
 }
 
-.input.hasLeft  { padding-left:  2.6rem; }
-.input.hasRight { padding-right: 2.75rem; }
+.input.hasLeft  { padding-left:  2.45rem; }
+.input.hasRight { padding-right: 2.65rem; }
 
 .leftIcon {
   position: absolute;
-  left: var(--space-3);
+  left: 10px;
   display: flex;
   align-items: center;
-  color: var(--text-faint);
+  color: var(--color-accent-cyan);
   pointer-events: none;
   z-index: 1;
 }
 
 .rightSlot {
   position: absolute;
-  right: var(--space-3);
+  right: 8px;
   display: flex;
   align-items: center;
   z-index: 1;
 }
 
 .error {
-  font-size: 0.8125rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  color: var(--pink-dark);
+  color: var(--sev-critical);
   display: flex;
   align-items: center;
   gap: var(--space-1);
 }
 
 .helper {
-  font-size: 0.8125rem;
-  color: var(--text-faint);
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
 }

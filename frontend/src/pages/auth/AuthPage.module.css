@@ -1,126 +1,89 @@
-/* AuthPage.module.css — Neobrutalism */
+/* AuthPage.module.css — Dark-First Glass Access Gate */
 .page {
   min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-6);
-  background: var(--cream);
-  /* Chunky checkerboard background accent */
-  background-image:
-    linear-gradient(45deg, var(--cream-dark) 25%, transparent 25%),
-    linear-gradient(-45deg, var(--cream-dark) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, var(--cream-dark) 75%),
-    linear-gradient(-45deg, transparent 75%, var(--cream-dark) 75%);
-  background-size: 24px 24px;
-  background-position: 0 0, 0 12px, 12px -12px, -12px 0px;
+  padding: var(--space-6) var(--space-4);
 }
 
 .card {
   width: 100%;
   max-width: 440px;
-  background: var(--white);
-  border: var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
   overflow: hidden;
-  animation: cardIn 350ms cubic-bezier(0.34, 1.2, 0.64, 1) both;
-  position: relative;
 }
 
-@keyframes cardIn {
-  from { opacity: 0; transform: scale(0.95) translateY(16px); }
-  to   { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-/* Header */
 .header {
-  padding: var(--space-6) var(--space-8) var(--space-5);
-  text-align: center;
+  padding: var(--space-6);
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: var(--space-3);
-  background: var(--yellow);
-  border-bottom: var(--border);
+  border-bottom: 1px solid var(--color-border-subtle);
+  background: rgba(8, 13, 30, 0.72);
 }
 
-.logo {
+.logoRow {
   display: flex;
   align-items: center;
   gap: var(--space-3);
 }
-.logoIcon {
-  width: 44px;
-  height: 44px;
-  background: var(--white);
-  border: var(--border);
+
+.emblem {
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--black);
+  display: grid;
+  place-items: center;
+  background: rgba(0, 238, 255, 0.14);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-accent-cyan);
+  box-shadow: var(--glow-cyan);
+  flex-shrink: 0;
 }
+
 .logoName {
-  font-size: 1.75rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  color: var(--black);
-  text-transform: uppercase;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-text-primary);
 }
 
 .tagline {
-  font-size: 0.9rem;
-  color: var(--black);
-  font-weight: 500;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
 }
 
-/* Tabs */
 .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  position: relative;
-  margin: 0;
-  background: var(--cream-dark);
-  border-bottom: var(--border);
-  gap: 0;
+  padding: 6px;
+  gap: 6px;
+  background: rgba(5, 8, 20, 0.65);
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 .tab {
-  position: relative;
-  z-index: 1;
-  border: none;
-  background: none;
-  color: var(--text-muted);
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  padding: var(--space-3) var(--space-4);
-  cursor: pointer;
-  transition: color var(--transition-fast), background var(--transition-fast);
-  border-right: var(--border);
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
-.tab:last-of-type { border-right: none; }
-.tab:hover { color: var(--black); background: var(--white); }
+
+.tab:hover {
+  color: var(--color-text-primary);
+  background: rgba(148, 178, 255, 0.08);
+}
+
 .tab.activeTab {
-  color: var(--black);
-  background: var(--white);
-  font-weight: 800;
+  background: rgba(0, 238, 255, 0.16);
+  border-color: var(--color-border-strong);
+  color: var(--color-accent-cyan);
 }
 
-/* No sliding indicator — use solid bg change instead */
-.tabIndicator { display: none; }
-
-/* Panels */
 .panel {
-  padding: var(--space-6) var(--space-8) var(--space-8);
-  background: var(--white);
-  animation: panelIn 200ms ease both;
-}
-
-@keyframes panelIn {
-  from { opacity: 0; transform: translateX(6px); }
-  to   { opacity: 1; transform: translateX(0); }
+  padding: var(--space-6);
 }

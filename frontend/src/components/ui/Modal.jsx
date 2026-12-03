@@ -1,10 +1,13 @@
+// ── Modal.jsx ──────────────────────────────────────────────
+// Native modal <dialog> with light-dismiss fallback and scroll containment.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import styles from './Modal.module.css';
 
 export function Modal({ isOpen, onClose, title, size = 'md', children }) {
   const dialogRef = useRef(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -17,31 +20,59 @@ export function Modal({ isOpen, onClose, title, size = 'md', children }) {
     }
   }, [isOpen]);
 
+  // Fallback light-dismiss for browsers without <dialog closedby="any">
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return;
+
+    let pressedOutside = false;
+    const isOutside = (e) => {
+      const r = dialog.getBoundingClientRect();
+      return (
+        e.clientX < r.left ||
+        e.clientX > r.right ||
+        e.clientY < r.top ||
+        e.clientY > r.bottom
+      );
+    };
+
+    const onPointerDown = (e) => {
+      pressedOutside = isOutside(e);
+    };
+    const onPointerUp = (e) => {
+      if (pressedOutside && isOutside(e)) {
+        onClose();
+      }
+      pressedOutside = false;
+    };
+
+    dialog.addEventListener('pointerdown', onPointerDown);
+    dialog.addEventListener('pointerup', onPointerUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', onPointerDown);
+      dialog.removeEventListener('pointerup', onPointerUp);
+    };
+  }, [onClose]);
+
   const handleClose = () => {
     if (isOpen) onClose();
-  };
-
-  const handleClick = (e) => {
-    if (e.target === dialogRef.current) {
-      onClose();
-    }
   };
 
   return (
     <dialog
       ref={dialogRef}
       className={[styles.dialog, styles[size]].join(' ')}
+      closedby="any"
       onClose={handleClose}
-      onClick={handleClick}
-      aria-labelledby={title ? 'modal-title' : undefined}
+      aria-labelledby={title ? titleId : undefined}
     >
       <div className={styles.inner}>
         {(title || onClose) && (
           <header className={styles.header}>
             {title && (
-              <h2 id="modal-title" className={styles.title}>
+              <h1 id={titleId} className={styles.title}>
                 {title}
-              </h2>
+              </h1>
             )}
 
             <button

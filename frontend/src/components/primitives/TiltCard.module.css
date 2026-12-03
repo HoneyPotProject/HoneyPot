@@ -1,0 +1,74 @@
+/* TiltCard.module.css — Chunky 3D Slab with Pointer Tilt & Hard Offset Shadow */
+
+.wrap {
+  perspective: 1000px;
+}
+
+.card {
+  position: relative;
+  transform-style: preserve-3d;
+  background: var(--color-bg-panel);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 2px solid #00EEFF;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+  padding: var(--space-5);
+  color: var(--color-text-primary);
+  transition: transform var(--duration-base) var(--ease-out), border-color var(--duration-fast) var(--ease-standard);
+  will-change: transform;
+}
+
+/* Lifted shadow pseudo-element (animates opacity instead of box-shadow) */
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 6px 6px 0 #02040D, var(--glow-cyan);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.cardHovered {
+  border-color: var(--color-accent-yellow);
+}
+
+.cardHovered::after {
+  opacity: 1;
+}
+
+.specular {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-base) var(--ease-out);
+  background: radial-gradient(
+    220px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    rgba(0, 238, 255, 0.16),
+    transparent 72%
+  );
+}
+
+.cardHovered .specular {
+  opacity: 1;
+}
+
+.inner {
+  position: relative;
+  transform-style: preserve-3d;
+  z-index: 1;
+}
+
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .card {
+    transform: none !important;
+    will-change: auto;
+  }
+  .specular {
+    display: none;
+  }
+}

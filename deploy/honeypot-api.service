@@ -7,6 +7,7 @@ Type=simple
 User=honeypot
 Group=honeypot
 WorkingDirectory=/opt/honeypot
+Environment=EMBEDDED_HONEYPOT=false
 ExecStart=/opt/honeypot/.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8000
 Restart=on-failure
 RestartSec=5

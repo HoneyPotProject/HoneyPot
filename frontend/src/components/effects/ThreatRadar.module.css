@@ -1,0 +1,137 @@
+/* ThreatRadar.module.css — Reactive CSS/SVG 3D Tilted Telemetry Radar */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-bg-panel);
+  border: 2px solid var(--color-accent-cyan);
+  border-radius: var(--radius-md);
+  box-shadow: 4px 4px 0 #02040D, 6px 6px 0 #0B5FFF;
+}
+
+.header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent-yellow);
+}
+
+.stage {
+  perspective: 720px;
+  padding: 6px 0;
+}
+
+.disc {
+  position: relative;
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  border: 2px solid var(--color-accent-cyan);
+  background: radial-gradient(circle, rgba(0, 238, 255, 0.14) 0%, rgba(4, 7, 26, 0.94) 72%);
+  transform: rotateX(26deg);
+  box-shadow: 0 12px 24px rgba(2, 4, 13, 0.75), inset 0 0 22px rgba(0, 238, 255, 0.22);
+  overflow: hidden;
+}
+
+.sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(0, 238, 255, 0.34) 0deg,
+    rgba(0, 238, 255, 0.06) 50deg,
+    transparent 75deg,
+    transparent 360deg
+  );
+  @media (prefers-reduced-motion: no-preference) {
+    animation: radarRotate 4.2s linear infinite;
+  }
+}
+
+.sweepIdle {
+  opacity: 0.35;
+}
+
+@keyframes radarRotate {
+  to { transform: rotate(360deg); }
+}
+
+.svgOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ping {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  margin-top: -7px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.pingDot {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pingRipple {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: pingWave 1.6s var(--ease-out) forwards;
+  }
+}
+
+@keyframes pingWave {
+  0%   { transform: scale(0.5); opacity: 1; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
+
+.sev-low      { color: var(--sev-low); }
+.sev-medium   { color: var(--sev-medium); }
+.sev-high     { color: var(--sev-high); }
+.sev-critical { color: var(--sev-critical); }
+
+.footerStatus {
+  width: 100%;
+  padding: 5px 8px;
+  background: #04071A;
+  border: 1.5px solid #2A458C;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--color-text-secondary);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root[data-reduce-effects="true"] .disc {
+  transform: none;
+}
+:root[data-reduce-effects="true"] .sweep {
+  animation: none;
+}

@@ -1,0 +1,97 @@
+/* Y2KOrnaments.module.css — Synthetic chrome orbs, wireframe globes & lens-flare bars */
+
+/* Rendered Specular Gel / Chrome Orb */
+.orb {
+  position: relative;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background:
+    radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.25) 26%, transparent 52%),
+    radial-gradient(circle at 70% 78%, rgba(238, 51, 255, 0.45) 0%, transparent 48%),
+    radial-gradient(circle at 50% 50%, #4BA3FF 0%, #0B46D6 56%, #061A5E 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    0 4px 16px rgba(0, 238, 255, 0.45),
+    inset 0 -4px 10px rgba(0, 12, 48, 0.65);
+}
+
+.orbChrome {
+  background:
+    radial-gradient(circle at 30% 24%, #FFFFFF 0%, rgba(255, 255, 255, 0.35) 28%, transparent 55%),
+    linear-gradient(155deg, #F6FAFF 0%, #92A4BE 48%, #FFFFFF 64%, #52647E 100%);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.4),
+    inset 0 -3px 8px rgba(10, 20, 48, 0.45);
+}
+
+/* Wireframe Cyber Globe */
+.globeWrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 8px rgba(0, 238, 255, 0.55));
+}
+
+.globeSpin {
+  animation: globePulse 6s ease-in-out infinite;
+}
+
+@keyframes globePulse {
+  0%, 100% { filter: drop-shadow(0 0 6px rgba(0, 238, 255, 0.5)); }
+  50%      { filter: drop-shadow(0 0 12px rgba(238, 51, 255, 0.55)); }
+}
+
+/* Synthetic Lens Flare Horizon Divider */
+.flareRule {
+  position: relative;
+  height: 2px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(130, 175, 235, 0.45) 18%,
+    rgba(0, 238, 255, 0.9) 50%,
+    rgba(238, 51, 255, 0.55) 75%,
+    transparent 100%
+  );
+  margin: var(--space-1) 0;
+}
+
+.flareCore {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 140px;
+  height: 10px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(0, 238, 255, 0.55) 35%,
+    transparent 75%
+  );
+  pointer-events: none;
+}
+
+/* Tiny Pixel Micro-Label */
+.pixelChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  background: rgba(7, 16, 43, 0.92);
+  color: #B8F4FF;
+  border: 1px solid rgba(0, 238, 255, 0.55);
+  border-radius: 4px;
+  font-family: var(--font-pixel);
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .globeSpin {
+    animation: none !important;
+  }
+}

@@ -1,5 +1,6 @@
 # Tracks connected WebSocket clients and broadcasts events to them.
 
+from collections import deque
 import json
 import logging
 from fastapi import WebSocket
@@ -19,10 +20,15 @@ class WebSocketManager:
     def __init__(self):
         # Set of active WebSocket connections.
         self._connections: set = set()
+        self._recent_event_ids: deque[str] = deque(maxlen=500)
 
     @property
     def connection_count(self) -> int:
         return len(self._connections)
+
+    def has_broadcast(self, event_id: str) -> bool:
+        """Return True if an event_id was recently broadcast by this process."""
+        return event_id in self._recent_event_ids
 
     async def connect(self, websocket: WebSocket):
         """Accept and register a new client."""
@@ -41,6 +47,10 @@ class WebSocketManager:
 
         Failed sends are silently removed so they don't block other clients.
         """
+        event_id = message.get("data", {}).get("event_id") if isinstance(message, dict) else None
+        if event_id and event_id not in self._recent_event_ids:
+            self._recent_event_ids.append(event_id)
+
         if not self._connections:
             return
 

@@ -12,6 +12,7 @@ from sqlalchemy import (
     Text,
     ForeignKey,
     Index,
+    TypeDecorator,
 )
 from sqlalchemy.orm import relationship
 
@@ -20,6 +21,30 @@ from backend.database.connection import Base
 
 def _now():
     return datetime.now(timezone.utc)
+
+
+def ensure_utc(dt: datetime) -> datetime:
+    """Return a timezone-aware UTC datetime for naive or non-UTC inputs."""
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+class UTCDateTime(TypeDecorator):
+    """Persist datetimes in UTC and restore timezone-aware UTC datetimes on read."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect) -> datetime | None:
+        if value is None:
+            return None
+        return ensure_utc(value)
+
+    def process_result_value(self, value: datetime | None, dialect) -> datetime | None:
+        if value is None:
+            return None
+        return ensure_utc(value)
 
 
 class UserModel(Base):
@@ -31,7 +56,7 @@ class UserModel(Base):
     password_hash = Column(String(255), nullable=False)
     role = Column(String(30), nullable=False, default="administrator")
     created_at = Column(
-        DateTime(timezone=True),
+        UTCDateTime(),
         nullable=False,
         default=_now,
     )
@@ -59,7 +84,7 @@ class SecurityEventModel(Base):
     source_ip = Column(String(45), nullable=False, index=True)
 
     # When it happened.
-    timestamp = Column(DateTime(timezone=True), nullable=False, default=_now, index=True)
+    timestamp = Column(UTCDateTime(), nullable=False, default=_now, index=True)
 
     # Attack classification.
     attack_category = Column(String(50), nullable=False, index=True)
@@ -112,8 +137,8 @@ class SourceObservationModel(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     source_ip = Column(String(45), unique=True, nullable=False, index=True)
-    first_seen = Column(DateTime(timezone=True), nullable=False, default=_now)
-    last_seen = Column(DateTime(timezone=True), nullable=False, default=_now)
+    first_seen = Column(UTCDateTime(), nullable=False, default=_now)
+    last_seen = Column(UTCDateTime(), nullable=False, default=_now)
     total_events = Column(Integer, nullable=False, default=0)
     # Last seen attack category.
     last_category = Column(String(50), nullable=True)
@@ -139,8 +164,8 @@ class AnalystAnnotationModel(Base):
     analyst_id = Column(String(100), nullable=False, default="system")
     status = Column(String(30), nullable=False, default="new")
     notes = Column(Text, nullable=True)
-    created_at = Column(DateTime(timezone=True), nullable=False, default=_now)
-    updated_at = Column(DateTime(timezone=True), nullable=False, default=_now, onupdate=_now)
+    created_at = Column(UTCDateTime(), nullable=False, default=_now)
+    updated_at = Column(UTCDateTime(), nullable=False, default=_now, onupdate=_now)
 
     event = relationship("SecurityEventModel", back_populates="annotations")
 
@@ -153,7 +178,7 @@ class AuditLogModel(Base):
     __tablename__ = "audit_log"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    timestamp = Column(DateTime(timezone=True), nullable=False, default=_now, index=True)
+    timestamp = Column(UTCDateTime(), nullable=False, default=_now, index=True)
     actor = Column(String(100), nullable=False, default="system")
     action = Column(String(100), nullable=False)
     detail = Column(Text, nullable=True)

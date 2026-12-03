@@ -4,12 +4,13 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { Avatar } from '../ui/Avatar';
-import { LayoutDashboard, FileText, Hexagon, LogOut } from 'lucide-react';
+import { LayoutDashboard, ShieldAlert, Users, Hexagon, LogOut } from 'lucide-react';
 import styles from './Sidebar.module.css';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', Icon: LayoutDashboard },
-  { to: '/documents', label: 'Documents',  Icon: FileText },
+  { to: '/events', label: 'Events Explorer', Icon: ShieldAlert },
+  { to: '/attackers', label: 'Attackers', Icon: Users },
 ];
 
 export function Sidebar({ collapsed = false, onToggle }) {

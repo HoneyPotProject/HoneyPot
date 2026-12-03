@@ -1,23 +1,22 @@
-/* Card.module.css — Neobrutalism */
+/* Card.module.css — Crisp Retro Space-Arcade Tactical Panel */
 .card {
-  background: var(--bg-surface);
-  border: var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow);
-  transition:
-    box-shadow var(--transition-fast),
-    transform var(--transition-fast);
+  position: relative;
+  background: var(--panel-surface);
+  border: 2px solid #070C1F;
+  border-radius: 2px;
+  box-shadow: 4px 4px 0 #070C1F, inset 0 1px 0 #FFFFFF;
+  color: var(--text-primary);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .hover:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: 6px 6px 0 var(--black);
-  }
+.hover:hover {
+  border-color: #0B5FFF;
+  box-shadow: 4px 4px 0 #00EEFF, inset 0 1px 0 #FFFFFF;
+  transform: translate(-1px, -1px);
 }
 
 /* Padding variants */
 .pad-sm   { padding: var(--space-4); }
-.pad-md   { padding: var(--space-6); }
-.pad-lg   { padding: var(--space-8); }
+.pad-md   { padding: var(--space-5); }
+.pad-lg   { padding: var(--space-6); }
 .pad-none { padding: 0; }

@@ -2,31 +2,46 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
 export async function apiRequest(endpoint, options = {}) {
+  const { signal, ...fetchOptions } = options;
   const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
+    ...fetchOptions,
+    signal,
     credentials: 'include',
     headers: {
-      ...options.headers,
-      ...(options.body instanceof FormData
+      ...fetchOptions.headers,
+      ...(fetchOptions.body instanceof FormData
         ? {}
         : { 'Content-Type': 'application/json' }),
     },
   });
 
-  if (!response.ok) {
-    let message = 'Something went wrong';
+  const contentType = response.headers.get('content-type');
+  const rawBody = await response.text();
 
-    try {
-      const data = await response.json();
-      message = data.detail || data.message || message;
-    } catch {
-      // Response was not JSON.
+  let data = null;
+
+  if (rawBody.trim()) {
+    if (contentType?.includes('application/json')) {
+      try {
+        data = JSON.parse(rawBody);
+      } catch {
+        throw new Error(
+          `Invalid JSON response (${response.status}): ${rawBody.slice(0, 200)}`
+        );
+      }
+    } else {
+      data = rawBody;
     }
-
-    throw new Error(message);
   }
 
-  if (response.status === 204) return null;
+  if (!response.ok) {
+    throw new Error(
+      data?.detail ||
+      data?.message ||
+      (typeof data === 'string' ? data : null) ||
+      `Request failed (${response.status})`
+    );
+  }
 
-  return response.json();
+  return data;
 }

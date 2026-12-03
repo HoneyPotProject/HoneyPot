@@ -42,3 +42,12 @@ def test_port_scan_detector_flags_distinct_ports():
 
     assert res is not None
     assert res.category == AttackCategory.PORT_SCAN
+    assert detector.detection_count == 1
+
+
+def test_port_scan_detector_registers_with_engine():
+    engine = DetectionEngine()
+    detector = PortScanDetector()
+    engine.register_detector(detector)
+    assert engine.running is True
+    assert engine.get_detector("port_scan") is detector

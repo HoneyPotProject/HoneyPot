@@ -24,8 +24,9 @@ export function LoginForm({ onSuccess, onSwitchTab }) {
 
   const validate = () => {
     const errs = {};
-    const emailErr = validateEmail(fields.email);
-    if (emailErr) errs.email = emailErr;
+    if (!fields.email || !fields.email.trim()) {
+      errs.email = 'Username or email is required.';
+    }
     if (!fields.password) errs.password = 'Password is required.';
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -34,7 +35,12 @@ export function LoginForm({ onSuccess, onSwitchTab }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!validate()) return;
-    const result = await login({ email: fields.email, password: fields.password });
+    const identifier = fields.email.trim();
+    const result = await login({
+      username: identifier,
+      email: identifier,
+      password: fields.password,
+    });
     if (result.success) onSuccess();
   };
 
@@ -47,8 +53,8 @@ export function LoginForm({ onSuccess, onSwitchTab }) {
       )}
 
       <Input
-        label="Email address"
-        type="email"
+        label="Username or Email"
+        type="text"
         name="email"
         id="login-email"
         value={fields.email}
@@ -59,7 +65,7 @@ export function LoginForm({ onSuccess, onSwitchTab }) {
         autoCapitalize="off"
         autoCorrect="off"
         enterKeyHint="next"
-        placeholder="you@example.com"
+        placeholder="admin or user@example.com"
         leftIcon={<Mail size={16} strokeWidth={2} />}
         required
       />

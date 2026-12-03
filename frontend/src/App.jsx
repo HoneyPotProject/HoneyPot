@@ -1,24 +1,40 @@
 // ── App.jsx ───────────────────────────────────────────────
-// Root routing: public /auth, protected /dashboard and /documents.
 
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { EffectsProvider1 } from './context/EffectsContext.jsx';
+import { ToastProvider } from './context/ToastContext.jsx';
 import { useAuth } from './hooks/useAuth';
 import { PageLayout } from './components/layout/PageLayout';
-import { AuthPage }      from './pages/auth/AuthPage';
-import { DashboardPage } from './pages/dashboard/DashboardPage';
-import { DocumentsPage } from './pages/documents/DocumentsPage';
+import { StarfieldParallax } from './components/effects/StarfieldParallax';
+import { BootIntro } from './components/effects/BootIntro';
+import { ToastStack } from './components/primitives';
+import { AuthPage }           from './pages/auth/AuthPage';
+import { DashboardPage }      from './pages/dashboard/DashboardPage';
+import { EventsPage }         from './pages/events/EventsPage';
+import { AttackersPage }      from './pages/attackers/AttackersPage';
+import { AttackerDetailPage } from './pages/attackers/AttackerDetailPage';
+import { AnalyticsPage }      from './pages/analytics/AnalyticsPage';
+import { SystemPage }         from './pages/system/SystemPage';
 
-/** Shown while the initial session check is running */
 function FullScreenLoader() {
   return (
-    <div style={{ display: 'grid', placeItems: 'center', minHeight: '100vh' }}>
-      Loading...
+    <div
+      style={{
+        display: 'grid',
+        placeItems: 'center',
+        minHeight: '100dvh',
+        color: 'var(--color-accent-cyan)',
+        fontFamily: 'var(--font-display)',
+        fontSize: '0.75rem',
+        letterSpacing: '0.1em',
+      }}
+    >
+      INITIALIZING STARBASE...
     </div>
   );
 }
 
-/** Redirect unauthenticated users to /auth */
 function ProtectedRoute({ children }) {
   const { isAuthenticated, initializing } = useAuth();
   if (initializing) return <FullScreenLoader />;
@@ -26,7 +42,6 @@ function ProtectedRoute({ children }) {
   return <PageLayout>{children}</PageLayout>;
 }
 
-/** Keep logged-in users away from /auth */
 function PublicRoute({ children }) {
   const { isAuthenticated, initializing } = useAuth();
   if (initializing) return <FullScreenLoader />;
@@ -34,7 +49,6 @@ function PublicRoute({ children }) {
   return children;
 }
 
-/** Sends / and unknown URLs to the right place once we know the auth state */
 function RootRedirect() {
   const { isAuthenticated, initializing } = useAuth();
   if (initializing) return <FullScreenLoader />;
@@ -44,7 +58,6 @@ function RootRedirect() {
 function AppRoutes() {
   return (
     <Routes>
-      {/* Auth page */}
       <Route
         path="/auth"
         element={
@@ -53,8 +66,6 @@ function AppRoutes() {
           </PublicRoute>
         }
       />
-
-      {/* Protected routes */}
       <Route
         path="/dashboard"
         element={
@@ -64,15 +75,53 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/documents"
+        path="/events"
         element={
           <ProtectedRoute>
-            <DocumentsPage />
+            <EventsPage />
           </ProtectedRoute>
         }
       />
-
-      {/* Root redirect + catch-all */}
+      <Route
+        path="/events/:eventId"
+        element={
+          <ProtectedRoute>
+            <EventsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/attackers"
+        element={
+          <ProtectedRoute>
+            <AttackersPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/attackers/:ip"
+        element={
+          <ProtectedRoute>
+            <AttackerDetailPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/analytics"
+        element={
+          <ProtectedRoute>
+            <AnalyticsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/system"
+        element={
+          <ProtectedRoute>
+            <SystemPage />
+          </ProtectedRoute>
+        }
+      />
       <Route path="/" element={<RootRedirect />} />
       <Route path="*" element={<RootRedirect />} />
     </Routes>
@@ -81,10 +130,17 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
-    </BrowserRouter>
+    <EffectsProvider1>
+      <ToastProvider>
+        <BrowserRouter>
+          <AuthProvider>
+            <StarfieldParallax />
+            <AppRoutes />
+            <ToastStack />
+            <BootIntro />
+          </AuthProvider>
+        </BrowserRouter>
+      </ToastProvider>
+      </EffectsProvider1>
   );
 }

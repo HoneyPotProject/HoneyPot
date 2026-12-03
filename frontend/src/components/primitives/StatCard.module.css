@@ -1,4 +1,4 @@
-/* StatCard.module.css — Chunky RetroIconBox + Layered 3D Depth + 3D Flip */
+/* StatCard.module.css — Retro Desk Telemetry Dossier Card with Mechanical Flip */
 
 .flipWrap {
   perspective: 1000px;
@@ -7,7 +7,7 @@
 .flipInner {
   position: relative;
   transform-style: preserve-3d;
-  transition: transform 420ms var(--ease-out);
+  transition: transform 280ms var(--ease-out);
 }
 
 .flipped {
@@ -42,15 +42,15 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 2px solid #04071A;
-  box-shadow: 3px 3px 0 #02040D;
+  border: 2px solid #120B07;
+  box-shadow: 3px 3px 0 #120B07;
   transform: translateZ(16px);
 }
 
-.tone-critical { background: var(--sev-critical); color: #FFFFFF; }
-.tone-high     { background: var(--sev-high); color: #FFFFFF; }
-.tone-medium   { background: var(--sev-medium); color: #04071A; }
-.tone-low      { background: var(--sev-low); color: #04071A; }
+.tone-critical { background: var(--sev-critical); color: #EFE0C2; }
+.tone-high     { background: var(--sev-high); color: #1F140E; }
+.tone-medium   { background: var(--sev-medium); color: #1F140E; }
+.tone-low      { background: var(--sev-low); color: #1F140E; }
 
 .content {
   display: flex;
@@ -66,16 +66,17 @@
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.1;
-  color: var(--color-accent-yellow);
+  color: var(--tva-amber);
   transform: translateZ(24px);
 }
 
 .label {
   font-family: var(--font-display);
-  font-size: 0.64rem;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-text-primary);
+  color: var(--tva-cream);
   transform: translateZ(12px);
 }
 
@@ -91,11 +92,12 @@
   right: 8px;
   padding: 2px 6px;
   border-radius: var(--radius-xs);
-  background: rgba(4, 7, 26, 0.85);
-  border: 1.5px solid #2A458C;
-  font-family: var(--font-display);
-  font-size: 0.54rem;
-  color: var(--color-accent-cyan);
+  background: var(--tva-paper);
+  border: 1.5px solid #120B07;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 700;
+  color: #1F140E;
   display: inline-flex;
   align-items: center;
   gap: 4px;

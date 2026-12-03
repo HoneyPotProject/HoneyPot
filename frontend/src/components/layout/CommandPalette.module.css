@@ -1,17 +1,18 @@
-/* CommandPalette.module.css — Chunky Pixel-Bordered Cmd/Ctrl+K Palette */
+/* CommandPalette.module.css — Retro Bureaucratic Analog Dispatch Console */
 
 .dialog {
   position: fixed;
   margin: min(12vh, 96px) auto auto;
   padding: 0;
   width: min(600px, 94dvw);
-  border: 2px solid var(--color-accent-cyan);
+  border: 3px solid #120B07;
+  outline: 1.5px solid var(--tva-accent);
   border-radius: var(--radius-md);
-  background: var(--color-bg-panel);
+  background: var(--tva-panel);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
-  box-shadow: 6px 6px 0 #02040D, var(--glow-cyan);
-  color: var(--color-text-primary);
+  box-shadow: var(--shadow-4);
+  color: var(--tva-cream);
   overflow: hidden;
   z-index: var(--z-command);
 }
@@ -29,14 +30,14 @@
 }
 
 .dialog::backdrop {
-  background: rgba(3, 5, 14, 0.78);
-  backdrop-filter: blur(5px);
+  background: rgba(18, 11, 7, 0.82);
+  backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
 }
 
 @keyframes cmdEnter {
-  from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+  from { opacity: 0; transform: translateY(-8px) scale(0.98); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -45,12 +46,12 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: #060B22;
-  border-bottom: 2px solid #2A458C;
+  background: var(--tva-bg);
+  border-bottom: 2px solid #120B07;
 }
 
 .searchIcon {
-  color: var(--color-accent-cyan);
+  color: var(--tva-amber);
   flex-shrink: 0;
 }
 
@@ -59,7 +60,7 @@
   background: transparent;
   border: none;
   outline: none;
-  color: var(--color-text-primary);
+  color: var(--tva-cream);
   font-size: 0.92rem;
   font-family: var(--font-mono);
 }
@@ -71,12 +72,13 @@
 .escBadge {
   padding: 3px 8px;
   border-radius: var(--radius-xs);
-  border: 2px solid #FFFFFF;
-  background: var(--color-accent-magenta);
-  color: #FFFFFF;
-  font-family: var(--font-display);
-  font-size: 0.6rem;
-  box-shadow: 2px 2px 0 #02040D;
+  border: 2px solid #120B07;
+  background: var(--tva-paper);
+  color: #1F140E;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  box-shadow: 2px 2px 0 #120B07;
 }
 
 .list {
@@ -91,10 +93,11 @@
 .groupLabel {
   padding: var(--space-2) var(--space-3) var(--space-1);
   font-family: var(--font-display);
-  font-size: 0.6rem;
-  letter-spacing: 0.08em;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-accent-yellow);
+  color: var(--tva-amber);
 }
 
 .item {
@@ -107,7 +110,7 @@
   border-radius: var(--radius-xs);
   border: 2px solid transparent;
   background: transparent;
-  color: var(--color-text-primary);
+  color: var(--tva-cream);
   font-size: 0.86rem;
   font-weight: 600;
   text-align: left;
@@ -115,9 +118,10 @@
 
 .itemActive,
 .item:hover {
-  background: #0B194D;
-  border-color: var(--color-accent-cyan);
-  color: var(--color-accent-yellow);
+  background: var(--tva-paper);
+  border-color: #120B07;
+  color: #1F140E;
+  box-shadow: var(--shadow-1), var(--glow-cyan);
 }
 
 .itemLeft {
@@ -128,8 +132,15 @@
 }
 
 .itemIcon {
-  color: var(--color-accent-cyan);
+  color: var(--tva-accent);
   flex-shrink: 0;
+}
+
+.itemActive .itemIcon,
+.item:hover .itemIcon,
+.itemActive .itemHint,
+.item:hover .itemHint {
+  color: #1F140E;
 }
 
 .itemHint {

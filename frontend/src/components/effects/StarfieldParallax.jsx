@@ -5,10 +5,10 @@
 import { useEffect, useRef } from 'react';
 import { useEffects } from '../../hooks/useEffects';
 
-const STAR_COUNT = 520;
+const STAR_COUNT = 260;
 const FIELD_DEPTH = 900;
 const FIELD_SPREAD = 1100;
-const PALETTE = ['#ffffff', '#00eeff', '#ffe135', '#ff38b8', '#38ff66'];
+const PALETTE = ['#EFE0C2', '#F2A93B', '#D9732B', '#D8C49A', '#6B6B3A'];
 
 export function StarfieldParallax() {
   const canvasRef = useRef(null);
@@ -79,22 +79,31 @@ export function StarfieldParallax() {
       const floorHeight = floorBottom - horizonY;
       ctx.save();
 
-      // Perspective horizon glow line
-      ctx.strokeStyle = 'rgba(0, 238, 255, 0.28)';
+      // Perspective horizon glow line + circular dial crosshair motif
+      ctx.strokeStyle = 'rgba(242, 169, 59, 0.18)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(0, horizonY);
       ctx.lineTo(width, horizonY);
       ctx.stroke();
 
-      // Converging longitudinal rays (blue + cyan like h-ui-v2 GridHelper)
-      const cols = 16;
+      // Subtle analog telemetry dial rings behind the vanishing point
+      for (const radius of [90, 175, 265]) {
+        ctx.strokeStyle = 'rgba(217, 115, 43, 0.1)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(vanishX, vanishY, radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Converging longitudinal rays (burnt orange + olive)
+      const cols = 14;
       for (let i = -cols; i <= cols; i += 1) {
         const isCenterAxis = i === 0 || i % 4 === 0;
         ctx.strokeStyle = isCenterAxis
-          ? 'rgba(0, 238, 255, 0.22)'
-          : 'rgba(11, 95, 255, 0.24)';
-        ctx.lineWidth = isCenterAxis ? 1.15 : 0.9;
+          ? 'rgba(242, 169, 59, 0.16)'
+          : 'rgba(217, 115, 43, 0.12)';
+        ctx.lineWidth = isCenterAxis ? 1.15 : 0.85;
         ctx.beginPath();
         ctx.moveTo(vanishX + i * 26, horizonY);
         ctx.lineTo(vanishX + i * 195, floorBottom);
@@ -102,15 +111,15 @@ export function StarfieldParallax() {
       }
 
       // Scrolling horizontal depth grid lines accelerating toward viewer
-      const rows = 10;
+      const rows = 9;
       for (let r = 0; r < rows; r += 1) {
         const phase = (r + gridOffset) / rows;
         const depthT = Math.pow(phase, 2.15);
         const y = horizonY + depthT * floorHeight;
-        const alpha = 0.08 + depthT * 0.22;
+        const alpha = 0.05 + depthT * 0.14;
         ctx.strokeStyle = r % 2 === 0
-          ? `rgba(0, 238, 255, ${alpha.toFixed(3)})`
-          : `rgba(11, 95, 255, ${(alpha * 1.15).toFixed(3)})`;
+          ? `rgba(242, 169, 59, ${alpha.toFixed(3)})`
+          : `rgba(107, 107, 58, ${(alpha * 1.25).toFixed(3)})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, y);

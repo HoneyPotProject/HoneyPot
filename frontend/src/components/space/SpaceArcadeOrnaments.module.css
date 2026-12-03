@@ -1,121 +1,112 @@
-/* SpaceArcadeOrnaments.module.css — Retro Space-Shooter + Engine-H3 Ink-Framed Icons */
+/* SpaceArcadeOrnaments.module.css — Retro-Bureaucratic Stamps, Seals & Filing Badges */
 
-/* ── Engine-H3 Style Chunky Ink-Framed Icon Badge ───────── */
 .iconBox {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border: 2px solid #070C1F;
-  border-radius: 2px;
-  box-shadow: 2px 2px 0 #070C1F;
-  color: #070C1F;
+  border: 2px solid #120B07;
+  border-radius: var(--radius-xs);
+  box-shadow: 2px 2px 0 #120B07;
+  color: #1F140E;
   line-height: 1;
 }
 
 .iconBoxSm { width: 26px; height: 26px; }
-.iconBoxMd { width: 38px; height: 38px; box-shadow: 3px 3px 0 #070C1F; }
-.iconBoxLg { width: 48px; height: 48px; box-shadow: 4px 4px 0 #070C1F; }
+.iconBoxMd { width: 38px; height: 38px; box-shadow: 3px 3px 0 #120B07; }
+.iconBoxLg { width: 48px; height: 48px; box-shadow: 4px 4px 0 #120B07; }
 
-.toneGold   { background: var(--arcade-gold);   color: #070C1F; }
-.toneCyan   { background: var(--arcade-cyan);   color: #070C1F; }
-.tonePink   { background: var(--arcade-pink);   color: #FFFFFF; }
-.toneLime   { background: var(--arcade-lime);   color: #070C1F; }
-.toneOrange { background: var(--arcade-orange); color: #FFFFFF; }
-.toneBlue   { background: var(--arcade-blue);   color: #FFFFFF; }
-.toneSilver { background: var(--cream-dark);    color: #070C1F; }
+.toneGold   { background: var(--tva-amber);  color: #1F140E; }
+.toneCyan   { background: var(--tva-paper);  color: #1F140E; }
+.tonePink   { background: var(--sev-critical); color: #EFE0C2; }
+.toneLime   { background: var(--tva-olive);  color: #EFE0C2; }
+.toneOrange { background: var(--tva-accent); color: #1F140E; }
+.toneBlue   { background: var(--tva-panel);  color: #EFE0C2; }
+.toneSilver { background: var(--tva-paper);  color: #1F140E; }
 
-/* ── Twinkling Space-Shooter Pixel Sparkle ──────────────── */
 .sparkle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   @media (prefers-reduced-motion: no-preference) {
-    animation: starTwinkle 1.4s steps(2, start) infinite;
+    animation: starTwinkle 1.6s steps(2, start) infinite;
   }
 }
 
 .sparkleAlt {
   @media (prefers-reduced-motion: no-preference) {
-    animation-delay: 0.7s;
+    animation-delay: 0.8s;
   }
 }
 
 @keyframes starTwinkle {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50%      { transform: scale(0.84); opacity: 0.65; }
+  50%      { transform: scale(0.86); opacity: 0.65; }
 }
 
-/* ── Pixel Starship Emblem ──────────────────────────────── */
 .starshipWrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   padding: 5px;
-  background: #081236;
-  border: 2px solid #00EEFF;
-  border-radius: 2px;
-  box-shadow: 3px 3px 0 #FF38B8;
+  background: var(--tva-bg);
+  border: 2px solid var(--tva-accent);
+  border-radius: var(--radius-xs);
+  box-shadow: 2px 2px 0 #120B07;
 }
 
-/* ── Wireframe Targeting Globe ──────────────────────────── */
 .globeWrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 6px rgba(0, 238, 255, 0.5));
+  filter: drop-shadow(0 0 6px rgba(242, 169, 59, 0.35));
 }
 
-/* ── Pixel Micro-Label ──────────────────────────────────── */
 .pixelChip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 3px 8px;
-  background: #050A22;
-  color: #00EEFF;
-  border: 1.5px solid #00EEFF;
-  border-radius: 2px;
-  box-shadow: 2px 2px 0 #070C1F;
-  font-family: var(--font-pixel);
-  font-size: 0.64rem;
+  background: var(--tva-paper);
+  color: #1F140E;
+  border: 2px solid #120B07;
+  border-radius: var(--radius-xs);
+  box-shadow: 2px 2px 0 #120B07;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
-/* ── Crisp Laser Horizon Divider ────────────────────────── */
 .laserRule {
   position: relative;
-  height: 5px;
+  height: 4px;
   width: 100%;
   background: linear-gradient(
     90deg,
-    #FF38B8 0%,
-    #FF6B00 20%,
-    #FFE135 40%,
-    #38FF66 60%,
-    #00EEFF 80%,
-    #0B5FFF 100%
+    var(--tva-accent) 0%,
+    var(--tva-amber) 35%,
+    var(--tva-paper) 65%,
+    var(--tva-olive) 100%
   );
-  border-top: 1.5px solid #070C1F;
-  border-bottom: 1.5px solid #070C1F;
+  border-top: 1px solid #120B07;
+  border-bottom: 1px solid #120B07;
 }
 
-/* ── Retro Space-Arcade Console Footer ──────────────────── */
 .footer {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  background: linear-gradient(180deg, #09143A 0%, #050A22 100%);
-  border: 2px solid #00EEFF;
-  border-radius: 2px;
-  box-shadow: 4px 4px 0 #070C1F;
-  color: #D8ECFF;
+  background: var(--tva-panel);
+  border: 2px solid #755339;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-2);
+  color: var(--tva-cream);
 }
 
 .footerRow {
@@ -130,22 +121,21 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-family: var(--font-pixel);
-  font-size: 0.66rem;
-  color: #B8D8FF;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: var(--color-text-secondary);
   text-transform: uppercase;
 }
 
 .ledDigits {
   padding: 3px 8px;
-  background: #000000;
-  color: #38FF66;
-  border: 1.5px solid #38FF66;
+  background: var(--tva-bg);
+  color: var(--tva-amber);
+  border: 2px solid #120B07;
   font-family: var(--font-mono);
   font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.14em;
-  box-shadow: inset 0 0 8px rgba(56, 255, 102, 0.25);
 }
 
 .sectorBadges {
@@ -157,23 +147,21 @@
 
 .pixelBadge {
   padding: 2px 7px;
-  background: #0B5FFF;
-  color: #FFFFFF;
-  border: 1.5px solid #FFFFFF;
-  font-family: var(--font-pixel);
-  font-size: 0.6rem;
-  letter-spacing: 0.05em;
+  background: var(--tva-olive);
+  color: var(--tva-cream);
+  border: 2px solid #120B07;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .pixelBadgeGold {
-  background: #FFE135;
-  color: #070C1F;
-  border-color: #070C1F;
+  background: var(--tva-amber);
+  color: #1F140E;
 }
 
 .pixelBadgePink {
-  background: #FF38B8;
-  color: #FFFFFF;
-  border-color: #FFFFFF;
+  background: var(--tva-accent);
+  color: #1F140E;
 }

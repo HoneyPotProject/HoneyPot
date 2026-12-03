@@ -1,17 +1,18 @@
-/* Card.module.css — Crisp Retro Space-Arcade Tactical Panel */
+/* Card.module.css — Aged Paper Case-File Card */
 .card {
   position: relative;
-  background: var(--panel-surface);
-  border: 2px solid #070C1F;
-  border-radius: 2px;
-  box-shadow: 4px 4px 0 #070C1F, inset 0 1px 0 #FFFFFF;
-  color: var(--text-primary);
+  background: var(--tva-paper);
+  border: 2px solid #120B07;
+  border-top: 4px solid var(--tva-accent);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-2);
+  color: #1F140E;
   transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
 .hover:hover {
-  border-color: #0B5FFF;
-  box-shadow: 4px 4px 0 #00EEFF, inset 0 1px 0 #FFFFFF;
+  border-color: var(--tva-amber);
+  box-shadow: var(--shadow-2), var(--glow-cyan);
   transform: translate(-1px, -1px);
 }
 

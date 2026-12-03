@@ -1,4 +1,4 @@
-/* SeverityBadge.module.css — Chunky Pixel Severity Badges */
+/* SeverityBadge.module.css — Official Stamp & Filing-Label Severity Badges */
 
 .badge {
   position: relative;
@@ -7,49 +7,49 @@
   gap: 6px;
   padding: 3px 9px;
   border-radius: var(--radius-xs);
-  font-family: var(--font-display);
-  font-size: 0.625rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   white-space: nowrap;
-  border: 2px solid #04071A;
-  box-shadow: 2px 2px 0 #02040D;
+  border: 2px solid #120B07;
+  box-shadow: var(--shadow-1);
 }
 
 .dot {
   width: 6px;
   height: 6px;
-  border-radius: 0;
+  border-radius: 50%;
   background: currentColor;
   flex-shrink: 0;
 }
 
-/* Low = green, no glow */
+/* Low = olive, no glow */
 .low {
-  background: var(--sev-low);
-  color: #041E0E;
+  background: var(--tva-olive);
+  color: var(--tva-cream);
 }
 
-/* Medium = cyan */
+/* Medium = amber */
 .medium {
-  background: var(--sev-medium);
-  color: #041326;
-  box-shadow: 2px 2px 0 #02040D, var(--glow-medium);
+  background: var(--tva-amber);
+  color: #1F140E;
+  box-shadow: var(--shadow-1), var(--glow-medium);
 }
 
-/* High = orange */
+/* High = burnt orange */
 .high {
-  background: var(--sev-high);
-  color: #FFFFFF;
-  box-shadow: 2px 2px 0 #02040D, var(--glow-high);
+  background: var(--tva-accent);
+  color: #1F140E;
+  box-shadow: var(--shadow-1), var(--glow-high);
 }
 
-/* Critical = magenta/red with soft pulsing glow */
+/* Critical = vermilion stamp with warm pulse */
 .critical {
   background: var(--sev-critical);
-  color: #FFFFFF;
-  box-shadow: 2px 2px 0 #02040D, var(--glow-critical);
+  color: var(--tva-cream);
+  box-shadow: var(--shadow-1), var(--glow-critical);
 }
 
 .critical::after {
@@ -57,7 +57,7 @@
   position: absolute;
   inset: -3px;
   border-radius: inherit;
-  border: 1.5px solid var(--sev-critical);
+  border: 1.5px solid var(--sev-critical-border);
   opacity: 0;
   pointer-events: none;
   @media (prefers-reduced-motion: no-preference) {

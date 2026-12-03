@@ -1,4 +1,4 @@
-/* Avatar.module.css — Chunky Pixel Pilot Badge */
+/* Avatar.module.css — Operator Brass & Walnut Badge */
 .avatar {
   border-radius: var(--radius-xs);
   overflow: hidden;
@@ -6,9 +6,9 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: #0B5FFF;
-  border: 2px solid var(--color-accent-cyan);
-  box-shadow: 2px 2px 0 #02040D;
+  background: var(--tva-accent);
+  border: 2px solid #120B07;
+  box-shadow: var(--shadow-1);
 }
 
 .sm  { width: 28px;  height: 28px; }
@@ -25,14 +25,14 @@
 
 .initials {
   font-weight: 700;
-  color: var(--color-accent-yellow);
+  color: #1F140E;
   letter-spacing: 0.04em;
   line-height: 1;
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
 }
 
-.sm  .initials { font-size: 0.6rem; }
-.md  .initials { font-size: 0.72rem; }
-.lg  .initials { font-size: 0.92rem; }
+.sm  .initials { font-size: 0.65rem; }
+.md  .initials { font-size: 0.74rem; }
+.lg  .initials { font-size: 0.94rem; }
 .xl  .initials { font-size: 1.2rem; }
 .xxl .initials { font-size: 1.5rem; }

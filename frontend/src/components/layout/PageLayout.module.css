@@ -1,20 +1,22 @@
-/* PageLayout.module.css — ONE 56px Sticky Top Navbar + Breadcrumb + Full 1600px Shell */
+/* PageLayout.module.css — 56px Walnut Console Top Navbar + Breadcrumb + Full Workspace */
 
 .shell {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  color: var(--color-text-primary);
+  color: var(--tva-cream);
 }
 
-/* ── Single 56px Sticky Top Navbar ──────────────────────── */
+/* ── Single 56px Sticky Top Console Bar ─────────────────── */
 .navbar {
   position: sticky;
   top: 0;
   height: var(--navbar-height);
   z-index: var(--z-header);
-  background: rgba(5, 8, 26, 0.88);
-  border-bottom: 2px solid #2A458C;
+  background: rgba(43, 29, 20, 0.86);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border-bottom: 3px solid #120B07;
   padding: 0 var(--space-5);
   transition:
     background-color var(--duration-base) var(--ease-out),
@@ -26,17 +28,17 @@
   content: "";
   position: absolute;
   inset: 0;
-  box-shadow: 0 8px 28px rgba(2, 4, 13, 0.8), 0 2px 0 rgba(0, 238, 255, 0.25);
+  box-shadow: 0 6px 22px rgba(12, 7, 4, 0.72), 0 2px 0 rgba(217, 115, 43, 0.4);
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--duration-base) var(--ease-out);
 }
 
 .navbarScrolled {
-  background: rgba(7, 13, 40, 0.94);
+  background: rgba(59, 42, 30, 0.96);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
-  border-bottom-color: var(--color-accent-cyan);
+  border-bottom-color: var(--tva-accent);
 }
 
 .navbarScrolled::after {
@@ -59,7 +61,7 @@
   align-items: center;
   gap: var(--space-3);
   text-decoration: none;
-  color: var(--color-text-primary);
+  color: var(--tva-cream);
   flex-shrink: 0;
 }
 
@@ -75,19 +77,20 @@
 
 .brandTitle {
   font-family: var(--font-display);
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--color-accent-yellow);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tva-amber);
 }
 
 .brandSub {
   font-family: var(--font-mono);
   font-size: 0.65rem;
-  color: var(--color-accent-cyan);
+  color: var(--tva-paper);
 }
 
-/* Center: Primary Nav with Sliding Highlight */
+/* Center: Terminal / Filing-Label Nav with Sliding Indicator */
 .navCenter {
   position: relative;
   display: flex;
@@ -99,7 +102,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .slidingBar {
@@ -107,8 +110,8 @@
   bottom: -6px;
   left: 0;
   height: 3px;
-  background: var(--color-accent-cyan);
-  box-shadow: 0 0 10px var(--color-accent-cyan);
+  background: var(--tva-amber);
+  box-shadow: var(--glow-cyan);
   pointer-events: none;
   transition:
     transform var(--duration-slow) var(--ease-out),
@@ -125,8 +128,9 @@
   border: 2px solid transparent;
   color: var(--color-text-secondary);
   font-family: var(--font-display);
-  font-size: 0.65rem;
-  letter-spacing: 0.06em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
   white-space: nowrap;
@@ -137,16 +141,22 @@
 }
 
 .navLink:hover {
-  color: var(--color-text-primary);
-  background: rgba(0, 238, 255, 0.08);
+  color: var(--tva-amber);
+  background: rgba(242, 169, 59, 0.1);
+  box-shadow: var(--glow-cyan);
   text-decoration: none;
 }
 
 .navLinkActive {
-  color: var(--color-accent-yellow);
-  background: #0B194D;
-  border-color: var(--color-accent-cyan);
-  box-shadow: 2px 2px 0 #02040D;
+  color: #1F140E;
+  background: var(--tva-paper);
+  border-color: #120B07;
+  box-shadow: var(--shadow-1);
+}
+
+.navLinkActive:hover {
+  color: #1F140E;
+  background: var(--tva-amber);
 }
 
 /* Right: Health + Cmd+K + User Menu */
@@ -163,9 +173,9 @@
   gap: 7px;
   padding: 5px 10px;
   border-radius: var(--radius-xs);
-  background: #04071A;
-  border: 2px solid #2A458C;
-  box-shadow: 2px 2px 0 #02040D;
+  background: var(--tva-bg);
+  border: 2px solid #120B07;
+  box-shadow: var(--shadow-1);
 }
 
 .cmdBtn {
@@ -174,24 +184,25 @@
   gap: 6px;
   padding: 5px 10px;
   border-radius: var(--radius-xs);
-  background: #0E1842;
-  border: 2px solid var(--color-accent-cyan);
-  box-shadow: 2px 2px 0 #02040D;
-  color: var(--color-accent-cyan);
-  font-family: var(--font-display);
-  font-size: 0.62rem;
+  background: var(--tva-paper);
+  border: 2px solid #120B07;
+  box-shadow: 2px 3px 0 #120B07;
+  color: #1F140E;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
   font-weight: 700;
-  transition: transform var(--duration-fast) var(--ease-out);
+  transition: transform var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-standard);
 }
 
 .cmdBtn:hover {
-  background: var(--color-accent-cyan);
-  color: #04071A;
+  background: var(--tva-amber);
+  box-shadow: 2px 3px 0 #120B07, var(--glow-cyan);
   transform: translate(-1px, -1px);
 }
 
 .cmdBtn:active {
-  transform: translate(1px, 1px);
+  transform: translate(1px, 2px);
+  box-shadow: 1px 1px 0 #120B07;
 }
 
 .userMenuWrap {
@@ -204,14 +215,15 @@
   gap: 6px;
   padding: 3px 8px 3px 3px;
   border-radius: var(--radius-xs);
-  background: #0E1842;
-  border: 2px solid #2A458C;
-  box-shadow: 2px 2px 0 #02040D;
-  color: var(--color-text-primary);
+  background: var(--tva-panel);
+  border: 2px solid #120B07;
+  box-shadow: var(--shadow-1);
+  color: var(--tva-cream);
 }
 
 .userTrigger:hover {
-  border-color: var(--color-accent-cyan);
+  border-color: var(--tva-amber);
+  box-shadow: var(--shadow-1), var(--glow-cyan);
 }
 
 .userDropdown {
@@ -221,9 +233,10 @@
   width: 245px;
   padding: var(--space-2);
   border-radius: var(--radius-sm);
-  background: #080E2A;
-  border: 2px solid var(--color-accent-cyan);
-  box-shadow: 4px 4px 0 #02040D, var(--glow-cyan);
+  background: var(--tva-panel);
+  border: 2px solid #120B07;
+  outline: 1px solid var(--tva-accent);
+  box-shadow: var(--shadow-3);
   z-index: var(--z-popover);
   display: flex;
   flex-direction: column;
@@ -232,14 +245,14 @@
 
 .userHeader {
   padding: var(--space-2) var(--space-3);
-  border-bottom: 1.5px solid #1C3470;
+  border-bottom: 2px solid #120B07;
   margin-bottom: 2px;
 }
 
 .userName {
   font-size: 0.86rem;
   font-weight: 700;
-  color: var(--color-accent-yellow);
+  color: var(--tva-amber);
 }
 
 .userRole {
@@ -265,30 +278,31 @@
 }
 
 .menuAction:hover {
-  background: rgba(0, 238, 255, 0.12);
-  border-color: var(--color-accent-cyan);
-  color: var(--color-text-primary);
+  background: rgba(242, 169, 59, 0.14);
+  border-color: var(--tva-amber);
+  color: var(--tva-cream);
 }
 
 .menuActionDanger:hover {
   background: var(--sev-critical-bg);
-  border-color: var(--sev-critical);
-  color: var(--sev-critical);
+  border-color: var(--sev-critical-border);
+  color: var(--tva-cream);
 }
 
 .togglePill {
   padding: 2px 6px;
   border-radius: var(--radius-xs);
-  border: 1px solid #2A458C;
-  font-family: var(--font-display);
-  font-size: 0.56rem;
-  background: #04071A;
+  border: 1.5px solid #120B07;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  font-weight: 700;
+  background: var(--tva-bg);
   color: var(--color-text-muted);
 }
 
 .togglePillOn {
-  border-color: var(--color-accent-cyan);
-  color: var(--color-accent-cyan);
+  background: var(--tva-amber);
+  color: #1F140E;
 }
 
 /* Mobile Menu Button & Drawer */
@@ -299,10 +313,10 @@
   width: 34px;
   height: 34px;
   border-radius: var(--radius-xs);
-  background: #0E1842;
-  border: 2px solid var(--color-accent-cyan);
-  box-shadow: 2px 2px 0 #02040D;
-  color: var(--color-accent-cyan);
+  background: var(--tva-paper);
+  border: 2px solid #120B07;
+  box-shadow: var(--shadow-1);
+  color: #1F140E;
 }
 
 .mobileDrawer {
@@ -310,8 +324,8 @@
   flex-direction: column;
   gap: 6px;
   padding: var(--space-3);
-  background: #070D28;
-  border-bottom: 2px solid var(--color-accent-cyan);
+  background: var(--tva-bg);
+  border-bottom: 3px solid var(--tva-accent);
   box-shadow: var(--shadow-3);
 }
 

@@ -1,4 +1,4 @@
-/* AuthPage.module.css — Dark-First Glass Access Gate */
+/* AuthPage.module.css — Retro-Bureaucratic Operator Access Gate */
 .page {
   min-height: 100dvh;
   display: flex;
@@ -18,8 +18,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  border-bottom: 1px solid var(--color-border-subtle);
-  background: rgba(8, 13, 30, 0.72);
+  border-bottom: 2px solid #120B07;
+  background: var(--tva-bg);
 }
 
 .logoRow {
@@ -34,18 +34,20 @@
   border-radius: var(--radius-sm);
   display: grid;
   place-items: center;
-  background: rgba(0, 238, 255, 0.14);
-  border: 1px solid var(--color-border-strong);
-  color: var(--color-accent-cyan);
-  box-shadow: var(--glow-cyan);
+  background: var(--tva-paper);
+  border: 2px solid #120B07;
+  color: #1F140E;
+  box-shadow: var(--shadow-1), var(--glow-cyan);
   flex-shrink: 0;
 }
 
 .logoName {
+  font-family: var(--font-display);
   font-size: 1.15rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
-  color: var(--color-text-primary);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tva-amber);
 }
 
 .tagline {
@@ -58,30 +60,34 @@
   grid-template-columns: 1fr 1fr;
   padding: 6px;
   gap: 6px;
-  background: rgba(5, 8, 20, 0.65);
-  border-bottom: 1px solid var(--color-border-subtle);
+  background: #2B1D14;
+  border-bottom: 2px solid #120B07;
 }
 
 .tab {
   padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  border: 2px solid transparent;
   background: transparent;
   color: var(--color-text-secondary);
-  font-size: 0.84rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
 }
 
 .tab:hover {
-  color: var(--color-text-primary);
-  background: rgba(148, 178, 255, 0.08);
+  color: var(--tva-amber);
+  background: rgba(242, 169, 59, 0.1);
 }
 
 .tab.activeTab {
-  background: rgba(0, 238, 255, 0.16);
-  border-color: var(--color-border-strong);
-  color: var(--color-accent-cyan);
+  background: var(--tva-paper);
+  border-color: #120B07;
+  box-shadow: var(--shadow-1);
+  color: #1F140E;
 }
 
 .panel {

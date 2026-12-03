@@ -1,5 +1,6 @@
 /* ============================================================
    GLOBAL BASE STYLES — HONEYPOT // STARBASE
+   1960s–70s Retro-Bureaucratic Analog Console Aesthetic
    ============================================================ */
 
 @import './styles/tokens.css';
@@ -18,19 +19,48 @@ html {
 }
 
 body {
+  position: relative;
   font-family: var(--font-sans);
-  background-color: var(--color-bg-void);
+  background-color: var(--tva-bg);
   background-image:
-    var(--space-stars-tile),
-    radial-gradient(circle at 15% 12%, rgba(0, 238, 255, 0.14) 0%, transparent 40%),
-    radial-gradient(circle at 86% 18%, rgba(255, 56, 184, 0.12) 0%, transparent 38%),
-    radial-gradient(circle at 50% 90%, rgba(11, 95, 255, 0.22) 0%, transparent 52%);
-  background-size: 140px 140px, 100% 100%, 100% 100%, 100% 100%;
+    var(--grain-tile),
+    repeating-linear-gradient(
+      90deg,
+      rgba(216, 196, 154, 0.03) 0px,
+      rgba(216, 196, 154, 0.03) 1px,
+      transparent 1px,
+      transparent 120px
+    ),
+    radial-gradient(circle at 14% 12%, rgba(242, 169, 59, 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 86% 20%, rgba(217, 115, 43, 0.11) 0%, transparent 42%),
+    radial-gradient(circle at 50% 92%, rgba(107, 107, 58, 0.14) 0%, transparent 55%);
+  background-size: 120px 120px, 120px 120px, 100% 100%, 100% 100%, 100% 100%;
   background-attachment: fixed;
-  color: var(--color-text-primary);
+  color: var(--tva-cream);
   min-height: 100dvh;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Very faint analog CRT scanlines + film grain veil across dark shell */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-base);
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 240, 210, 0) 0px,
+      rgba(255, 240, 210, 0) 3px,
+      rgba(12, 7, 4, 0.18) 4px
+    );
+  opacity: 0.45;
+}
+
+:root[data-reduce-effects="true"] body::after {
+  display: none;
 }
 
 #root {
@@ -38,11 +68,17 @@ body {
   display: flex;
   flex-direction: column;
   position: relative;
-  z-index: var(--z-base);
+  z-index: 2;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 a {
-  color: var(--color-accent-cyan);
+  color: var(--tva-amber);
   text-decoration: none;
 }
 
@@ -67,24 +103,26 @@ img, video, svg {
   max-width: 100%;
 }
 
-/* ── Scrollbar ──────────────────────────────────────────── */
-::-webkit-scrollbar { width: 9px; height: 9px; }
-::-webkit-scrollbar-track { background: #04071A; border-left: 1px solid #1C3470; }
+/* ── Retro Brass & Walnut Scrollbar ─────────────────────── */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #1A100B; border-left: 1px solid #4A3525; }
 ::-webkit-scrollbar-thumb {
-  background: var(--color-accent-cyan);
-  border: 2px solid #04071A;
+  background: var(--tva-accent);
+  border: 2px solid #1A100B;
+  border-radius: 3px;
 }
-::-webkit-scrollbar-thumb:hover { background: var(--color-accent-yellow); }
+::-webkit-scrollbar-thumb:hover { background: var(--tva-amber); }
 
-/* ── Selection & Accessible Focus ───────────────────────── */
+/* ── Selection & Warm Amber CRT Focus ───────────────────── */
 ::selection {
-  background: var(--color-accent-yellow);
-  color: var(--color-text-inverse);
+  background: var(--tva-amber);
+  color: var(--tva-bg);
 }
 
 :focus-visible {
-  outline: 2.5px solid var(--color-accent-cyan);
+  outline: 2.5px solid var(--tva-amber);
   outline-offset: 2px;
+  box-shadow: var(--glow-cyan);
 }
 
 .visually-hidden {
@@ -97,42 +135,43 @@ img, video, svg {
 
 /* ── Utility Typography ─────────────────────────────────── */
 .hud-label {
-  font-family: var(--font-display);
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
+  color: var(--tva-amber);
 }
 
 .mono-value {
   font-family: var(--font-mono);
 }
 
-/* ── Staggered Panel Reveal (45ms step, max 8 items, <380ms) ─ */
+/* ── Short Mechanical Panel Reveal ──────────────────────── */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-effects="true"]) .stagger-reveal > * {
-    animation: panelRise 260ms var(--ease-out) both;
+    animation: panelRise 200ms var(--ease-out) both;
   }
   :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(1) { animation-delay: 0ms; }
-  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(2) { animation-delay: 45ms; }
-  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(3) { animation-delay: 90ms; }
-  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(4) { animation-delay: 135ms; }
-  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(5) { animation-delay: 180ms; }
-  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(6) { animation-delay: 225ms; }
-  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(7) { animation-delay: 270ms; }
-  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(n+8) { animation-delay: 315ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(2) { animation-delay: 35ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(3) { animation-delay: 70ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(4) { animation-delay: 105ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(5) { animation-delay: 140ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(6) { animation-delay: 175ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(7) { animation-delay: 210ms; }
+  :root:not([data-reduce-effects="true"]) .stagger-reveal > *:nth-child(n+8) { animation-delay: 245ms; }
 }
 
 @keyframes panelRise {
-  from { opacity: 0; transform: translateY(12px) scale(0.985); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* ── Spinner ─────────────────────────────────────────────── */
 .spinner {
   width: 16px; height: 16px;
-  border: 2px solid rgba(0, 238, 255, 0.22);
-  border-top-color: var(--color-accent-cyan);
+  border: 2px solid rgba(242, 169, 59, 0.25);
+  border-top-color: var(--tva-amber);
   border-radius: 50%;
   @media (prefers-reduced-motion: no-preference) {
     animation: spin 0.75s linear infinite;
@@ -141,55 +180,55 @@ img, video, svg {
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* ── Direction-Aware View Transitions (< 380ms total) ───── */
+/* ── Direction-Aware View Transitions (< 320ms) ─────────── */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-reduce-effects="true"]) ::view-transition-old(page-content) {
-    animation: vtSiblingOut 200ms var(--ease-out) both;
+    animation: vtSiblingOut 160ms var(--ease-out) both;
   }
   :root:not([data-reduce-effects="true"]) ::view-transition-new(page-content) {
-    animation: vtSiblingIn 320ms var(--ease-out) both;
+    animation: vtSiblingIn 220ms var(--ease-out) both;
   }
 
   :root[data-nav-direction="forward"]:not([data-reduce-effects="true"]) ::view-transition-old(page-content) {
-    animation: vtForwardOut 220ms var(--ease-out) both;
+    animation: vtForwardOut 180ms var(--ease-out) both;
   }
   :root[data-nav-direction="forward"]:not([data-reduce-effects="true"]) ::view-transition-new(page-content) {
-    animation: vtForwardIn 320ms var(--ease-out) both;
+    animation: vtForwardIn 240ms var(--ease-out) both;
   }
 
   :root[data-nav-direction="back"]:not([data-reduce-effects="true"]) ::view-transition-old(page-content) {
-    animation: vtBackOut 220ms var(--ease-out) both;
+    animation: vtBackOut 180ms var(--ease-out) both;
   }
   :root[data-nav-direction="back"]:not([data-reduce-effects="true"]) ::view-transition-new(page-content) {
-    animation: vtBackIn 320ms var(--ease-out) both;
+    animation: vtBackIn 240ms var(--ease-out) both;
   }
 }
 
 @keyframes vtSiblingOut {
   from { opacity: 1; transform: scale(1); }
-  to   { opacity: 0; transform: scale(0.98); }
+  to   { opacity: 0; transform: scale(0.985); }
 }
 @keyframes vtSiblingIn {
-  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @keyframes vtForwardOut {
-  from { opacity: 1; transform: translateX(0) scale(1); }
-  to   { opacity: 0; transform: translateX(-22px) scale(0.98); }
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(-18px); }
 }
 @keyframes vtForwardIn {
-  from { opacity: 0; transform: translateX(24px) scale(0.985); }
-  to   { opacity: 1; transform: translateX(0) scale(1); }
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
 }
 
 @keyframes vtBackOut {
-  from { opacity: 1; transform: translateX(0) scale(1); }
-  to   { opacity: 0; transform: translateX(22px) scale(0.98); }
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(18px); }
 }
 @keyframes vtBackIn {
-  from { opacity: 0; transform: translateX(-24px) scale(0.985); }
-  to   { opacity: 1; transform: translateX(0) scale(1); }
+  from { opacity: 0; transform: translateX(-20px); }
+  to   { opacity: 1; transform: translateX(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {

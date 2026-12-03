@@ -129,8 +129,8 @@ export function AnalyticsPage() {
             <svg viewBox={`0 0 ${chartW} ${chartH}`} className={styles.svgChart} role="img" aria-label="24 hour detection volume chart">
               <defs>
                 <linearGradient id="chartAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="rgba(0, 238, 255, 0.32)" />
-                  <stop offset="100%" stopColor="rgba(0, 238, 255, 0.0)" />
+                  <stop offset="0%" stopColor="rgba(242, 169, 59, 0.34)" />
+                  <stop offset="100%" stopColor="rgba(217, 115, 43, 0.0)" />
                 </linearGradient>
               </defs>
               <line x1="0" y1={chartH * 0.25} x2={chartW} y2={chartH * 0.25} className={styles.gridLine} />

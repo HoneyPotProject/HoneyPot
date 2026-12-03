@@ -1,4 +1,4 @@
-/* ThreatRadar.module.css — Reactive CSS/SVG 3D Tilted Telemetry Radar */
+/* ThreatRadar.module.css — Analog Phosphor Circular Dial Radar */
 
 .card {
   display: flex;
@@ -8,9 +8,10 @@
   gap: var(--space-3);
   padding: var(--space-4);
   background: var(--color-bg-panel);
-  border: 2px solid var(--color-accent-cyan);
+  border: 2px solid #755339;
+  border-top: 4px solid var(--tva-accent);
   border-radius: var(--radius-md);
-  box-shadow: 4px 4px 0 #02040D, 6px 6px 0 #0B5FFF;
+  box-shadow: var(--shadow-2);
 }
 
 .header {
@@ -23,10 +24,11 @@
 
 .title {
   font-family: var(--font-display);
-  font-size: 0.65rem;
-  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-accent-yellow);
+  color: var(--tva-amber);
 }
 
 .stage {
@@ -39,10 +41,11 @@
   width: 176px;
   height: 176px;
   border-radius: 50%;
-  border: 2px solid var(--color-accent-cyan);
-  background: radial-gradient(circle, rgba(0, 238, 255, 0.14) 0%, rgba(4, 7, 26, 0.94) 72%);
-  transform: rotateX(26deg);
-  box-shadow: 0 12px 24px rgba(2, 4, 13, 0.75), inset 0 0 22px rgba(0, 238, 255, 0.22);
+  border: 3px solid #120B07;
+  outline: 2px solid var(--tva-accent);
+  background: radial-gradient(circle, rgba(242, 169, 59, 0.16) 0%, rgba(31, 20, 14, 0.96) 74%);
+  transform: rotateX(24deg);
+  box-shadow: 0 12px 24px rgba(18, 11, 7, 0.8), inset 0 0 22px rgba(242, 169, 59, 0.22);
   overflow: hidden;
 }
 
@@ -52,13 +55,13 @@
   border-radius: 50%;
   background: conic-gradient(
     from 0deg,
-    rgba(0, 238, 255, 0.34) 0deg,
-    rgba(0, 238, 255, 0.06) 50deg,
+    rgba(242, 169, 59, 0.36) 0deg,
+    rgba(217, 115, 43, 0.1) 48deg,
     transparent 75deg,
     transparent 360deg
   );
   @media (prefers-reduced-motion: no-preference) {
-    animation: radarRotate 4.2s linear infinite;
+    animation: radarRotate 4.8s linear infinite;
   }
 }
 
@@ -101,7 +104,7 @@
   border-radius: 50%;
   border: 2px solid currentColor;
   @media (prefers-reduced-motion: no-preference) {
-    animation: pingWave 1.6s var(--ease-out) forwards;
+    animation: pingWave 1.5s var(--ease-out) forwards;
   }
 }
 
@@ -118,8 +121,9 @@
 .footerStatus {
   width: 100%;
   padding: 5px 8px;
-  background: #04071A;
-  border: 1.5px solid #2A458C;
+  background: var(--tva-bg);
+  border: 2px solid #120B07;
+  border-radius: var(--radius-xs);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--color-text-secondary);

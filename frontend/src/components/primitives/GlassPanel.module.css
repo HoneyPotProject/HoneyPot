@@ -1,26 +1,30 @@
-/* GlassPanel.module.css — Physical Arcade Slab Extrusion + Hard Offset Shadow */
+/* GlassPanel.module.css — Walnut Case-File Panel with Folder Trim & Hard Offset Shadow */
 
 .panel {
   position: relative;
-  background: var(--color-bg-panel);
+  background-color: var(--color-bg-panel);
+  background-image:
+    var(--grain-tile),
+    linear-gradient(180deg, rgba(216, 196, 154, 0.06) 0%, transparent 36%);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 2px solid #2A458C;
+  border: 2px solid #755339;
+  border-top: 4px solid var(--tva-accent);
   border-radius: var(--radius-md);
-  color: var(--color-text-primary);
+  color: var(--tva-cream);
   transition:
     border-color var(--duration-fast) var(--ease-standard),
     transform var(--duration-fast) var(--ease-out);
 }
 
-/* Layered right/bottom slab thickness extrusion */
+/* Layered office-folder thickness extrusion */
 .panel::before {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border-right: 3px solid rgba(0, 238, 255, 0.28);
-  border-bottom: 3px solid rgba(0, 238, 255, 0.28);
+  border-right: 3px solid rgba(217, 115, 43, 0.32);
+  border-bottom: 3px solid rgba(217, 115, 43, 0.32);
   transform: translate(3px, 3px);
   pointer-events: none;
   z-index: -1;
@@ -32,7 +36,8 @@
 .elev-4 { box-shadow: var(--shadow-4); }
 
 .interactive:hover {
-  border-color: var(--color-accent-cyan);
+  border-color: var(--tva-amber);
+  box-shadow: var(--shadow-3), var(--glow-cyan);
   transform: translate3d(-1px, -2px, 6px);
 }
 

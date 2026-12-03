@@ -1,78 +1,97 @@
 /* ============================================================
-   DESIGN TOKENS — HONEYPOT // STARBASE (Preserved h-ui Arcade Theme)
-   Dark space canvas, neon accents, pixel labels, chunky borders & hard shadows
+   DESIGN TOKENS — HONEYPOT // STARBASE
+   1960s–70s Retro-Bureaucratic Office + Analog Retro-Futurism
    ============================================================ */
 
 :root {
-  /* ── Space Base Surfaces ────────────────────────────────── */
-  --color-bg-void:          #04071A;
-  --color-bg-deep:          #070D28;
-  --color-bg-elevated:      #0B1438;
-  --color-bg-panel:         rgba(10, 18, 48, 0.92);
-  --color-bg-panel-alt:     #0E1842;
-  --color-bg-input:         #050A22;
-  --color-bg-code:          #030614;
+  /* ── Core Retro-Bureaucratic Palette ────────────────────── */
+  --tva-bg:                 #1F140E;
+  --tva-panel:              #3B2A1E;
+  --tva-accent:             #D9732B;
+  --tva-amber:              #F2A93B;
+  --tva-cream:              #EFE0C2;
+  --tva-paper:              #D8C49A;
+  --tva-olive:              #6B6B3A;
 
-  --space-stars-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Crect width='140' height='140' fill='none'/%3E%3Crect x='12' y='16' width='2' height='2' fill='%23ffffff' opacity='0.75'/%3E%3Crect x='54' y='10' width='2' height='2' fill='%2300eeff' opacity='0.75'/%3E%3Crect x='108' y='24' width='2' height='2' fill='%23ffe135' opacity='0.75'/%3E%3Crect x='28' y='60' width='1' height='1' fill='%23ffffff' opacity='0.6'/%3E%3Crect x='84' y='52' width='2' height='2' fill='%23ff38b8' opacity='0.65'/%3E%3Crect x='126' y='74' width='2' height='2' fill='%23ffffff' opacity='0.7'/%3E%3Crect x='18' y='112' width='2' height='2' fill='%2338ff66' opacity='0.65'/%3E%3C/svg%3E");
+  /* ── Office & Analog Console Surfaces ───────────────────── */
+  --color-bg-void:          var(--tva-bg);
+  --color-bg-deep:          #281A12;
+  --color-bg-elevated:      #312117;
+  --color-bg-panel:         rgba(59, 42, 30, 0.84);
+  --color-bg-panel-alt:     rgba(73, 52, 37, 0.88);
+  --color-bg-paper:         var(--tva-paper);
+  --color-bg-paper-dark:    #C7AF7E;
+  --color-bg-input:         var(--tva-paper);
+  --color-bg-code:          #170F0A;
 
-  /* ── Text Hierarchy (WCAG AA on Dark Panels) ────────────── */
-  --color-text-primary:     #F0F5FF;
-  --color-text-secondary:   #BDD0F4;
-  --color-text-muted:       #889EC9;
-  --color-text-inverse:     #04071A;
+  --space-stars-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Crect width='160' height='160' fill='none'/%3E%3Ccircle cx='18' cy='22' r='1' fill='%23EFE0C2' opacity='0.22'/%3E%3Ccircle cx='78' cy='14' r='1' fill='%23F2A93B' opacity='0.25'/%3E%3Ccircle cx='134' cy='42' r='1' fill='%23D9732B' opacity='0.22'/%3E%3Ccircle cx='44' cy='96' r='1' fill='%23D8C49A' opacity='0.18'/%3E%3Ccircle cx='116' cy='128' r='1' fill='%23F2A93B' opacity='0.2'/%3E%3C/svg%3E");
+  --grain-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
 
-  /* ── Preserved Arcade Neon Accents ──────────────────────── */
-  --color-accent-cyan:      #00EEFF;
-  --color-accent-blue:      #0B5FFF;
-  --color-accent-magenta:   #FF38B8;
-  --color-accent-lime:      #38FF66;
-  --color-accent-yellow:    #FFE135;
-  --color-accent-orange:    #FF6B00;
+  /* ── Text Hierarchy (WCAG AA Accessible Contrast) ───────── */
+  --color-text-primary:     var(--tva-cream);
+  --color-text-secondary:   #DFCAA6;
+  --color-text-muted:       #BCA07A;
+  --color-text-inverse:     #1F140E;
+  --color-text-paper:       #1F140E;
+  --color-text-paper-muted: #4A3525;
 
-  /* ── Consistent Severity Colors ─────────────────────────── */
-  --sev-low:                #38FF66;
-  --sev-low-bg:             rgba(56, 255, 102, 0.14);
-  --sev-low-border:         #38FF66;
+  /* ── Retro-Futurist Accents ─────────────────────────────── */
+  --color-accent-cyan:      var(--tva-amber);
+  --color-accent-blue:      var(--tva-accent);
+  --color-accent-magenta:   #C84B31;
+  --color-accent-lime:      #9BA34E;
+  --color-accent-yellow:    var(--tva-amber);
+  --color-accent-orange:    var(--tva-accent);
+  --color-accent-olive:     var(--tva-olive);
 
-  --sev-medium:             #00EEFF;
-  --sev-medium-bg:          rgba(0, 238, 255, 0.14);
-  --sev-medium-border:      #00EEFF;
+  /* ── Consistent Severity Tokens ─────────────────────────── */
+  --sev-low:                #8F9648;
+  --sev-low-bg:             rgba(107, 107, 58, 0.24);
+  --sev-low-border:         #8F9648;
 
-  --sev-high:               #FF6B00;
-  --sev-high-bg:            rgba(255, 107, 0, 0.16);
-  --sev-high-border:        #FF6B00;
+  --sev-medium:             #F2A93B;
+  --sev-medium-bg:          rgba(242, 169, 59, 0.16);
+  --sev-medium-border:      #F2A93B;
 
-  --sev-critical:           #FF38B8;
-  --sev-critical-bg:        rgba(255, 56, 184, 0.18);
-  --sev-critical-border:    #FF38B8;
+  --sev-high:               #D9732B;
+  --sev-high-bg:            rgba(217, 115, 43, 0.2);
+  --sev-high-border:        #D9732B;
 
-  /* ── Chunky Borders & Hard Offset Shadows (4 Levels) ────── */
-  --border-chunky:          2px solid #00EEFF;
-  --border-ink:             2px solid #04071A;
-  --border-panel:           2px solid #2A458C;
-  --border-panel-bright:    2px solid #00EEFF;
+  --sev-critical:           #C83E2B;
+  --sev-critical-bg:        rgba(200, 62, 43, 0.22);
+  --sev-critical-border:    #E05A45;
 
-  --shadow-1: 2px 2px 0 #02040D;
-  --shadow-2: 4px 4px 0 #02040D;
-  --shadow-3: 6px 6px 0 #02040D, 0 0 18px rgba(0, 238, 255, 0.18);
-  --shadow-4: 8px 8px 0 #02040D, 0 0 28px rgba(0, 238, 255, 0.28);
+  /* ── Thick Borders & Solid Offset Shadows ───────────────── */
+  --border-ink:             2px solid #120B07;
+  --border-chunky:          2px solid var(--tva-accent);
+  --border-panel:           2px solid #755339;
+  --border-panel-bright:    2px solid var(--tva-amber);
+  --color-border-subtle:    rgba(216, 196, 154, 0.24);
+  --color-border-default:   rgba(216, 196, 154, 0.42);
+  --color-border-strong:    var(--tva-amber);
 
-  --glow-cyan:              0 0 14px rgba(0, 238, 255, 0.32);
-  --glow-medium:            0 0 10px rgba(0, 238, 255, 0.22);
-  --glow-high:              0 0 12px rgba(255, 107, 0, 0.28);
-  --glow-critical:          0 0 18px rgba(255, 56, 184, 0.44);
+  --shadow-1: 2px 2px 0 #120B07;
+  --shadow-2: 4px 4px 0 #120B07;
+  --shadow-3: 6px 6px 0 #120B07, 0 0 16px rgba(242, 169, 59, 0.18);
+  --shadow-4: 8px 8px 0 #120B07, 0 0 24px rgba(242, 169, 59, 0.24);
+
+  /* ── Warm Amber CRT Glows ───────────────────────────────── */
+  --glow-cyan:              0 0 14px rgba(242, 169, 59, 0.34), 0 0 4px rgba(217, 115, 43, 0.35);
+  --glow-medium:            0 0 10px rgba(242, 169, 59, 0.28);
+  --glow-high:              0 0 12px rgba(217, 115, 43, 0.34);
+  --glow-critical:          0 0 16px rgba(224, 90, 69, 0.46);
 
   /* ── Spacing Scale ──────────────────────────────────────── */
   --space-1:  4px;  --space-2:  8px;  --space-3: 12px; --space-4: 16px;
   --space-5: 20px;  --space-6: 24px;  --space-8: 32px; --space-10: 40px;
   --space-12: 48px; --space-16: 64px;
 
-  /* ── Crisp Arcade Radii ─────────────────────────────────── */
-  --radius-xs:   2px;
-  --radius-sm:   2px;
-  --radius-md:   3px;
-  --radius-lg:   4px;
-  --radius-xl:   4px;
+  /* ── Slightly Rounded Retro-Bureaucratic Corners ────────── */
+  --radius-xs:   3px;
+  --radius-sm:   4px;
+  --radius-md:   6px;
+  --radius-lg:   8px;
+  --radius-xl:   8px;
   --radius-pill: 9999px;
 
   /* ── Z-Index Layers ─────────────────────────────────────── */
@@ -86,43 +105,43 @@
   --z-command:  90;
   --z-toast:    100;
 
-  /* ── Motion Durations & Easings ─────────────────────────── */
-  --duration-fast:      120ms;
-  --duration-base:      200ms;
-  --duration-slow:      320ms;
-  --duration-dramatic:  600ms;
+  /* ── Short, Mechanical Motion Durations & Easings ───────── */
+  --duration-fast:      90ms;
+  --duration-base:      150ms;
+  --duration-slow:      240ms;
+  --duration-dramatic:  420ms;
 
-  --ease-out:       cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring:    cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-standard:  cubic-bezier(0.2, 0, 0, 1);
+  --ease-out:       cubic-bezier(0.22, 0.9, 0.32, 1);
+  --ease-spring:    cubic-bezier(0.25, 1.15, 0.45, 1);
+  --ease-standard:  cubic-bezier(0.25, 0.1, 0.25, 1);
 
   /* ── Typography ─────────────────────────────────────────── */
-  --font-display: "Silkscreen", "Space Mono", monospace;
-  --font-sans:    "Space Grotesk", system-ui, -apple-system, sans-serif;
-  --font-mono:    "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Josefin Sans", "IBM Plex Sans", sans-serif;
+  --font-sans:    "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono:    "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* ── Layout Dimensions ──────────────────────────────────── */
   --navbar-height:      56px;
   --breadcrumb-height:  42px;
   --content-max-width:  1600px;
-  --glass-blur:         10px;
+  --glass-blur:         6px;
 
-  /* ── Legacy Compatibility Aliases ───────────────────────── */
-  --arcade-cyan:        var(--color-accent-cyan);
-  --arcade-blue:        var(--color-accent-blue);
-  --arcade-pink:        var(--color-accent-magenta);
-  --arcade-gold:        var(--color-accent-yellow);
-  --arcade-lime:        var(--color-accent-lime);
-  --arcade-orange:      var(--color-accent-orange);
-  --white:              var(--color-text-primary);
-  --black:              #04071A;
-  --cream:              var(--color-bg-deep);
-  --cream-dark:         var(--color-bg-panel-alt);
-  --yellow:             var(--color-accent-yellow);
-  --sky:                var(--color-accent-cyan);
-  --pink:               var(--color-accent-magenta);
-  --lime:               var(--color-accent-lime);
-  --orange:             var(--color-accent-orange);
+  /* ── Compatibility Aliases ──────────────────────────────── */
+  --arcade-cyan:        var(--tva-amber);
+  --arcade-blue:        var(--tva-accent);
+  --arcade-pink:        var(--sev-critical);
+  --arcade-gold:        var(--tva-amber);
+  --arcade-lime:        var(--tva-olive);
+  --arcade-orange:      var(--tva-accent);
+  --white:              var(--tva-cream);
+  --black:              var(--tva-bg);
+  --cream:              var(--tva-paper);
+  --cream-dark:         #C7AF7E;
+  --yellow:             var(--tva-amber);
+  --sky:                var(--tva-amber);
+  --pink:               var(--sev-critical);
+  --lime:               var(--tva-olive);
+  --orange:             var(--tva-accent);
   --bg-base:            var(--color-bg-void);
   --bg-elevated:        var(--color-bg-panel-alt);
   --bg-surface:         var(--color-bg-panel);
@@ -130,14 +149,14 @@
   --text-muted:         var(--color-text-secondary);
   --text-faint:         var(--color-text-muted);
   --border:             var(--border-panel);
-  --border-thin:        1.5px solid #2A458C;
+  --border-thin:        2px solid #755339;
   --shadow:             var(--shadow-2);
   --shadow-sm:          var(--shadow-1);
   --shadow-lg:          var(--shadow-3);
   --radius-full:        var(--radius-sm);
   --font-body:          var(--font-sans);
-  --font-pixel:         var(--font-display);
-  --font-techno:        var(--font-sans);
+  --font-pixel:         var(--font-mono);
+  --font-techno:        var(--font-display);
   --transition-fast:    var(--duration-fast) var(--ease-standard);
   --transition-normal:  var(--duration-base) var(--ease-out);
   --transition-slow:    var(--duration-slow) var(--ease-out);
@@ -146,7 +165,7 @@
 /* Global Reduce-Effects Mode (in-memory toggle) */
 :root[data-reduce-effects="true"] {
   --glass-blur: 0px;
-  --color-bg-panel: #0A1230;
+  --color-bg-panel: #3B2A1E;
   --glow-cyan: none;
   --glow-medium: none;
   --glow-high: none;

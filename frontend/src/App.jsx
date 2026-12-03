@@ -6,7 +6,7 @@ import { EffectsProvider1 } from './context/EffectsContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { useAuth } from './hooks/useAuth';
 import { PageLayout } from './components/layout/PageLayout';
-import { StarfieldParallax } from './components/effects/StarfieldParallax';
+import { BlackHoleBackdrop } from './components/effects/BlackHoleBackdrop';
 import { BootIntro } from './components/effects/BootIntro';
 import { ToastStack } from './components/primitives';
 import { AuthPage }           from './pages/auth/AuthPage';
@@ -134,7 +134,7 @@ export default function App() {
       <ToastProvider>
         <BrowserRouter>
           <AuthProvider>
-            <StarfieldParallax />
+            <BlackHoleBackdrop />
             <AppRoutes />
             <ToastStack />
             <BootIntro />

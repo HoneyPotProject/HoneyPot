@@ -1,4 +1,4 @@
-/* DashboardPage.module.css — 12-Column Responsive Dark-First SOC Grid */
+/* DashboardPage.module.css — 12-Column Retro-Bureaucratic SOC Ledger Grid */
 
 .page {
   display: flex;
@@ -15,10 +15,12 @@
 }
 
 .sectionMainTitle {
+  font-family: var(--font-display);
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--color-text-primary);
-  letter-spacing: -0.02em;
+  color: var(--tva-cream);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   width: fit-content;
   view-transition-name: page-title;
 }
@@ -34,7 +36,8 @@
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--sev-high-bg);
-  border: 1px solid var(--sev-high-border);
+  border: 2px solid #120B07;
+  outline: 1px solid var(--sev-high-border);
 }
 
 /* ── 12-Column Responsive Grid ──────────────────────────── */
@@ -75,9 +78,12 @@
 }
 
 .panelTitle {
-  font-size: 1rem;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
   font-weight: 700;
-  color: var(--color-text-primary);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--tva-cream);
 }
 
 .vectorGrid {
@@ -90,24 +96,28 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
-  background: rgba(8, 13, 30, 0.72);
-  border: 1px solid var(--color-border-subtle);
+  padding: 5px 11px;
+  border-radius: var(--radius-xs);
+  background: var(--tva-paper);
+  border: 2px solid #120B07;
+  box-shadow: var(--shadow-1);
 }
 
 .vectorName {
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: 0.8rem;
+  font-weight: 700;
   text-transform: capitalize;
-  color: var(--color-text-primary);
+  color: #1F140E;
 }
 
 .vectorCount {
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 700;
-  color: var(--color-accent-cyan);
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--tva-bg);
+  color: var(--tva-amber);
 }
 
 .sysList {
@@ -121,14 +131,14 @@
   align-items: center;
   justify-content: space-between;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: rgba(8, 13, 30, 0.55);
-  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xs);
+  background: rgba(31, 20, 14, 0.78);
+  border: 1.5px solid #6E5038;
   font-size: 0.85rem;
   color: var(--color-text-secondary);
 }
 
-/* ── Table Panel ────────────────────────────────────────── */
+/* ── Official Ledger Table Panel ────────────────────────── */
 .tablePanel {
   overflow: hidden;
 }
@@ -140,7 +150,8 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--color-border-subtle);
+  border-bottom: 2px solid #120B07;
+  background: rgba(31, 20, 14, 0.45);
 }
 
 .tableWrap {
@@ -157,24 +168,24 @@
   padding: var(--space-3) var(--space-4);
   text-align: left;
   font-family: var(--font-display);
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
-  border-bottom: 1px solid var(--color-border-subtle);
-  background: rgba(5, 8, 20, 0.55);
+  color: var(--tva-amber);
+  border-bottom: 2px solid #120B07;
+  background: var(--tva-bg);
   white-space: nowrap;
 }
 
 .tableRow {
-  border-bottom: 1px solid var(--color-border-subtle);
+  border-bottom: 1px solid rgba(216, 196, 154, 0.18);
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .tableRow:last-child { border-bottom: none; }
-.tableRow:hover { background: rgba(0, 238, 255, 0.06); }
+.tableRow:hover { background: rgba(242, 169, 59, 0.1); }
 
 .table td {
   padding: var(--space-3) var(--space-4);
@@ -184,17 +195,17 @@
 .catCell {
   font-weight: 600;
   text-transform: capitalize;
-  color: var(--color-text-primary);
+  color: var(--tva-cream);
 }
 
 .ipCode {
   padding: 2px 7px;
   border-radius: var(--radius-xs);
-  background: var(--color-bg-code);
-  border: 1px solid var(--color-border-subtle);
+  background: var(--tva-bg);
+  border: 1.5px solid #6E5038;
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  color: var(--color-accent-cyan);
+  color: var(--tva-amber);
 }
 
 .methodTag {
@@ -202,12 +213,12 @@
   padding: 2px 6px;
   margin-right: 8px;
   border-radius: var(--radius-xs);
-  background: rgba(59, 130, 246, 0.16);
-  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: var(--tva-olive);
+  border: 1.5px solid #120B07;
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;
-  color: #93C5FD;
+  color: var(--tva-cream);
 }
 
 .pathCode {

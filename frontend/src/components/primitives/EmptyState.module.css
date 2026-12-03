@@ -1,4 +1,4 @@
-/* EmptyState.module.css — Honest empty state with subtle radar illustration */
+/* EmptyState.module.css — Honest Empty State with Circular Dial Motif */
 
 .wrap {
   display: flex;
@@ -17,16 +17,17 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid var(--color-border-default);
-  background: rgba(0, 238, 255, 0.05);
-  color: var(--color-accent-cyan);
+  border: 2px solid #120B07;
+  outline: 1.5px solid var(--tva-accent);
+  background: rgba(242, 169, 59, 0.08);
+  color: var(--tva-amber);
 }
 
 .radarRing {
   position: absolute;
-  inset: -6px;
+  inset: -7px;
   border-radius: 50%;
-  border: 1px dashed rgba(0, 238, 255, 0.32);
+  border: 1.5px dashed rgba(242, 169, 59, 0.45);
   @media (prefers-reduced-motion: no-preference) {
     animation: radarSpin 16s linear infinite;
   }
@@ -37,9 +38,12 @@
 }
 
 .title {
+  font-family: var(--font-display);
   font-size: 1rem;
   font-weight: 700;
-  color: var(--color-text-primary);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tva-cream);
 }
 
 .description {

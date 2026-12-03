@@ -1,10 +1,10 @@
-/* BreadcrumbBar.module.css — Terminal-Style Chunky Pixel Breadcrumb Path Bar */
+/* BreadcrumbBar.module.css — Filing-Label Terminal Breadcrumb Path Bar */
 
 .bar {
   position: relative;
   z-index: var(--z-nav);
-  background: rgba(6, 11, 32, 0.92);
-  border-bottom: 2px solid #1C3470;
+  background: rgba(31, 20, 14, 0.82);
+  border-bottom: 2px solid #5B402D;
   padding: 6px var(--space-5);
 }
 
@@ -42,7 +42,7 @@
   font-family: var(--font-mono);
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--color-text-muted);
+  color: var(--tva-accent);
   user-select: none;
 }
 
@@ -52,13 +52,13 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: var(--radius-xs);
-  background: #0E1842;
-  border: 2px solid #2A458C;
-  box-shadow: 2px 2px 0 #02040D;
-  color: var(--color-text-secondary);
+  background: var(--tva-panel);
+  border: 2px solid #120B07;
+  box-shadow: var(--shadow-1);
+  color: var(--tva-cream);
   font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-weight: 700;
+  font-size: 0.74rem;
+  font-weight: 600;
   text-decoration: none;
   max-width: 220px;
   transition:
@@ -69,35 +69,37 @@
 
 .chip:hover {
   transform: translate(-1px, -1px);
-  border-color: var(--color-accent-cyan);
-  color: var(--color-accent-cyan);
+  border-color: var(--tva-amber);
+  color: var(--tva-amber);
+  box-shadow: var(--shadow-1), var(--glow-cyan);
   text-decoration: none;
 }
 
 .chip:active {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 #02040D;
+  box-shadow: 1px 1px 0 #120B07;
 }
 
 .chipCurrent {
-  background: rgba(0, 238, 255, 0.14);
-  border-color: var(--color-accent-cyan);
-  color: var(--color-accent-yellow);
+  background: var(--tva-paper);
+  border-color: #120B07;
+  color: #1F140E;
+  font-weight: 700;
   cursor: default;
   view-transition-name: breadcrumb-current;
   @media (prefers-reduced-motion: no-preference) {
-    animation: crumbGlow 360ms var(--ease-out) both;
+    animation: crumbGlow 280ms var(--ease-out) both;
   }
 }
 
 .chipCurrent:hover {
   transform: none;
-  color: var(--color-accent-yellow);
+  color: #1F140E;
 }
 
 @keyframes crumbGlow {
-  0%   { opacity: 0.4; transform: translateX(8px); box-shadow: 2px 2px 0 #02040D, 0 0 14px rgba(0, 238, 255, 0.55); }
-  100% { opacity: 1; transform: translateX(0); box-shadow: 2px 2px 0 #02040D; }
+  0%   { opacity: 0.4; transform: translateX(8px); box-shadow: var(--shadow-1), var(--glow-cyan); }
+  100% { opacity: 1; transform: translateX(0); box-shadow: var(--shadow-1); }
 }
 
 .chipText {
@@ -113,15 +115,15 @@
   width: 22px;
   height: 26px;
   border-radius: var(--radius-xs);
-  background: #0A1232;
-  border: 2px solid #2A458C;
-  box-shadow: 2px 2px 0 #02040D;
-  color: var(--color-text-muted);
+  background: var(--tva-panel);
+  border: 2px solid #120B07;
+  box-shadow: var(--shadow-1);
+  color: var(--tva-paper);
 }
 
 .dropdownBtn:hover {
-  border-color: var(--color-accent-cyan);
-  color: var(--color-accent-cyan);
+  border-color: var(--tva-amber);
+  color: var(--tva-amber);
 }
 
 .copyBtn {
@@ -131,15 +133,15 @@
   width: 24px;
   height: 26px;
   border-radius: var(--radius-xs);
-  background: #0A1232;
-  border: 2px solid #2A458C;
-  box-shadow: 2px 2px 0 #02040D;
-  color: var(--color-accent-cyan);
+  background: var(--tva-paper);
+  border: 2px solid #120B07;
+  box-shadow: var(--shadow-1);
+  color: #1F140E;
 }
 
 .copyBtn:hover {
-  background: var(--color-accent-cyan);
-  color: #04071A;
+  background: var(--tva-amber);
+  box-shadow: var(--shadow-1), var(--glow-cyan);
 }
 
 /* Sibling Dropdown Menu */
@@ -148,9 +150,10 @@
   min-width: 190px;
   padding: 6px;
   border-radius: var(--radius-sm);
-  background: #080E2A;
-  border: 2px solid var(--color-accent-cyan);
-  box-shadow: 4px 4px 0 #02040D, var(--glow-cyan);
+  background: var(--tva-panel);
+  border: 2px solid #120B07;
+  outline: 1px solid var(--tva-accent);
+  box-shadow: var(--shadow-3);
   z-index: var(--z-popover);
   display: flex;
   flex-direction: column;
@@ -166,7 +169,7 @@
   border-radius: var(--radius-xs);
   border: 1.5px solid transparent;
   background: transparent;
-  color: var(--color-text-secondary);
+  color: var(--tva-cream);
   font-family: var(--font-sans);
   font-size: 0.82rem;
   font-weight: 600;
@@ -175,9 +178,9 @@
 
 .dropdownItem:hover,
 .dropdownItemFocused {
-  background: rgba(0, 238, 255, 0.14);
-  border-color: var(--color-accent-cyan);
-  color: var(--color-accent-yellow);
+  background: var(--tva-paper);
+  border-color: #120B07;
+  color: #1F140E;
 }
 
 @media (max-width: 768px) {

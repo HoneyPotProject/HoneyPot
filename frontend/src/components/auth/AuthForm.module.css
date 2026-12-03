@@ -1,4 +1,4 @@
-/* AuthForm.module.css — Dark-First Terminal Form Styling */
+/* AuthForm.module.css — Official Form & Switch Controls */
 .form {
   display: flex;
   flex-direction: column;
@@ -11,26 +11,27 @@
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   background: var(--sev-critical-bg);
-  border: 1px solid var(--sev-critical-border);
-  border-radius: var(--radius-sm);
-  color: var(--sev-critical);
+  border: 2px solid #120B07;
+  outline: 1px solid var(--sev-critical-border);
+  border-radius: var(--radius-xs);
+  color: var(--tva-cream);
   font-size: 0.86rem;
   font-weight: 600;
 }
 
 .showPwBtn {
-  background: rgba(148, 178, 255, 0.12);
-  border: 1px solid var(--color-border-default);
+  background: var(--tva-panel);
+  border: 1.5px solid #120B07;
   border-radius: var(--radius-xs);
   cursor: pointer;
   padding: 4px 6px;
   display: flex;
   align-items: center;
-  color: var(--color-text-secondary);
+  color: var(--tva-cream);
 }
 .showPwBtn:hover {
-  border-color: var(--color-accent-cyan);
-  color: var(--color-accent-cyan);
+  background: var(--tva-amber);
+  color: #1F140E;
 }
 
 .strengthWrap {
@@ -45,18 +46,18 @@
   flex: 1;
 }
 .strengthSegment {
-  height: 5px;
+  height: 6px;
   flex: 1;
   border-radius: var(--radius-xs);
-  border: 1px solid var(--color-border-subtle);
+  border: 1px solid #120B07;
 }
 .strengthLabel {
-  font-family: var(--font-display);
-  font-size: 0.62rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
   font-weight: 700;
   min-width: 64px;
   text-align: right;
-  color: var(--color-text-secondary);
+  color: var(--tva-amber);
 }
 
 .switchText {
@@ -67,11 +68,11 @@
 .switchBtn {
   background: none;
   border: none;
-  color: var(--color-accent-cyan);
+  color: var(--tva-amber);
   font-size: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   padding: 0;
   text-decoration: underline;
 }
-.switchBtn:hover { color: var(--color-accent-magenta); }
+.switchBtn:hover { color: var(--tva-accent); }

@@ -1,4 +1,4 @@
-/* SystemPage.module.css — Engine Health & Registered Detectors */
+/* SystemPage.module.css — Retro-Bureaucratic Hardware & Detector Ledger */
 
 .page {
   display: flex;
@@ -15,10 +15,12 @@
 }
 
 .pageTitle {
+  font-family: var(--font-display);
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--color-text-primary);
-  letter-spacing: -0.02em;
+  color: var(--tva-cream);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
   width: fit-content;
   view-transition-name: page-title;
 }
@@ -46,8 +48,10 @@
 
 .metricBox {
   padding: var(--space-3) var(--space-4);
-  background: rgba(5, 8, 20, 0.55);
-  border: 2px solid #2A458C;
+  background: var(--tva-bg);
+  border: 2px solid #120B07;
+  outline: 1px solid #6E5038;
+  border-radius: var(--radius-xs);
   box-shadow: var(--shadow-1);
   display: flex;
   flex-direction: column;
@@ -58,13 +62,14 @@
   font-family: var(--font-mono);
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--color-accent-cyan);
+  color: var(--tva-amber);
 }
 
 .tablePanel { overflow: hidden; }
 .tableHead {
   padding: var(--space-4) var(--space-5);
-  border-bottom: 2px solid #1C3470;
+  border-bottom: 2px solid #120B07;
+  background: rgba(31, 20, 14, 0.45);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -76,15 +81,16 @@
   padding: var(--space-3) var(--space-4);
   text-align: left;
   font-family: var(--font-display);
-  font-size: 0.62rem;
-  letter-spacing: 0.08em;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--color-text-muted);
-  background: rgba(5, 8, 20, 0.72);
-  border-bottom: 2px solid #1C3470;
+  color: var(--tva-amber);
+  background: var(--tva-bg);
+  border-bottom: 2px solid #120B07;
 }
 .table td {
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid #1C3470;
+  border-bottom: 1px solid rgba(216, 196, 154, 0.18);
 }
 .table tr:last-child td { border-bottom: none; }

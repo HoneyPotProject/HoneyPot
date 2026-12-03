@@ -1,12 +1,12 @@
-/* Input.module.css — Chunky Dark-Space Terminal Input */
+/* Input.module.css — Aged-Beige Official Bureau Form Fields */
 .container { display: flex; flex-direction: column; gap: var(--space-1); }
 
 .label {
   font-family: var(--font-display);
-  font-size: 0.64rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  color: var(--color-accent-cyan);
-  letter-spacing: 0.08em;
+  color: var(--tva-amber);
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -18,32 +18,32 @@
 
 .input {
   width: 100%;
-  background: var(--color-bg-input);
-  border: 2px solid #2A458C;
+  background: var(--tva-paper);
+  border: 2px solid #120B07;
   border-radius: var(--radius-xs);
-  color: var(--color-text-primary);
-  font-size: 0.9rem;
-  font-family: var(--font-sans);
+  color: #1F140E;
+  font-size: 0.88rem;
+  font-family: var(--font-mono);
   font-weight: 500;
   padding: 8px 12px;
-  box-shadow: 2px 2px 0 #02040D;
+  box-shadow: inset 1px 2px 0 rgba(31, 20, 14, 0.16), var(--shadow-1);
   transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
   outline: none;
 }
 
-.input::placeholder { color: var(--color-text-muted); }
+.input::placeholder { color: #5A402E; }
 
 .input:hover:not(:disabled) {
-  border-color: var(--color-accent-cyan);
+  border-color: var(--tva-accent);
 }
 
 .input:focus {
-  border-color: var(--color-accent-cyan);
-  box-shadow: 2px 2px 0 #00EEFF;
+  border-color: var(--tva-accent);
+  box-shadow: 2px 2px 0 #120B07, var(--glow-cyan);
 }
 
 .input:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -60,7 +60,7 @@
   left: 10px;
   display: flex;
   align-items: center;
-  color: var(--color-accent-cyan);
+  color: #4A3525;
   pointer-events: none;
   z-index: 1;
 }
@@ -76,7 +76,7 @@
 .error {
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--sev-critical);
+  color: var(--sev-critical-border);
   display: flex;
   align-items: center;
   gap: var(--space-1);

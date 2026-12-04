@@ -107,13 +107,13 @@ export function StarfieldParallax() {
         ctx.stroke();
       }
 
-      // Converging longitudinal rays
-      const cols = 14;
+      // Converging longitudinal rays forming the space fabric mesh
+      const cols = 16;
       for (let i = -cols; i <= cols; i += 1) {
         const isCenterAxis = i === 0 || i % 4 === 0;
         ctx.strokeStyle = isCenterAxis
-          ? `rgba(${palette.amberRgb}, 0.16)`
-          : `rgba(${palette.accentRgb}, 0.12)`;
+          ? `rgba(${palette.amberRgb}, 0.2)`
+          : `rgba(${palette.accentRgb}, 0.16)`;
         ctx.lineWidth = isCenterAxis ? 1.15 : 0.85;
         ctx.beginPath();
         ctx.moveTo(vanishX + i * 26, horizonY);
@@ -122,15 +122,15 @@ export function StarfieldParallax() {
       }
 
       // Scrolling horizontal depth grid lines accelerating toward viewer
-      const rows = 9;
+      const rows = 10;
       for (let r = 0; r < rows; r += 1) {
         const phase = (r + gridOffset) / rows;
         const depthT = Math.pow(phase, 2.15);
         const y = horizonY + depthT * floorHeight;
-        const alpha = 0.05 + depthT * 0.14;
+        const alpha = 0.07 + depthT * 0.18;
         ctx.strokeStyle = r % 2 === 0
           ? `rgba(${palette.amberRgb}, ${alpha.toFixed(3)})`
-          : `rgba(${palette.oliveRgb}, ${(alpha * 1.25).toFixed(3)})`;
+          : `rgba(${palette.accentRgb}, ${(alpha * 1.1).toFixed(3)})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, y);
@@ -246,7 +246,7 @@ export function StarfieldParallax() {
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 'var(--z-bg)',
+        zIndex: -2,
         pointerEvents: 'none',
       }}
     />

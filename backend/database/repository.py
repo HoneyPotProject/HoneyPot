@@ -52,6 +52,7 @@ class UserRepository:
             password_hash=password_hash,
             role="administrator",
         )
+        print(user, "hello brooooooooooooooooooooo")
         session.add(user)
         await session.flush()
 

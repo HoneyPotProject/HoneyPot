@@ -12,7 +12,6 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.websocket("/ws")
 @router.websocket("/ws/events")
 async def websocket_events(
     websocket: WebSocket,

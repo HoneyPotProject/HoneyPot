@@ -54,11 +54,6 @@ class HoneypotHTTPServer:
                 except OSError:
                     pass
 
-    @property
-    def running(self) -> bool:
-        """Return True while the asyncio TCP listener is active."""
-        return self._server is not None
-
     async def start(self) -> None:
         self._server = await asyncio.start_server(self._on_connect, self._host, self._port)
         logger.info("Honeypot HTTP listener started on %s:%d", self._host, self._port)

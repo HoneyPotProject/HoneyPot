@@ -28,8 +28,7 @@ class SignupIn(BaseModel):
 
 
 class LoginIn(BaseModel):
-    email: str | None = Field(default=None, min_length=1, max_length=100)
-    username: str | None = Field(default=None, min_length=1, max_length=100)
+    email: str = Field(min_length=1, max_length=100)
     password: str = Field(min_length=1, max_length=200)
 
 
@@ -113,15 +112,9 @@ async def login(
     response: Response,
     db: AsyncSession = Depends(get_db),
 ):
-    identifier = (payload.username or payload.email or "").strip().lower()
-    if not identifier:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="Username or email is required",
-        )
     user = await UserRepository.get_by_email(
         db,
-        identifier,
+        payload.email.strip().lower(),
     )
 
     authenticated = False
@@ -134,14 +127,14 @@ async def login(
     else:
         # Preserve configured administrator credentials.
         authenticated = authenticate_credentials(
-            identifier,
+            payload.email,
             payload.password,
         )
 
     if not authenticated:
         await SourceRepository.write_audit(
             db,
-            actor=identifier,
+            actor=payload.email,
             action="login_failed",
             source_ip=request.client.host if request.client else None,
         )

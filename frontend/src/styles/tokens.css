@@ -1,10 +1,15 @@
 /* ============================================================
    DESIGN TOKENS — HONEYPOT // STARBASE
    1960s–70s Retro-Bureaucratic Office + Analog Retro-Futurism
+   Supports 4 themes:
+   - Default / [data-theme="tva"]    (Amber / Walnut — Current)
+   - [data-theme="blue"]              (Cobalt Blue / Slate Navy)
+   - [data-theme="purple"]            (Ultraviolet / Obsidian Plum)
+   - [data-theme="green"]             (Emerald / Deep Pine)
    ============================================================ */
 
 :root {
-  /* ── Core Retro-Bureaucratic Palette ────────────────────── */
+  /* ── Core Theme Palette (Default: TVA Amber & Walnut) ───── */
   --tva-bg:                 #1F140E;
   --tva-panel:              #3B2A1E;
   --tva-accent:             #D9732B;
@@ -13,16 +18,46 @@
   --tva-paper:              #D8C49A;
   --tva-olive:              #6B6B3A;
 
+  /* ── RGB Channels for Composable Translucency ───────────── */
+  --tva-bg-rgb:             31, 20, 14;
+  --tva-panel-rgb:          59, 42, 30;
+  --tva-accent-rgb:         217, 115, 43;
+  --tva-amber-rgb:          242, 169, 59;
+  --tva-cream-rgb:          239, 224, 194;
+  --tva-paper-rgb:          216, 196, 154;
+  --tva-olive-rgb:          107, 107, 58;
+  --color-ink-rgb:          18, 11, 7;
+
+  /* ── Structural Tones & Ink ─────────────────────────────── */
+  --color-ink:              #120B07;
+  --color-border-panel-tone:#755339;
+  --color-border-mid:       #6E5038;
+  --color-border-dim:       #5B402D;
+  --color-border-row:       rgba(var(--tva-paper-rgb), 0.18);
+
   /* ── Office & Analog Console Surfaces ───────────────────── */
   --color-bg-void:          var(--tva-bg);
   --color-bg-deep:          #281A12;
   --color-bg-elevated:      #312117;
+  --color-surface-header:   #2B1D14;
+  --color-surface-sub:      #2D1E15;
   --color-bg-panel:         rgba(59, 42, 30, 0.84);
   --color-bg-panel-alt:     rgba(73, 52, 37, 0.88);
+  --color-bg-navbar:        rgba(43, 29, 20, 0.86);
+  --color-bg-navbar-scrolled: rgba(59, 42, 30, 0.96);
+  --color-bg-breadcrumb:    rgba(31, 20, 14, 0.82);
+  --color-bg-overlay:       rgba(18, 11, 7, 0.84);
+  --color-bg-boot:          rgba(24, 15, 10, 0.94);
+  --color-bg-inset:         rgba(var(--tva-bg-rgb), 0.78);
+  --color-bg-inset-soft:    rgba(var(--tva-bg-rgb), 0.45);
   --color-bg-paper:         var(--tva-paper);
   --color-bg-paper-dark:    #C7AF7E;
   --color-bg-input:         var(--tva-paper);
   --color-bg-code:          #170F0A;
+  --color-scrollbar-track:  #1A100B;
+  --color-scrollbar-border: #4A3525;
+  --color-scanline-tint:    rgba(12, 7, 4, 0.18);
+  --color-shadow-deep:      rgba(12, 7, 4, 0.72);
 
   --space-stars-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Crect width='160' height='160' fill='none'/%3E%3Ccircle cx='18' cy='22' r='1' fill='%23EFE0C2' opacity='0.22'/%3E%3Ccircle cx='78' cy='14' r='1' fill='%23F2A93B' opacity='0.25'/%3E%3Ccircle cx='134' cy='42' r='1' fill='%23D9732B' opacity='0.22'/%3E%3Ccircle cx='44' cy='96' r='1' fill='%23D8C49A' opacity='0.18'/%3E%3Ccircle cx='116' cy='128' r='1' fill='%23F2A93B' opacity='0.2'/%3E%3C/svg%3E");
   --grain-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
@@ -31,9 +66,11 @@
   --color-text-primary:     var(--tva-cream);
   --color-text-secondary:   #DFCAA6;
   --color-text-muted:       #BCA07A;
-  --color-text-inverse:     #1F140E;
-  --color-text-paper:       #1F140E;
+  --color-text-inverse:     var(--tva-bg);
+  --color-on-accent:        var(--color-text-inverse);
+  --color-text-paper:       var(--tva-bg);
   --color-text-paper-muted: #4A3525;
+  --color-paper-placeholder:#5A402E;
 
   /* ── Retro-Futurist Accents ─────────────────────────────── */
   --color-accent-cyan:      var(--tva-amber);
@@ -46,39 +83,39 @@
 
   /* ── Consistent Severity Tokens ─────────────────────────── */
   --sev-low:                #8F9648;
-  --sev-low-bg:             rgba(107, 107, 58, 0.24);
+  --sev-low-bg:             rgba(var(--tva-olive-rgb), 0.24);
   --sev-low-border:         #8F9648;
 
-  --sev-medium:             #F2A93B;
-  --sev-medium-bg:          rgba(242, 169, 59, 0.16);
-  --sev-medium-border:      #F2A93B;
+  --sev-medium:             var(--tva-amber);
+  --sev-medium-bg:          rgba(var(--tva-amber-rgb), 0.16);
+  --sev-medium-border:      var(--tva-amber);
 
-  --sev-high:               #D9732B;
-  --sev-high-bg:            rgba(217, 115, 43, 0.2);
-  --sev-high-border:        #D9732B;
+  --sev-high:               var(--tva-accent);
+  --sev-high-bg:            rgba(var(--tva-accent-rgb), 0.2);
+  --sev-high-border:        var(--tva-accent);
 
   --sev-critical:           #C83E2B;
   --sev-critical-bg:        rgba(200, 62, 43, 0.22);
   --sev-critical-border:    #E05A45;
 
   /* ── Thick Borders & Solid Offset Shadows ───────────────── */
-  --border-ink:             2px solid #120B07;
+  --border-ink:             2px solid var(--color-ink);
   --border-chunky:          2px solid var(--tva-accent);
-  --border-panel:           2px solid #755339;
+  --border-panel:           2px solid var(--color-border-panel-tone);
   --border-panel-bright:    2px solid var(--tva-amber);
-  --color-border-subtle:    rgba(216, 196, 154, 0.24);
-  --color-border-default:   rgba(216, 196, 154, 0.42);
+  --color-border-subtle:    rgba(var(--tva-paper-rgb), 0.24);
+  --color-border-default:   rgba(var(--tva-paper-rgb), 0.42);
   --color-border-strong:    var(--tva-amber);
 
-  --shadow-1: 2px 2px 0 #120B07;
-  --shadow-2: 4px 4px 0 #120B07;
-  --shadow-3: 6px 6px 0 #120B07, 0 0 16px rgba(242, 169, 59, 0.18);
-  --shadow-4: 8px 8px 0 #120B07, 0 0 24px rgba(242, 169, 59, 0.24);
+  --shadow-1: 2px 2px 0 var(--color-ink);
+  --shadow-2: 4px 4px 0 var(--color-ink);
+  --shadow-3: 6px 6px 0 var(--color-ink), 0 0 16px rgba(var(--tva-amber-rgb), 0.18);
+  --shadow-4: 8px 8px 0 var(--color-ink), 0 0 24px rgba(var(--tva-amber-rgb), 0.24);
 
-  /* ── Warm Amber CRT Glows ───────────────────────────────── */
-  --glow-cyan:              0 0 14px rgba(242, 169, 59, 0.34), 0 0 4px rgba(217, 115, 43, 0.35);
-  --glow-medium:            0 0 10px rgba(242, 169, 59, 0.28);
-  --glow-high:              0 0 12px rgba(217, 115, 43, 0.34);
+  /* ── CRT Glows ──────────────────────────────────────────── */
+  --glow-cyan:              0 0 14px rgba(var(--tva-amber-rgb), 0.34), 0 0 4px rgba(var(--tva-accent-rgb), 0.35);
+  --glow-medium:            0 0 10px rgba(var(--tva-amber-rgb), 0.28);
+  --glow-high:              0 0 12px rgba(var(--tva-accent-rgb), 0.34);
   --glow-critical:          0 0 16px rgba(224, 90, 69, 0.46);
 
   /* ── Spacing Scale ──────────────────────────────────────── */
@@ -136,7 +173,7 @@
   --white:              var(--tva-cream);
   --black:              var(--tva-bg);
   --cream:              var(--tva-paper);
-  --cream-dark:         #C7AF7E;
+  --cream-dark:         var(--color-bg-paper-dark);
   --yellow:             var(--tva-amber);
   --sky:                var(--tva-amber);
   --pink:               var(--sev-critical);
@@ -149,7 +186,7 @@
   --text-muted:         var(--color-text-secondary);
   --text-faint:         var(--color-text-muted);
   --border:             var(--border-panel);
-  --border-thin:        2px solid #755339;
+  --border-thin:        2px solid var(--color-border-panel-tone);
   --shadow:             var(--shadow-2);
   --shadow-sm:          var(--shadow-1);
   --shadow-lg:          var(--shadow-3);
@@ -162,10 +199,277 @@
   --transition-slow:    var(--duration-slow) var(--ease-out);
 }
 
+/* ── BLUE THEME (Cobalt Blue & Slate Navy) ───────────────── */
+:root[data-theme="blue"] {
+  --tva-bg:                 #0B1522;
+  --tva-panel:              #16273C;
+  --tva-accent:             #3B82F6;
+  --tva-amber:              #38BDF8;
+  --tva-cream:              #E2EEFF;
+  --tva-paper:              #B9D3EE;
+  --tva-olive:              #3B627E;
+
+  --tva-bg-rgb:             11, 21, 34;
+  --tva-panel-rgb:          22, 39, 60;
+  --tva-accent-rgb:         59, 130, 246;
+  --tva-amber-rgb:          56, 189, 248;
+  --tva-cream-rgb:          226, 238, 255;
+  --tva-paper-rgb:          185, 211, 238;
+  --tva-olive-rgb:          59, 98, 126;
+  --color-ink-rgb:          6, 11, 18;
+
+  --color-ink:              #060B12;
+  --color-border-panel-tone:#2D4C72;
+  --color-border-mid:       #294568;
+  --color-border-dim:       #213855;
+
+  --color-bg-deep:          #0F1D2F;
+  --color-bg-elevated:      #14253A;
+  --color-surface-header:   #102033;
+  --color-surface-sub:      #132438;
+  --color-bg-panel:         rgba(22, 39, 60, 0.84);
+  --color-bg-panel-alt:     rgba(29, 50, 77, 0.88);
+  --color-bg-navbar:        rgba(14, 27, 44, 0.88);
+  --color-bg-navbar-scrolled: rgba(22, 39, 60, 0.96);
+  --color-bg-breadcrumb:    rgba(11, 21, 34, 0.84);
+  --color-bg-overlay:       rgba(6, 11, 18, 0.84);
+  --color-bg-boot:          rgba(8, 15, 25, 0.94);
+  --color-bg-paper-dark:    #9DBBE0;
+  --color-bg-code:          #070E17;
+  --color-scrollbar-track:  #08101A;
+  --color-scrollbar-border: #233C59;
+  --color-scanline-tint:    rgba(4, 9, 16, 0.2);
+  --color-shadow-deep:      rgba(4, 9, 16, 0.74);
+
+  --color-text-secondary:   #B9D2EE;
+  --color-text-muted:       #87A8CE;
+  --color-text-paper-muted: #1E3550;
+  --color-paper-placeholder:#294668;
+
+  --color-accent-magenta:   #6366F1;
+  --color-accent-lime:      #48B5B8;
+  --sev-low:                #5C92A8;
+  --sev-low-border:         #6BA8BF;
+}
+
+/* ── VIVID BLUE THEME (Saturated #1C14FF Electric Royal) ── */
+:root[data-theme="blue-vivid"] {
+  --tva-bg:                 #05071C;
+  --tva-panel:              #0D1242;
+  --tva-accent:             #2821FF;
+  --tva-amber:              #7B8BFF;
+  --tva-cream:              #EAEDFF;
+  --tva-paper:              #C8D0FF;
+  --tva-olive:              #2E388F;
+
+  --tva-bg-rgb:             5, 7, 28;
+  --tva-panel-rgb:          13, 18, 66;
+  --tva-accent-rgb:         40, 33, 255;
+  --tva-amber-rgb:          123, 139, 255;
+  --tva-cream-rgb:          234, 237, 255;
+  --tva-paper-rgb:          200, 208, 255;
+  --tva-olive-rgb:          46, 56, 143;
+  --color-ink-rgb:          2, 3, 14;
+
+  --color-ink:              #02030E;
+  --color-border-panel-tone:#26308F;
+  --color-border-mid:       #212A7D;
+  --color-border-dim:       #182061;
+
+  --color-bg-deep:          #080B29;
+  --color-bg-elevated:      #0B103B;
+  --color-surface-header:   #090D30;
+  --color-surface-sub:      #0B103B;
+  --color-bg-panel:         rgba(13, 18, 66, 0.86);
+  --color-bg-panel-alt:     rgba(19, 27, 92, 0.9);
+  --color-bg-navbar:        rgba(7, 10, 38, 0.88);
+  --color-bg-navbar-scrolled: rgba(13, 18, 66, 0.96);
+  --color-bg-breadcrumb:    rgba(5, 7, 28, 0.84);
+  --color-bg-overlay:       rgba(2, 3, 14, 0.84);
+  --color-bg-boot:          rgba(4, 6, 22, 0.94);
+  --color-bg-paper-dark:    #A6B2F7;
+  --color-bg-code:          #030512;
+  --color-scrollbar-track:  #040617;
+  --color-scrollbar-border: #1C246E;
+  --color-scanline-tint:    rgba(2, 3, 12, 0.22);
+  --color-shadow-deep:      rgba(2, 3, 12, 0.78);
+
+  --color-text-secondary:   #C5CCFF;
+  --color-text-muted:       #8D98E8;
+  --color-text-paper-muted: #161C59;
+  --color-paper-placeholder:#20297A;
+  --color-on-accent:        #FFFFFF;
+
+  --color-accent-magenta:   #8B5CF6;
+  --color-accent-lime:      #58A6FF;
+  --sev-low:                #6B7AE0;
+  --sev-low-border:         #8592F2;
+}
+
+/* ── PURPLE THEME (Ultraviolet & Obsidian Plum) ──────────── */
+:root[data-theme="purple"] {
+  --tva-bg:                 #130D1F;
+  --tva-panel:              #231938;
+  --tva-accent:             #9D6CFF;
+  --tva-amber:              #D896FF;
+  --tva-cream:              #EFE6FF;
+  --tva-paper:              #D4C2F2;
+  --tva-olive:              #5E4B80;
+
+  --tva-bg-rgb:             19, 13, 31;
+  --tva-panel-rgb:          35, 25, 56;
+  --tva-accent-rgb:         157, 108, 255;
+  --tva-amber-rgb:          216, 150, 255;
+  --tva-cream-rgb:          239, 230, 255;
+  --tva-paper-rgb:          212, 194, 242;
+  --tva-olive-rgb:          94, 75, 128;
+  --color-ink-rgb:          9, 5, 16;
+
+  --color-ink:              #090510;
+  --color-border-panel-tone:#493670;
+  --color-border-mid:       #423166;
+  --color-border-dim:       #362854;
+
+  --color-bg-deep:          #191129;
+  --color-bg-elevated:      #201634;
+  --color-surface-header:   #1B132C;
+  --color-surface-sub:      #1F1532;
+  --color-bg-panel:         rgba(35, 25, 56, 0.84);
+  --color-bg-panel-alt:     rgba(46, 33, 73, 0.88);
+  --color-bg-navbar:        rgba(24, 17, 40, 0.88);
+  --color-bg-navbar-scrolled: rgba(35, 25, 56, 0.96);
+  --color-bg-breadcrumb:    rgba(19, 13, 31, 0.84);
+  --color-bg-overlay:       rgba(9, 5, 16, 0.84);
+  --color-bg-boot:          rgba(13, 9, 22, 0.94);
+  --color-bg-paper-dark:    #BCA4E6;
+  --color-bg-code:          #0D0816;
+  --color-scrollbar-track:  #0F0A19;
+  --color-scrollbar-border: #382957;
+  --color-scanline-tint:    rgba(7, 4, 13, 0.2);
+  --color-shadow-deep:      rgba(7, 4, 13, 0.74);
+
+  --color-text-secondary:   #D4C2F2;
+  --color-text-muted:       #A68FD1;
+  --color-text-paper-muted: #2F204D;
+  --color-paper-placeholder:#3D2A63;
+
+  --color-accent-magenta:   #E0569C;
+  --color-accent-lime:      #8E7CC3;
+  --sev-low:                #8874B5;
+  --sev-low-border:         #9E88CF;
+}
+
+/* ── VIVID PURPLE THEME (Saturated #A20DDD Electric Violet) ── */
+:root[data-theme="purple-vivid"] {
+  --tva-bg:                 #0E0518;
+  --tva-panel:              #1E0B38;
+  --tva-accent:             #A20DDD;
+  --tva-amber:              #E085FF;
+  --tva-cream:              #F5EBFF;
+  --tva-paper:              #E6CFFF;
+  --tva-olive:              #622B8F;
+
+  --tva-bg-rgb:             14, 5, 24;
+  --tva-panel-rgb:          30, 11, 56;
+  --tva-accent-rgb:         162, 13, 221;
+  --tva-amber-rgb:          224, 133, 255;
+  --tva-cream-rgb:          245, 235, 255;
+  --tva-paper-rgb:          230, 207, 255;
+  --tva-olive-rgb:          98, 43, 143;
+  --color-ink-rgb:          6, 2, 12;
+
+  --color-ink:              #06020C;
+  --color-border-panel-tone:#5A238F;
+  --color-border-mid:       #4E1E7D;
+  --color-border-dim:       #3B1561;
+
+  --color-bg-deep:          #140724;
+  --color-bg-elevated:      #1B0933;
+  --color-surface-header:   #17082B;
+  --color-surface-sub:      #1B0933;
+  --color-bg-panel:         rgba(30, 11, 56, 0.86);
+  --color-bg-panel-alt:     rgba(43, 16, 82, 0.9);
+  --color-bg-navbar:        rgba(20, 7, 36, 0.88);
+  --color-bg-navbar-scrolled: rgba(30, 11, 56, 0.96);
+  --color-bg-breadcrumb:    rgba(14, 5, 24, 0.84);
+  --color-bg-overlay:       rgba(6, 2, 12, 0.84);
+  --color-bg-boot:          rgba(10, 3, 18, 0.94);
+  --color-bg-paper-dark:    #CDA8FA;
+  --color-bg-code:          #080210;
+  --color-scrollbar-track:  #0A0314;
+  --color-scrollbar-border: #42186E;
+  --color-scanline-tint:    rgba(5, 1, 10, 0.22);
+  --color-shadow-deep:      rgba(5, 1, 10, 0.78);
+
+  --color-text-secondary:   #E4CEFF;
+  --color-text-muted:       #BA8AEB;
+  --color-text-paper-muted: #35115C;
+  --color-paper-placeholder:#471A7A;
+  --color-on-accent:        #FFFFFF;
+
+  --color-accent-magenta:   #F43F98;
+  --color-accent-lime:      #B87CFF;
+  --sev-low:                #A46BE0;
+  --sev-low-border:         #BE8CF2;
+}
+
+/* ── GREEN THEME (Emerald & Deep Pine) ───────────────────── */
+:root[data-theme="green"] {
+  --tva-bg:                 #0B1712;
+  --tva-panel:              #152B21;
+  --tva-accent:             #2EC47A;
+  --tva-amber:              #6EE7A8;
+  --tva-cream:              #DDF7E9;
+  --tva-paper:              #B8DFC9;
+  --tva-olive:              #3E6E56;
+
+  --tva-bg-rgb:             11, 23, 18;
+  --tva-panel-rgb:          21, 43, 33;
+  --tva-accent-rgb:         46, 196, 122;
+  --tva-amber-rgb:          110, 231, 168;
+  --tva-cream-rgb:          221, 247, 233;
+  --tva-paper-rgb:          184, 223, 201;
+  --tva-olive-rgb:          62, 110, 86;
+  --color-ink-rgb:          5, 12, 8;
+
+  --color-ink:              #050C08;
+  --color-border-panel-tone:#2A5741;
+  --color-border-mid:       #254D3A;
+  --color-border-dim:       #1E3F30;
+
+  --color-bg-deep:          #0F1F18;
+  --color-bg-elevated:      #13281F;
+  --color-surface-header:   #10221A;
+  --color-surface-sub:      #12261D;
+  --color-bg-panel:         rgba(21, 43, 33, 0.84);
+  --color-bg-panel-alt:     rgba(28, 56, 43, 0.88);
+  --color-bg-navbar:        rgba(14, 29, 22, 0.88);
+  --color-bg-navbar-scrolled: rgba(21, 43, 33, 0.96);
+  --color-bg-breadcrumb:    rgba(11, 23, 18, 0.84);
+  --color-bg-overlay:       rgba(5, 12, 8, 0.84);
+  --color-bg-boot:          rgba(8, 17, 13, 0.94);
+  --color-bg-paper-dark:    #9ACBA9;
+  --color-bg-code:          #07100C;
+  --color-scrollbar-track:  #08120D;
+  --color-scrollbar-border: #204232;
+  --color-scanline-tint:    rgba(4, 10, 7, 0.2);
+  --color-shadow-deep:      rgba(4, 10, 7, 0.74);
+
+  --color-text-secondary:   #B7DFCA;
+  --color-text-muted:       #81B89A;
+  --color-text-paper-muted: #193829;
+  --color-paper-placeholder:#224A36;
+
+  --color-accent-magenta:   #2DD4BF;
+  --color-accent-lime:      #74C69D;
+  --sev-low:                #5EA07E;
+  --sev-low-border:         #72BA95;
+}
+
 /* Global Reduce-Effects Mode (in-memory toggle) */
 :root[data-reduce-effects="true"] {
   --glass-blur: 0px;
-  --color-bg-panel: #3B2A1E;
+  --color-bg-panel: var(--tva-panel);
   --glow-cyan: none;
   --glow-medium: none;
   --glow-high: none;

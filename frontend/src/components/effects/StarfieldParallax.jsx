@@ -4,19 +4,30 @@
 
 import { useEffect, useRef } from 'react';
 import { useEffects } from '../../hooks/useEffects';
+import { useTheme } from '../../hooks/useTheme';
+import { THEME_CANVAS_PALETTES } from '../../config/themeConfig';
 
 const STAR_COUNT = 260;
 const FIELD_DEPTH = 900;
 const FIELD_SPREAD = 1100;
-const PALETTE = ['#EFE0C2', '#F2A93B', '#D9732B', '#D8C49A', '#6B6B3A'];
 
 export function StarfieldParallax() {
   const canvasRef = useRef(null);
   const { reduceEffects } = useEffects();
+  const { theme } = useTheme();
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || reduceEffects) return undefined;
+
+    const palette = THEME_CANVAS_PALETTES[theme] || THEME_CANVAS_PALETTES.tva;
+    const starColors = [
+      palette.creamHex,
+      palette.amberHex,
+      palette.accentHex,
+      palette.paperHex,
+      palette.oliveHex,
+    ];
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return undefined;
@@ -43,7 +54,7 @@ export function StarfieldParallax() {
       y: (Math.random() - 0.5) * FIELD_SPREAD,
       z: initial ? 60 + Math.random() * (FIELD_DEPTH - 60) : FIELD_DEPTH,
       pz: FIELD_DEPTH,
-      color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
+      color: starColors[Math.floor(Math.random() * starColors.length)],
     });
 
     const stars = Array.from({ length: STAR_COUNT }, () => makeStar(true));
@@ -80,7 +91,7 @@ export function StarfieldParallax() {
       ctx.save();
 
       // Perspective horizon glow line + circular dial crosshair motif
-      ctx.strokeStyle = 'rgba(242, 169, 59, 0.18)';
+      ctx.strokeStyle = `rgba(${palette.amberRgb}, 0.18)`;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(0, horizonY);
@@ -89,20 +100,20 @@ export function StarfieldParallax() {
 
       // Subtle analog telemetry dial rings behind the vanishing point
       for (const radius of [90, 175, 265]) {
-        ctx.strokeStyle = 'rgba(217, 115, 43, 0.1)';
+        ctx.strokeStyle = `rgba(${palette.accentRgb}, 0.1)`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(vanishX, vanishY, radius, 0, Math.PI * 2);
         ctx.stroke();
       }
 
-      // Converging longitudinal rays (burnt orange + olive)
+      // Converging longitudinal rays
       const cols = 14;
       for (let i = -cols; i <= cols; i += 1) {
         const isCenterAxis = i === 0 || i % 4 === 0;
         ctx.strokeStyle = isCenterAxis
-          ? 'rgba(242, 169, 59, 0.16)'
-          : 'rgba(217, 115, 43, 0.12)';
+          ? `rgba(${palette.amberRgb}, 0.16)`
+          : `rgba(${palette.accentRgb}, 0.12)`;
         ctx.lineWidth = isCenterAxis ? 1.15 : 0.85;
         ctx.beginPath();
         ctx.moveTo(vanishX + i * 26, horizonY);
@@ -118,8 +129,8 @@ export function StarfieldParallax() {
         const y = horizonY + depthT * floorHeight;
         const alpha = 0.05 + depthT * 0.14;
         ctx.strokeStyle = r % 2 === 0
-          ? `rgba(242, 169, 59, ${alpha.toFixed(3)})`
-          : `rgba(107, 107, 58, ${(alpha * 1.25).toFixed(3)})`;
+          ? `rgba(${palette.amberRgb}, ${alpha.toFixed(3)})`
+          : `rgba(${palette.oliveRgb}, ${(alpha * 1.25).toFixed(3)})`;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, y);
@@ -224,7 +235,7 @@ export function StarfieldParallax() {
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [reduceEffects]);
+  }, [reduceEffects, theme]);
 
   if (reduceEffects) return null;
 

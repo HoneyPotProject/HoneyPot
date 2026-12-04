@@ -48,9 +48,9 @@ export function TwinkleSparkle({ alt = false, size = 18 }) {
       <svg width={size} height={size} viewBox="0 0 16 16" fill="none">
         <path
           d="M8 0L9.5 6.5L16 8L9.5 9.5L8 16L6.5 9.5L0 8L6.5 6.5L8 0Z"
-          fill={alt ? '#D9732B' : '#F2A93B'}
+          fill={alt ? 'var(--tva-accent)' : 'var(--tva-amber)'}
         />
-        <rect x="7" y="7" width="2" height="2" fill="#EFE0C2" />
+        <rect x="7" y="7" width="2" height="2" fill="var(--tva-cream)" />
       </svg>
     </span>
   );
@@ -62,22 +62,22 @@ export function PixelStarship({ size = 28 }) {
     <span className={styles.starshipWrap} aria-hidden="true">
       <svg width={size} height={size} viewBox="0 0 16 16" fill="none" shapeRendering="crispEdges">
         {/* Nose & fuselage */}
-        <rect x="7" y="1" width="2" height="2" fill="#F2A93B" />
-        <rect x="6" y="3" width="4" height="3" fill="#EFE0C2" />
-        <rect x="7" y="4" width="2" height="2" fill="#D9732B" />
-        <rect x="5" y="6" width="6" height="4" fill="#D8C49A" />
+        <rect x="7" y="1" width="2" height="2" fill="var(--tva-amber)" />
+        <rect x="6" y="3" width="4" height="3" fill="var(--tva-cream)" />
+        <rect x="7" y="4" width="2" height="2" fill="var(--tva-accent)" />
+        <rect x="5" y="6" width="6" height="4" fill="var(--tva-paper)" />
         {/* Wings + trim */}
-        <rect x="2" y="8" width="3" height="3" fill="#6B6B3A" />
-        <rect x="11" y="8" width="3" height="3" fill="#6B6B3A" />
-        <rect x="1" y="9" width="1" height="3" fill="#D9732B" />
-        <rect x="14" y="9" width="1" height="3" fill="#D9732B" />
-        <rect x="2" y="6" width="1" height="2" fill="#F2A93B" />
-        <rect x="13" y="6" width="1" height="2" fill="#F2A93B" />
+        <rect x="2" y="8" width="3" height="3" fill="var(--tva-olive)" />
+        <rect x="11" y="8" width="3" height="3" fill="var(--tva-olive)" />
+        <rect x="1" y="9" width="1" height="3" fill="var(--tva-accent)" />
+        <rect x="14" y="9" width="1" height="3" fill="var(--tva-accent)" />
+        <rect x="2" y="6" width="1" height="2" fill="var(--tva-amber)" />
+        <rect x="13" y="6" width="1" height="2" fill="var(--tva-amber)" />
         {/* Base */}
-        <rect x="6" y="10" width="4" height="2" fill="#1F140E" />
-        <rect x="6" y="12" width="1" height="3" fill="#D9732B" />
-        <rect x="9" y="12" width="1" height="3" fill="#D9732B" />
-        <rect x="7" y="12" width="2" height="2" fill="#F2A93B" />
+        <rect x="6" y="10" width="4" height="2" fill="var(--tva-bg)" />
+        <rect x="6" y="12" width="1" height="3" fill="var(--tva-accent)" />
+        <rect x="9" y="12" width="1" height="3" fill="var(--tva-accent)" />
+        <rect x="7" y="12" width="2" height="2" fill="var(--tva-amber)" />
       </svg>
     </span>
   );
@@ -89,9 +89,9 @@ export function WireframeGlobe({ size = 34 }) {
       <svg width={size} height={size} viewBox="0 0 36 36" fill="none">
         <defs>
           <linearGradient id="hui-wire" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#F2A93B" />
-            <stop offset="55%" stopColor="#D8C49A" />
-            <stop offset="100%" stopColor="#D9732B" />
+            <stop offset="0%" stopColor="var(--tva-amber)" />
+            <stop offset="55%" stopColor="var(--tva-paper)" />
+            <stop offset="100%" stopColor="var(--tva-accent)" />
           </linearGradient>
         </defs>
         <circle cx="18" cy="18" r="15" stroke="url(#hui-wire)" strokeWidth="1.6" />

@@ -17,9 +17,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   outline: 1.5px solid var(--tva-accent);
-  background: rgba(242, 169, 59, 0.08);
+  background: rgba(var(--tva-amber-rgb), 0.08);
   color: var(--tva-amber);
 }
 
@@ -27,7 +27,7 @@
   position: absolute;
   inset: -7px;
   border-radius: 50%;
-  border: 1.5px dashed rgba(242, 169, 59, 0.45);
+  border: 1.5px dashed rgba(var(--tva-amber-rgb), 0.45);
   @media (prefers-reduced-motion: no-preference) {
     animation: radarSpin 16s linear infinite;
   }

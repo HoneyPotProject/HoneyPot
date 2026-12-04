@@ -2,11 +2,11 @@
 .card {
   position: relative;
   background: var(--tva-paper);
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   border-top: 4px solid var(--tva-accent);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-2);
-  color: #1F140E;
+  color: var(--color-text-inverse);
   transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 

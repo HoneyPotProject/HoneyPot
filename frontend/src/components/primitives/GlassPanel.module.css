@@ -5,10 +5,10 @@
   background-color: var(--color-bg-panel);
   background-image:
     var(--grain-tile),
-    linear-gradient(180deg, rgba(216, 196, 154, 0.06) 0%, transparent 36%);
+    linear-gradient(180deg, rgba(var(--tva-paper-rgb), 0.06) 0%, transparent 36%);
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
-  border: 2px solid #755339;
+  border: 2px solid var(--color-border-panel-tone);
   border-top: 4px solid var(--tva-accent);
   border-radius: var(--radius-md);
   color: var(--tva-cream);
@@ -23,8 +23,8 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  border-right: 3px solid rgba(217, 115, 43, 0.32);
-  border-bottom: 3px solid rgba(217, 115, 43, 0.32);
+  border-right: 3px solid rgba(var(--tva-accent-rgb), 0.32);
+  border-bottom: 3px solid rgba(var(--tva-accent-rgb), 0.32);
   transform: translate(3px, 3px);
   pointer-events: none;
   z-index: -1;

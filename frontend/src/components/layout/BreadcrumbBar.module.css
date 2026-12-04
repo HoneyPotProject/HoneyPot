@@ -3,8 +3,8 @@
 .bar {
   position: relative;
   z-index: var(--z-nav);
-  background: rgba(31, 20, 14, 0.82);
-  border-bottom: 2px solid #5B402D;
+  background: var(--color-bg-breadcrumb);
+  border-bottom: 2px solid var(--color-border-dim);
   padding: 6px var(--space-5);
 }
 
@@ -53,7 +53,7 @@
   padding: 4px 10px;
   border-radius: var(--radius-xs);
   background: var(--tva-panel);
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   box-shadow: var(--shadow-1);
   color: var(--tva-cream);
   font-family: var(--font-mono);
@@ -77,13 +77,13 @@
 
 .chip:active {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 #120B07;
+  box-shadow: 1px 1px 0 var(--color-ink);
 }
 
 .chipCurrent {
   background: var(--tva-paper);
-  border-color: #120B07;
-  color: #1F140E;
+  border-color: var(--color-ink);
+  color: var(--color-text-inverse);
   font-weight: 700;
   cursor: default;
   view-transition-name: breadcrumb-current;
@@ -94,7 +94,7 @@
 
 .chipCurrent:hover {
   transform: none;
-  color: #1F140E;
+  color: var(--color-text-inverse);
 }
 
 @keyframes crumbGlow {
@@ -116,7 +116,7 @@
   height: 26px;
   border-radius: var(--radius-xs);
   background: var(--tva-panel);
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   box-shadow: var(--shadow-1);
   color: var(--tva-paper);
 }
@@ -134,9 +134,9 @@
   height: 26px;
   border-radius: var(--radius-xs);
   background: var(--tva-paper);
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   box-shadow: var(--shadow-1);
-  color: #1F140E;
+  color: var(--color-text-inverse);
 }
 
 .copyBtn:hover {
@@ -151,7 +151,7 @@
   padding: 6px;
   border-radius: var(--radius-sm);
   background: var(--tva-panel);
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   outline: 1px solid var(--tva-accent);
   box-shadow: var(--shadow-3);
   z-index: var(--z-popover);
@@ -179,8 +179,8 @@
 .dropdownItem:hover,
 .dropdownItemFocused {
   background: var(--tva-paper);
-  border-color: #120B07;
-  color: #1F140E;
+  border-color: var(--color-ink);
+  color: var(--color-text-inverse);
 }
 
 @media (max-width: 768px) {

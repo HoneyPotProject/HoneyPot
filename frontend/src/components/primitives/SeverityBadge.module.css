@@ -13,7 +13,7 @@
   letter-spacing: 0.07em;
   text-transform: uppercase;
   white-space: nowrap;
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   box-shadow: var(--shadow-1);
 }
 
@@ -34,14 +34,14 @@
 /* Medium = amber */
 .medium {
   background: var(--tva-amber);
-  color: #1F140E;
+  color: var(--color-text-inverse);
   box-shadow: var(--shadow-1), var(--glow-medium);
 }
 
 /* High = burnt orange */
 .high {
   background: var(--tva-accent);
-  color: #1F140E;
+  color: var(--color-on-accent);
   box-shadow: var(--shadow-1), var(--glow-high);
 }
 

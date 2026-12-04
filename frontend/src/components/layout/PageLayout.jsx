@@ -4,15 +4,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
+  Check,
   ChevronDown,
   Command,
   LogOut,
   Menu,
+  Palette,
   Sparkles,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useEffects } from '../../hooks/useEffects';
+import { useTheme } from '../../hooks/useTheme';
 import { apiRequest } from '../../services/api';
 import { TOP_LEVEL_ROUTES, getActiveTopRoute } from '../../config/routeConfig';
 import { navigateWithTransition } from '../../utils/viewTransition';
@@ -26,20 +29,24 @@ import styles from './PageLayout.module.css';
 export function PageLayout({ children }) {
   const { user, logout } = useAuth();
   const { reduceEffects, toggleReduceEffects } = useEffects();
+  const { theme, setTheme, themes } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
 
   const [scrolled, setScrolled] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [backendStatus, setBackendStatus] = useState('reconnecting');
 
   const navItemRefs = useRef(new Map());
   const slidingBarRef = useRef(null);
   const menuWrapRef = useRef(null);
+  const themeWrapRef = useRef(null);
 
   const activeTop = getActiveTopRoute(location);
+  const activeTheme = themes.find((t) => t.id === theme) || themes[0];
 
   // Scroll-aware navbar depth
   useEffect(() => {
@@ -61,16 +68,22 @@ export function PageLayout({ children }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Close user dropdown on outside click or Escape
+  // Close user & theme dropdowns on outside click or Escape
   useEffect(() => {
-    if (!menuOpen) return undefined;
+    if (!menuOpen && !themeMenuOpen) return undefined;
     const onPointerDown = (e) => {
-      if (menuWrapRef.current && !menuWrapRef.current.contains(e.target)) {
+      if (menuOpen && menuWrapRef.current && !menuWrapRef.current.contains(e.target)) {
         setMenuOpen(false);
+      }
+      if (themeMenuOpen && themeWrapRef.current && !themeWrapRef.current.contains(e.target)) {
+        setThemeMenuOpen(false);
       }
     };
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        setThemeMenuOpen(false);
+      }
     };
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
@@ -78,7 +91,7 @@ export function PageLayout({ children }) {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, themeMenuOpen]);
 
   // Honest backend health status via /api/health
   useEffect(() => {
@@ -195,6 +208,71 @@ export function PageLayout({ children }) {
               <span className={`hud-label ${styles.statusLabel}`}>{statusText}</span>
             </div>
 
+            <div ref={themeWrapRef} className={styles.themeWrap}>
+              <button
+                type="button"
+                className={styles.themeBtn}
+                onClick={() => {
+                  setMenuOpen(false);
+                  setThemeMenuOpen((o) => !o);
+                }}
+                aria-expanded={themeMenuOpen}
+                aria-haspopup="menu"
+                aria-label={`Change color theme (current: ${activeTheme.shortLabel})`}
+                title={`Theme: ${activeTheme.label}`}
+              >
+                <Palette size={13} aria-hidden="true" />
+                <span
+                  className={styles.themeSwatch}
+                  style={{ background: activeTheme.swatch }}
+                  aria-hidden="true"
+                />
+                <span className={styles.themeLabel}>{activeTheme.shortLabel}</span>
+              </button>
+
+              {themeMenuOpen && (
+                <div className={styles.themeDropdown} role="menu" aria-label="Color theme">
+                  <div className={styles.themeMenuTitle}>COLOR THEME</div>
+                  {themes.map((item) => {
+                    const isSelected = theme === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={isSelected}
+                        className={[
+                          styles.themeOption,
+                          isSelected ? styles.themeOptionActive : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                        onClick={() => {
+                          setTheme(item.id);
+                          setThemeMenuOpen(false);
+                        }}
+                      >
+                        <span className={styles.themeOptionLeft}>
+                          <span className={styles.themeOptionDots} aria-hidden="true">
+                            <span
+                              className={styles.themeSwatch}
+                              style={{ background: item.swatch }}
+                            />
+                            <span
+                              className={styles.themeSwatch}
+                              style={{ background: item.accentSwatch }}
+                            />
+                          </span>
+                          <span>{item.label}</span>
+                        </span>
+                        {isSelected && <Check size={13} strokeWidth={2.6} aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             <button
               type="button"
               className={styles.cmdBtn}
@@ -209,7 +287,10 @@ export function PageLayout({ children }) {
               <button
                 type="button"
                 className={styles.userTrigger}
-                onClick={() => setMenuOpen((o) => !o)}
+                onClick={() => {
+                  setThemeMenuOpen(false);
+                  setMenuOpen((o) => !o);
+                }}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 aria-label="Operator menu"

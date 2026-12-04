@@ -3,6 +3,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { EffectsProvider1 } from './context/EffectsContext.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { useAuth } from './hooks/useAuth';
 import { PageLayout } from './components/layout/PageLayout';
@@ -130,17 +131,19 @@ function AppRoutes() {
 
 export default function App() {
   return (
-    <EffectsProvider1>
-      <ToastProvider>
-        <BrowserRouter>
-          <AuthProvider>
-            <BlackHoleBackdrop />
-            <AppRoutes />
-            <ToastStack />
-            <BootIntro />
-          </AuthProvider>
-        </BrowserRouter>
-      </ToastProvider>
+    <ThemeProvider>
+      <EffectsProvider1>
+        <ToastProvider>
+          <BrowserRouter>
+            <AuthProvider>
+              <BlackHoleBackdrop />
+              <AppRoutes />
+              <ToastStack />
+              <BootIntro />
+            </AuthProvider>
+          </BrowserRouter>
+        </ToastProvider>
       </EffectsProvider1>
+    </ThemeProvider>
   );
 }

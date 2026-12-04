@@ -66,11 +66,11 @@ export function ThreatRadar({ latestLiveEvent, streamStatus = 'connecting' }) {
         <div className={styles.disc}>
           <div className={[styles.sweep, !isConnected ? styles.sweepIdle : ''].filter(Boolean).join(' ')} />
           <svg viewBox="0 0 100 100" className={styles.svgOverlay}>
-            <circle cx="50" cy="50" r="16" fill="none" stroke="rgba(242,169,59,0.28)" strokeWidth="0.9" />
-            <circle cx="50" cy="50" r="32" fill="none" stroke="rgba(242,169,59,0.3)" strokeWidth="0.9" strokeDasharray="3 2" />
-            <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(217,115,43,0.45)" strokeWidth="1" />
-            <line x1="50" y1="2" x2="50" y2="98" stroke="rgba(242,169,59,0.22)" strokeWidth="0.8" />
-            <line x1="2" y1="50" x2="98" y2="50" stroke="rgba(242,169,59,0.22)" strokeWidth="0.8" />
+            <circle cx="50" cy="50" r="16" fill="none" stroke="var(--tva-amber)" strokeOpacity="0.28" strokeWidth="0.9" />
+            <circle cx="50" cy="50" r="32" fill="none" stroke="var(--tva-amber)" strokeOpacity="0.3" strokeWidth="0.9" strokeDasharray="3 2" />
+            <circle cx="50" cy="50" r="46" fill="none" stroke="var(--tva-accent)" strokeOpacity="0.45" strokeWidth="1" />
+            <line x1="50" y1="2" x2="50" y2="98" stroke="var(--tva-amber)" strokeOpacity="0.22" strokeWidth="0.8" />
+            <line x1="2" y1="50" x2="98" y2="50" stroke="var(--tva-amber)" strokeOpacity="0.22" strokeWidth="0.8" />
           </svg>
 
           {pings.map((p) => (

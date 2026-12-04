@@ -6,25 +6,23 @@
 
 import { useEffect, useRef } from 'react';
 import { useEffects } from '../../hooks/useEffects';
-
-const COLOR_OUTER_AMBER = '#F2A93B';
-const COLOR_BURNT_ORANGE = '#D9732B';
-const COLOR_CREAM = '#EFE0C2';
-const COLOR_ALT_RED = '#A84A32';
-const PARTICLE_COLORS = [COLOR_CREAM, COLOR_OUTER_AMBER, COLOR_BURNT_ORANGE];
+import { useTheme } from '../../hooks/useTheme';
+import { THEME_CANVAS_PALETTES } from '../../config/themeConfig';
 
 const DISK_TILT_ANGLE = -0.3;
 const DISK_Y_SQUASH = 0.28;
 const INCURSION_CYCLE_SEC = 30;
 const REDUCED_MOTION_SNAPSHOT_SEC = 13.4; // Close-approach still with warm proximity cracks
 
-const DISK_BANDS = [
-  { rMult: 1.24, width: 7,  alpha: 0.42, color: COLOR_CREAM,        speed: 0.14,  dash: [52, 24, 28, 18] },
-  { rMult: 1.46, width: 12, alpha: 0.5,  color: COLOR_OUTER_AMBER,  speed: 0.105, dash: [76, 26, 40, 22] },
-  { rMult: 1.74, width: 15, alpha: 0.42, color: COLOR_BURNT_ORANGE, speed: 0.08,  dash: [90, 32, 54, 26] },
-  { rMult: 2.08, width: 11, alpha: 0.28, color: COLOR_OUTER_AMBER,  speed: 0.06,  dash: [66, 38, 36, 30] },
-  { rMult: 2.44, width: 7,  alpha: 0.18, color: COLOR_BURNT_ORANGE, speed: 0.045, dash: [48, 44, 26, 36] },
-];
+function buildDiskBands(palette) {
+  return [
+    { rMult: 1.24, width: 7,  alpha: 0.42, color: palette.creamHex,  speed: 0.14,  dash: [52, 24, 28, 18] },
+    { rMult: 1.46, width: 12, alpha: 0.5,  color: palette.amberHex,  speed: 0.105, dash: [76, 26, 40, 22] },
+    { rMult: 1.74, width: 15, alpha: 0.42, color: palette.accentHex, speed: 0.08,  dash: [90, 32, 54, 26] },
+    { rMult: 2.08, width: 11, alpha: 0.28, color: palette.amberHex,  speed: 0.06,  dash: [66, 38, 36, 30] },
+    { rMult: 2.44, width: 7,  alpha: 0.18, color: palette.accentHex, speed: 0.045, dash: [48, 44, 26, 36] },
+  ];
+}
 
 // Deterministic landmass blobs in normalized [-1..1] planet coordinates
 const CONTINENTS_PRIMARY = [
@@ -62,7 +60,9 @@ const smoothstep = (t) => {
 
 export function BlackHoleBackdrop() {
   const canvasRef = useRef(null);
+  const elapsedRef = useRef(0);
   const { reduceEffects } = useEffects();
+  const { theme } = useTheme();
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -70,6 +70,10 @@ export function BlackHoleBackdrop() {
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return undefined;
+
+    const palette = THEME_CANVAS_PALETTES[theme] || THEME_CANVAS_PALETTES.tva;
+    const diskBands = buildDiskBands(palette);
+    const particleColors = [palette.creamHex, palette.amberHex, palette.accentHex];
 
     const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
     let prefersReduced = motionQuery.matches;
@@ -105,15 +109,15 @@ export function BlackHoleBackdrop() {
         const speedMult = 0.45 + ((i * 37) % 100) / 100;
         const sizeMult = 0.08 + ((i * 23) % 60) / 420;
         const spin = ((i % 2 === 0 ? 1 : -1) * (0.25 + ((i * 19) % 50) / 100));
-        const palette = isAlt
-          ? [COLOR_ALT_RED, COLOR_BURNT_ORANGE, COLOR_OUTER_AMBER]
-          : ['#56653E', '#35505C', COLOR_BURNT_ORANGE];
+        const fragPalette = isAlt
+          ? [palette.altRedHex, palette.accentHex, palette.amberHex]
+          : palette.primaryFragments;
         list.push({
           angle,
           speedMult,
           sizeMult,
           spin,
-          color: palette[i % palette.length],
+          color: fragPalette[i % fragPalette.length],
           glow: i % 3 === 0,
         });
       }
@@ -137,7 +141,7 @@ export function BlackHoleBackdrop() {
         infallSpeed: (isMobile ? 2.4 : 3.4) + Math.random() * 3.2,
         size: (isMobile ? 0.95 : 1.2) + Math.random() * 1.2,
         alpha: 0.18 + Math.random() * 0.36,
-        color: PARTICLE_COLORS[Math.floor(Math.random() * PARTICLE_COLORS.length)],
+        color: particleColors[Math.floor(Math.random() * particleColors.length)],
       };
     };
 
@@ -174,7 +178,7 @@ export function BlackHoleBackdrop() {
 
     resize();
 
-    let elapsed = 0;
+    let elapsed = elapsedRef.current;
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -190,10 +194,10 @@ export function BlackHoleBackdrop() {
 
       const sheetRadius = horizonR * 2.95;
       const diskGrad = ctx.createRadialGradient(0, 0, horizonR * 1.04, 0, 0, sheetRadius);
-      diskGrad.addColorStop(0, 'rgba(239, 224, 194, 0.34)');
-      diskGrad.addColorStop(0.24, 'rgba(242, 169, 59, 0.28)');
-      diskGrad.addColorStop(0.56, 'rgba(217, 115, 43, 0.16)');
-      diskGrad.addColorStop(1, 'rgba(31, 20, 14, 0)');
+      diskGrad.addColorStop(0, `rgba(${palette.creamRgb}, 0.34)`);
+      diskGrad.addColorStop(0.24, `rgba(${palette.amberRgb}, 0.28)`);
+      diskGrad.addColorStop(0.56, `rgba(${palette.accentRgb}, 0.16)`);
+      diskGrad.addColorStop(1, `rgba(${palette.bgRgb}, 0)`);
 
       ctx.fillStyle = diskGrad;
       ctx.beginPath();
@@ -202,7 +206,7 @@ export function BlackHoleBackdrop() {
       ctx.closePath();
       ctx.fill();
 
-      for (const band of DISK_BANDS) {
+      for (const band of diskBands) {
         const r = horizonR * band.rMult;
         const rotOffset = phaseTime * band.speed;
         ctx.save();
@@ -220,7 +224,7 @@ export function BlackHoleBackdrop() {
 
       ctx.save();
       ctx.globalAlpha = isFrontHalf ? 0.16 : 0.1;
-      ctx.strokeStyle = COLOR_CREAM;
+      ctx.strokeStyle = palette.creamHex;
       ctx.lineWidth = 1;
       ctx.setLineDash([4, 14]);
       ctx.lineDashOffset = -phaseTime * 14;
@@ -296,10 +300,10 @@ export function BlackHoleBackdrop() {
 
       const outerR = horizonR * 4.5;
       const outerGlow = ctx.createRadialGradient(cx, cy, horizonR * 0.85, cx, cy, outerR);
-      outerGlow.addColorStop(0, 'rgba(242, 169, 59, 0.24)');
-      outerGlow.addColorStop(0.28, 'rgba(217, 115, 43, 0.14)');
-      outerGlow.addColorStop(0.6, 'rgba(107, 107, 58, 0.04)');
-      outerGlow.addColorStop(1, 'rgba(31, 20, 14, 0)');
+      outerGlow.addColorStop(0, `rgba(${palette.amberRgb}, 0.24)`);
+      outerGlow.addColorStop(0.28, `rgba(${palette.accentRgb}, 0.14)`);
+      outerGlow.addColorStop(0.6, `rgba(${palette.oliveRgb}, 0.04)`);
+      outerGlow.addColorStop(1, `rgba(${palette.bgRgb}, 0)`);
       ctx.fillStyle = outerGlow;
       ctx.beginPath();
       ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
@@ -313,10 +317,10 @@ export function BlackHoleBackdrop() {
         cy,
         horizonR * 1.55
       );
-      lensGrad.addColorStop(0, 'rgba(239, 224, 194, 0.28)');
-      lensGrad.addColorStop(0.35, 'rgba(242, 169, 59, 0.16)');
-      lensGrad.addColorStop(0.72, 'rgba(217, 115, 43, 0.06)');
-      lensGrad.addColorStop(1, 'rgba(31, 20, 14, 0)');
+      lensGrad.addColorStop(0, `rgba(${palette.creamRgb}, 0.28)`);
+      lensGrad.addColorStop(0.35, `rgba(${palette.amberRgb}, 0.16)`);
+      lensGrad.addColorStop(0.72, `rgba(${palette.accentRgb}, 0.06)`);
+      lensGrad.addColorStop(1, `rgba(${palette.bgRgb}, 0)`);
       ctx.fillStyle = lensGrad;
       ctx.beginPath();
       ctx.arc(cx, cy, horizonR * 1.55, 0, Math.PI * 2);
@@ -330,13 +334,13 @@ export function BlackHoleBackdrop() {
       ctx.arc(cx, cy, horizonR, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(242, 169, 59, 0.55)';
+      ctx.strokeStyle = `rgba(${palette.amberRgb}, 0.55)`;
       ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.arc(cx, cy, horizonR + 1, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = COLOR_CREAM;
+      ctx.strokeStyle = palette.creamHex;
       ctx.lineWidth = 1.35;
       ctx.beginPath();
       ctx.arc(cx, cy, horizonR + 0.5, 0, Math.PI * 2);
@@ -363,13 +367,13 @@ export function BlackHoleBackdrop() {
       const haloR = r * 1.42;
       const halo = ctx.createRadialGradient(x, y, r * 0.85, x, y, haloR);
       if (isAltUniverse) {
-        halo.addColorStop(0, 'rgba(217, 115, 43, 0.36)');
-        halo.addColorStop(0.6, 'rgba(168, 74, 50, 0.14)');
+        halo.addColorStop(0, `rgba(${palette.accentRgb}, 0.36)`);
+        halo.addColorStop(0.6, `rgba(${palette.altRedRgb}, 0.14)`);
       } else {
-        halo.addColorStop(0, 'rgba(242, 169, 59, 0.28)');
-        halo.addColorStop(0.6, 'rgba(107, 107, 58, 0.1)');
+        halo.addColorStop(0, `rgba(${palette.amberRgb}, 0.28)`);
+        halo.addColorStop(0.6, `rgba(${palette.oliveRgb}, 0.1)`);
       }
-      halo.addColorStop(1, 'rgba(31, 20, 14, 0)');
+      halo.addColorStop(1, `rgba(${palette.bgRgb}, 0)`);
       ctx.fillStyle = halo;
       ctx.beginPath();
       ctx.arc(x, y, haloR, 0, Math.PI * 2);
@@ -381,7 +385,7 @@ export function BlackHoleBackdrop() {
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.clip();
 
-      // Base ocean sphere gradient (warm TVA-compatible tones; reddish-amber tint for alternate Earth)
+      // Base ocean sphere gradient (theme-matched; distinct alternate Earth tint)
       const oceanGrad = ctx.createRadialGradient(
         x - r * 0.28,
         y - r * 0.28,
@@ -391,20 +395,20 @@ export function BlackHoleBackdrop() {
         r * 1.05
       );
       if (isAltUniverse) {
-        oceanGrad.addColorStop(0, '#9E4B33');
-        oceanGrad.addColorStop(0.65, '#642A1E');
-        oceanGrad.addColorStop(1, '#2D140E');
+        oceanGrad.addColorStop(0, palette.altOcean[0]);
+        oceanGrad.addColorStop(0.65, palette.altOcean[1]);
+        oceanGrad.addColorStop(1, palette.altOcean[2]);
       } else {
-        oceanGrad.addColorStop(0, '#446A78');
-        oceanGrad.addColorStop(0.65, '#26414D');
-        oceanGrad.addColorStop(1, '#14232A');
+        oceanGrad.addColorStop(0, palette.primaryOcean[0]);
+        oceanGrad.addColorStop(0.65, palette.primaryOcean[1]);
+        oceanGrad.addColorStop(1, palette.primaryOcean[2]);
       }
       ctx.fillStyle = oceanGrad;
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
 
       // Slowly drifting procedural continents
       const continents = isAltUniverse ? CONTINENTS_ALT : CONTINENTS_PRIMARY;
-      ctx.fillStyle = isAltUniverse ? '#D9732B' : '#6B6B3A';
+      ctx.fillStyle = isAltUniverse ? palette.accentHex : palette.oliveHex;
       for (const c of continents) {
         const cxOffset = ((c.x + driftOffset + 1.4) % 2.2) - 1.1;
         ctx.save();
@@ -417,7 +421,7 @@ export function BlackHoleBackdrop() {
       }
 
       // Soft cream atmospheric cloud wisps
-      ctx.fillStyle = isAltUniverse ? 'rgba(242, 169, 59, 0.2)' : 'rgba(239, 224, 194, 0.24)';
+      ctx.fillStyle = isAltUniverse ? `rgba(${palette.amberRgb}, 0.2)` : `rgba(${palette.creamRgb}, 0.24)`;
       for (let i = -1; i <= 1; i += 1) {
         ctx.save();
         ctx.translate(x + ((i * 0.35 + driftOffset * 1.3) % 1.2 - 0.3) * r, y + i * 0.34 * r);
@@ -441,17 +445,17 @@ export function BlackHoleBackdrop() {
           });
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
-          ctx.strokeStyle = COLOR_BURNT_ORANGE;
+          ctx.strokeStyle = palette.accentHex;
           ctx.globalAlpha = alpha * crackLevel * 0.85;
           ctx.lineWidth = Math.max(2.2, r * 0.085);
           ctx.stroke();
 
-          ctx.strokeStyle = COLOR_OUTER_AMBER;
+          ctx.strokeStyle = palette.amberHex;
           ctx.globalAlpha = alpha * crackLevel;
           ctx.lineWidth = Math.max(1.2, r * 0.045);
           ctx.stroke();
 
-          ctx.strokeStyle = COLOR_CREAM;
+          ctx.strokeStyle = palette.creamHex;
           ctx.globalAlpha = alpha * crackLevel * 0.7;
           ctx.lineWidth = Math.max(0.6, r * 0.02);
           ctx.stroke();
@@ -477,7 +481,7 @@ export function BlackHoleBackdrop() {
       ctx.restore(); // end sphere clip
 
       // Subtle rim stroke
-      ctx.strokeStyle = isAltUniverse ? 'rgba(242, 169, 59, 0.52)' : 'rgba(239, 224, 194, 0.42)';
+      ctx.strokeStyle = isAltUniverse ? `rgba(${palette.amberRgb}, 0.52)` : `rgba(${palette.creamRgb}, 0.42)`;
       ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -508,12 +512,12 @@ export function BlackHoleBackdrop() {
           bx - (dx / len) * (r * 0.72),
           by - (dy / len) * (r * 0.72)
         );
-        ctx.strokeStyle = COLOR_BURNT_ORANGE;
+        ctx.strokeStyle = palette.accentHex;
         ctx.globalAlpha = baseAlpha * intensity * 0.72;
         ctx.lineWidth = 2.6;
         ctx.stroke();
 
-        ctx.strokeStyle = COLOR_CREAM;
+        ctx.strokeStyle = palette.creamHex;
         ctx.globalAlpha = baseAlpha * intensity * 0.65;
         ctx.lineWidth = 1;
         ctx.stroke();
@@ -599,10 +603,10 @@ export function BlackHoleBackdrop() {
           const smoothFlash = bell * bell * 0.42;
           const flashR = r * (1.8 + flashPhase * 2.6);
           const flashGrad = ctx.createRadialGradient(meetX, meetY, 0, meetX, meetY, flashR);
-          flashGrad.addColorStop(0, `rgba(239, 224, 194, ${(smoothFlash * 0.95).toFixed(3)})`);
-          flashGrad.addColorStop(0.32, `rgba(242, 169, 59, ${(smoothFlash * 0.75).toFixed(3)})`);
-          flashGrad.addColorStop(0.68, `rgba(217, 115, 43, ${(smoothFlash * 0.35).toFixed(3)})`);
-          flashGrad.addColorStop(1, 'rgba(31, 20, 14, 0)');
+          flashGrad.addColorStop(0, `rgba(${palette.creamRgb}, ${(smoothFlash * 0.95).toFixed(3)})`);
+          flashGrad.addColorStop(0.32, `rgba(${palette.amberRgb}, ${(smoothFlash * 0.75).toFixed(3)})`);
+          flashGrad.addColorStop(0.68, `rgba(${palette.accentRgb}, ${(smoothFlash * 0.35).toFixed(3)})`);
+          flashGrad.addColorStop(1, `rgba(${palette.bgRgb}, 0)`);
           ctx.fillStyle = flashGrad;
           ctx.beginPath();
           ctx.arc(meetX, meetY, flashR, 0, Math.PI * 2);
@@ -616,13 +620,13 @@ export function BlackHoleBackdrop() {
           const ringAlpha = 0.48 * Math.sin(ringPhase * Math.PI) * (1 - ringPhase * 0.45);
           ctx.save();
           ctx.globalAlpha = ringAlpha;
-          ctx.strokeStyle = COLOR_OUTER_AMBER;
+          ctx.strokeStyle = palette.amberHex;
           ctx.lineWidth = Math.max(1.2, 4.2 * (1 - ringPhase));
           ctx.beginPath();
           ctx.arc(meetX, meetY, ringR, 0, Math.PI * 2);
           ctx.stroke();
 
-          ctx.strokeStyle = COLOR_CREAM;
+          ctx.strokeStyle = palette.creamHex;
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.arc(meetX, meetY, Math.max(2, ringR - 3), 0, Math.PI * 2);
@@ -660,7 +664,7 @@ export function BlackHoleBackdrop() {
             ctx.fill();
 
             if (f.glow) {
-              ctx.strokeStyle = COLOR_OUTER_AMBER;
+              ctx.strokeStyle = palette.amberHex;
               ctx.lineWidth = 1;
               ctx.stroke();
             }
@@ -675,6 +679,7 @@ export function BlackHoleBackdrop() {
 
       if (animateMotion) {
         elapsed += dt;
+        elapsedRef.current = elapsed;
       }
 
       const useReducedStill = prefersReduced || reduceEffects;
@@ -749,7 +754,7 @@ export function BlackHoleBackdrop() {
         motionQuery.removeEventListener('change', onMotionChange);
       }
     };
-  }, [reduceEffects]);
+  }, [reduceEffects, theme]);
 
   return (
     <canvas

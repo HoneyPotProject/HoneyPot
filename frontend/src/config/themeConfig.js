@@ -1,0 +1,163 @@
+// ── themeConfig.js ─────────────────────────────────────────
+// Central theme registry & canvas palette definitions for:
+// 1. 'tva'          (Default — Amber / Walnut)
+// 2. 'blue'         (Cobalt Blue & Slate Navy)
+// 3. 'blue-vivid'   (Saturated Blue — #1C14FF Electric Royal)
+// 4. 'purple'       (Ultraviolet Purple & Obsidian Plum)
+// 5. 'purple-vivid' (Saturated Purple — #A20DDD Electric Violet)
+// 6. 'green'        (Emerald Green & Deep Pine)
+
+export const THEME_STORAGE_KEY = 'hp_theme';
+export const DEFAULT_THEME_ID = 'tva';
+
+export const THEMES = [
+  {
+    id: 'tva',
+    label: 'Amber (Current)',
+    shortLabel: 'Amber',
+    swatch: '#F2A93B',
+    accentSwatch: '#D9732B',
+  },
+  {
+    id: 'blue',
+    label: 'Blue',
+    shortLabel: 'Blue',
+    swatch: '#38BDF8',
+    accentSwatch: '#3B82F6',
+  },
+  {
+    id: 'blue-vivid',
+    label: 'Blue (Vivid)',
+    shortLabel: 'Vivid Blue',
+    swatch: '#7B8BFF',
+    accentSwatch: '#2821FF',
+  },
+  {
+    id: 'purple',
+    label: 'Purple',
+    shortLabel: 'Purple',
+    swatch: '#D896FF',
+    accentSwatch: '#9D6CFF',
+  },
+  {
+    id: 'purple-vivid',
+    label: 'Purple (Vivid)',
+    shortLabel: 'Vivid Purple',
+    swatch: '#E085FF',
+    accentSwatch: '#A20DDD',
+  },
+  {
+    id: 'green',
+    label: 'Green',
+    shortLabel: 'Green',
+    swatch: '#6EE7A8',
+    accentSwatch: '#2EC47A',
+  },
+];
+
+export const VALID_THEME_IDS = new Set(THEMES.map((t) => t.id));
+
+export const THEME_CANVAS_PALETTES = {
+  tva: {
+    bgRgb: '31, 20, 14',
+    accentHex: '#D9732B',
+    accentRgb: '217, 115, 43',
+    amberHex: '#F2A93B',
+    amberRgb: '242, 169, 59',
+    creamHex: '#EFE0C2',
+    creamRgb: '239, 224, 194',
+    paperHex: '#D8C49A',
+    oliveHex: '#6B6B3A',
+    oliveRgb: '107, 107, 58',
+    altRedHex: '#A84A32',
+    altRedRgb: '168, 74, 50',
+    primaryOcean: ['#446A78', '#26414D', '#14232A'],
+    altOcean: ['#9E4B33', '#642A1E', '#2D140E'],
+    primaryFragments: ['#56653E', '#35505C', '#D9732B'],
+  },
+  blue: {
+    bgRgb: '11, 21, 34',
+    accentHex: '#3B82F6',
+    accentRgb: '59, 130, 246',
+    amberHex: '#38BDF8',
+    amberRgb: '56, 189, 248',
+    creamHex: '#E2EEFF',
+    creamRgb: '226, 238, 255',
+    paperHex: '#B9D3EE',
+    oliveHex: '#3B627E',
+    oliveRgb: '59, 98, 126',
+    altRedHex: '#6366F1',
+    altRedRgb: '99, 102, 241',
+    primaryOcean: ['#2F6B94', '#1C4461', '#0D2233'],
+    altOcean: ['#4F46E5', '#312E81', '#181642'],
+    primaryFragments: ['#3B627E', '#1D4ED8', '#38BDF8'],
+  },
+  'blue-vivid': {
+    bgRgb: '5, 7, 28',
+    accentHex: '#2821FF',
+    accentRgb: '40, 33, 255',
+    amberHex: '#7B8BFF',
+    amberRgb: '123, 139, 255',
+    creamHex: '#EAEDFF',
+    creamRgb: '234, 237, 255',
+    paperHex: '#C8D0FF',
+    oliveHex: '#2E388F',
+    oliveRgb: '46, 56, 143',
+    altRedHex: '#6C3BFF',
+    altRedRgb: '108, 59, 255',
+    primaryOcean: ['#2B3CA8', '#1A246E', '#0B1038'],
+    altOcean: ['#4429E0', '#291896', '#12094D'],
+    primaryFragments: ['#2E388F', '#2B3CA8', '#2821FF'],
+  },
+  purple: {
+    bgRgb: '19, 13, 31',
+    accentHex: '#9D6CFF',
+    accentRgb: '157, 108, 255',
+    amberHex: '#D896FF',
+    amberRgb: '216, 150, 255',
+    creamHex: '#EFE6FF',
+    creamRgb: '239, 230, 255',
+    paperHex: '#D4C2F2',
+    oliveHex: '#5E4B80',
+    oliveRgb: '94, 75, 128',
+    altRedHex: '#C04B8A',
+    altRedRgb: '192, 75, 138',
+    primaryOcean: ['#4E5A8A', '#2E3659', '#161A2E'],
+    altOcean: ['#8B3A70', '#582147', '#290E21'],
+    primaryFragments: ['#5E4B80', '#4E5A8A', '#9D6CFF'],
+  },
+  'purple-vivid': {
+    bgRgb: '14, 5, 24',
+    accentHex: '#A20DDD',
+    accentRgb: '162, 13, 221',
+    amberHex: '#E085FF',
+    amberRgb: '224, 133, 255',
+    creamHex: '#F5EBFF',
+    creamRgb: '245, 235, 255',
+    paperHex: '#E6CFFF',
+    oliveHex: '#622B8F',
+    oliveRgb: '98, 43, 143',
+    altRedHex: '#EB2F96',
+    altRedRgb: '235, 47, 150',
+    primaryOcean: ['#612CA6', '#3A1969', '#190833'],
+    altOcean: ['#A81D8A', '#6B0E57', '#330428'],
+    primaryFragments: ['#622B8F', '#612CA6', '#A20DDD'],
+  },
+  green: {
+    bgRgb: '11, 23, 18',
+    accentHex: '#2EC47A',
+    accentRgb: '46, 196, 122',
+    amberHex: '#6EE7A8',
+    amberRgb: '110, 231, 168',
+    creamHex: '#DDF7E9',
+    creamRgb: '221, 247, 233',
+    paperHex: '#B8DFC9',
+    oliveHex: '#3E6E56',
+    oliveRgb: '62, 110, 86',
+    altRedHex: '#2A9D8F',
+    altRedRgb: '42, 157, 143',
+    primaryOcean: ['#2E7059', '#1B4737', '#0C241B'],
+    altOcean: ['#286C6A', '#174342', '#0B2121'],
+    primaryFragments: ['#3E6E56', '#2E7059', '#2EC47A'],
+  },
+};

@@ -5,7 +5,7 @@
   margin: min(12vh, 96px) auto auto;
   padding: 0;
   width: min(600px, 94dvw);
-  border: 3px solid #120B07;
+  border: 3px solid var(--color-ink);
   outline: 1.5px solid var(--tva-accent);
   border-radius: var(--radius-md);
   background: var(--tva-panel);
@@ -30,7 +30,7 @@
 }
 
 .dialog::backdrop {
-  background: rgba(18, 11, 7, 0.82);
+  background: var(--color-bg-overlay);
   backdrop-filter: blur(4px);
   overflow: hidden;
   overscroll-behavior: contain;
@@ -47,7 +47,7 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   background: var(--tva-bg);
-  border-bottom: 2px solid #120B07;
+  border-bottom: 2px solid var(--color-ink);
 }
 
 .searchIcon {
@@ -72,13 +72,13 @@
 .escBadge {
   padding: 3px 8px;
   border-radius: var(--radius-xs);
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   background: var(--tva-paper);
-  color: #1F140E;
+  color: var(--color-text-inverse);
   font-family: var(--font-mono);
   font-size: 0.62rem;
   font-weight: 700;
-  box-shadow: 2px 2px 0 #120B07;
+  box-shadow: 2px 2px 0 var(--color-ink);
 }
 
 .list {
@@ -119,8 +119,8 @@
 .itemActive,
 .item:hover {
   background: var(--tva-paper);
-  border-color: #120B07;
-  color: #1F140E;
+  border-color: var(--color-ink);
+  color: var(--color-text-inverse);
   box-shadow: var(--shadow-1), var(--glow-cyan);
 }
 
@@ -140,7 +140,7 @@
 .item:hover .itemIcon,
 .itemActive .itemHint,
 .item:hover .itemHint {
-  color: #1F140E;
+  color: var(--color-text-inverse);
 }
 
 .itemHint {

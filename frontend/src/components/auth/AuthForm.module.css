@@ -11,7 +11,7 @@
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   background: var(--sev-critical-bg);
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   outline: 1px solid var(--sev-critical-border);
   border-radius: var(--radius-xs);
   color: var(--tva-cream);
@@ -21,7 +21,7 @@
 
 .showPwBtn {
   background: var(--tva-panel);
-  border: 1.5px solid #120B07;
+  border: 1.5px solid var(--color-ink);
   border-radius: var(--radius-xs);
   cursor: pointer;
   padding: 4px 6px;
@@ -31,7 +31,7 @@
 }
 .showPwBtn:hover {
   background: var(--tva-amber);
-  color: #1F140E;
+  color: var(--color-text-inverse);
 }
 
 .strengthWrap {
@@ -49,7 +49,7 @@
   height: 6px;
   flex: 1;
   border-radius: var(--radius-xs);
-  border: 1px solid #120B07;
+  border: 1px solid var(--color-ink);
 }
 .strengthLabel {
   font-family: var(--font-mono);

@@ -5,15 +5,15 @@
   display: grid;
   place-items: center;
   padding: var(--space-4);
-  background: rgba(24, 15, 10, 0.94);
+  background: var(--color-bg-boot);
   animation: bootFadeOut 180ms ease 860ms forwards;
 }
 
 .frame {
   width: min(440px, 100%);
   padding: var(--space-5);
-  background: var(--tva-panel, #3B2A1E);
-  border: 3px solid #120B07;
+  background: var(--tva-panel);
+  border: 3px solid var(--color-ink);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-4);
   display: flex;
@@ -25,10 +25,10 @@
 .badge {
   align-self: flex-start;
   padding: 3px 9px;
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   border-radius: var(--radius-xs);
-  background: var(--tva-paper, #D8C49A);
-  color: #1F140E;
+  background: var(--tva-paper);
+  color: var(--color-text-inverse);
   font-family: var(--font-mono);
   font-size: 0.65rem;
   font-weight: 700;
@@ -47,9 +47,9 @@
 .barTrack {
   width: 100%;
   height: 12px;
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   border-radius: var(--radius-xs);
-  background: #1A100B;
+  background: var(--color-scrollbar-track);
   overflow: hidden;
 }
 
@@ -76,11 +76,11 @@
 }
 
 .skipBtn {
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   border-radius: var(--radius-xs);
   background: var(--tva-paper);
-  color: #1F140E;
-  box-shadow: 2px 2px 0 #120B07;
+  color: var(--color-text-inverse);
+  box-shadow: 2px 2px 0 var(--color-ink);
   font-family: var(--font-mono);
   font-size: 0.66rem;
   font-weight: 700;
@@ -92,7 +92,7 @@
 .skipBtn:hover,
 .skipBtn:focus-visible {
   background: var(--tva-amber);
-  box-shadow: 2px 2px 0 #120B07, var(--glow-cyan);
+  box-shadow: 2px 2px 0 var(--color-ink), var(--glow-cyan);
 }
 
 @keyframes bootSlideIn {

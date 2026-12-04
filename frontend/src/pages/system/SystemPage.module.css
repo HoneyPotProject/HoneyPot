@@ -49,8 +49,8 @@
 .metricBox {
   padding: var(--space-3) var(--space-4);
   background: var(--tva-bg);
-  border: 2px solid #120B07;
-  outline: 1px solid #6E5038;
+  border: 2px solid var(--color-ink);
+  outline: 1px solid var(--color-border-mid);
   border-radius: var(--radius-xs);
   box-shadow: var(--shadow-1);
   display: flex;
@@ -68,8 +68,8 @@
 .tablePanel { overflow: hidden; }
 .tableHead {
   padding: var(--space-4) var(--space-5);
-  border-bottom: 2px solid #120B07;
-  background: rgba(31, 20, 14, 0.45);
+  border-bottom: 2px solid var(--color-ink);
+  background: var(--color-bg-inset-soft);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -87,10 +87,10 @@
   text-transform: uppercase;
   color: var(--tva-amber);
   background: var(--tva-bg);
-  border-bottom: 2px solid #120B07;
+  border-bottom: 2px solid var(--color-ink);
 }
 .table td {
   padding: var(--space-3) var(--space-4);
-  border-bottom: 1px solid rgba(216, 196, 154, 0.18);
+  border-bottom: 1px solid var(--color-border-row);
 }
 .table tr:last-child td { border-bottom: none; }

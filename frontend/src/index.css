@@ -26,14 +26,14 @@ body {
     var(--grain-tile),
     repeating-linear-gradient(
       90deg,
-      rgba(216, 196, 154, 0.03) 0px,
-      rgba(216, 196, 154, 0.03) 1px,
+      rgba(var(--tva-paper-rgb), 0.03) 0px,
+      rgba(var(--tva-paper-rgb), 0.03) 1px,
       transparent 1px,
       transparent 120px
     ),
-    radial-gradient(circle at 14% 12%, rgba(242, 169, 59, 0.12) 0%, transparent 42%),
-    radial-gradient(circle at 86% 20%, rgba(217, 115, 43, 0.11) 0%, transparent 42%),
-    radial-gradient(circle at 50% 92%, rgba(107, 107, 58, 0.14) 0%, transparent 55%);
+    radial-gradient(circle at 14% 12%, rgba(var(--tva-amber-rgb), 0.12) 0%, transparent 42%),
+    radial-gradient(circle at 86% 20%, rgba(var(--tva-accent-rgb), 0.11) 0%, transparent 42%),
+    radial-gradient(circle at 50% 92%, rgba(var(--tva-olive-rgb), 0.14) 0%, transparent 55%);
   background-size: 120px 120px, 120px 120px, 100% 100%, 100% 100%, 100% 100%;
   background-attachment: fixed;
   color: var(--tva-cream);
@@ -52,9 +52,9 @@ body::after {
   background-image:
     repeating-linear-gradient(
       to bottom,
-      rgba(255, 240, 210, 0) 0px,
-      rgba(255, 240, 210, 0) 3px,
-      rgba(12, 7, 4, 0.18) 4px
+      rgba(var(--tva-cream-rgb), 0) 0px,
+      rgba(var(--tva-cream-rgb), 0) 3px,
+      var(--color-scanline-tint) 4px
     );
   opacity: 0.45;
 }
@@ -105,10 +105,10 @@ img, video, svg {
 
 /* ── Retro Brass & Walnut Scrollbar ─────────────────────── */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: #1A100B; border-left: 1px solid #4A3525; }
+::-webkit-scrollbar-track { background: var(--color-scrollbar-track); border-left: 1px solid var(--color-scrollbar-border); }
 ::-webkit-scrollbar-thumb {
   background: var(--tva-accent);
-  border: 2px solid #1A100B;
+  border: 2px solid var(--color-scrollbar-track);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover { background: var(--tva-amber); }
@@ -170,7 +170,7 @@ img, video, svg {
 /* ── Spinner ─────────────────────────────────────────────── */
 .spinner {
   width: 16px; height: 16px;
-  border: 2px solid rgba(242, 169, 59, 0.25);
+  border: 2px solid rgba(var(--tva-amber-rgb), 0.25);
   border-top-color: var(--tva-amber);
   border-radius: 50%;
   @media (prefers-reduced-motion: no-preference) {

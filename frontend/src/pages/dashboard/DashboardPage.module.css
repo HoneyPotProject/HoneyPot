@@ -36,7 +36,7 @@
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-sm);
   background: var(--sev-high-bg);
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   outline: 1px solid var(--sev-high-border);
 }
 
@@ -99,7 +99,7 @@
   padding: 5px 11px;
   border-radius: var(--radius-xs);
   background: var(--tva-paper);
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   box-shadow: var(--shadow-1);
 }
 
@@ -107,7 +107,7 @@
   font-size: 0.8rem;
   font-weight: 700;
   text-transform: capitalize;
-  color: #1F140E;
+  color: var(--color-text-inverse);
 }
 
 .vectorCount {
@@ -132,8 +132,8 @@
   justify-content: space-between;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-xs);
-  background: rgba(31, 20, 14, 0.78);
-  border: 1.5px solid #6E5038;
+  background: var(--color-bg-inset);
+  border: 1.5px solid var(--color-border-mid);
   font-size: 0.85rem;
   color: var(--color-text-secondary);
 }
@@ -150,8 +150,8 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   padding: var(--space-4) var(--space-5);
-  border-bottom: 2px solid #120B07;
-  background: rgba(31, 20, 14, 0.45);
+  border-bottom: 2px solid var(--color-ink);
+  background: var(--color-bg-inset-soft);
 }
 
 .tableWrap {
@@ -173,19 +173,19 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--tva-amber);
-  border-bottom: 2px solid #120B07;
+  border-bottom: 2px solid var(--color-ink);
   background: var(--tva-bg);
   white-space: nowrap;
 }
 
 .tableRow {
-  border-bottom: 1px solid rgba(216, 196, 154, 0.18);
+  border-bottom: 1px solid var(--color-border-row);
   cursor: pointer;
   transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
 .tableRow:last-child { border-bottom: none; }
-.tableRow:hover { background: rgba(242, 169, 59, 0.1); }
+.tableRow:hover { background: rgba(var(--tva-amber-rgb), 0.1); }
 
 .table td {
   padding: var(--space-3) var(--space-4);
@@ -202,7 +202,7 @@
   padding: 2px 7px;
   border-radius: var(--radius-xs);
   background: var(--tva-bg);
-  border: 1.5px solid #6E5038;
+  border: 1.5px solid var(--color-border-mid);
   font-family: var(--font-mono);
   font-size: 0.78rem;
   color: var(--tva-amber);
@@ -214,7 +214,7 @@
   margin-right: 8px;
   border-radius: var(--radius-xs);
   background: var(--tva-olive);
-  border: 1.5px solid #120B07;
+  border: 1.5px solid var(--color-ink);
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 700;

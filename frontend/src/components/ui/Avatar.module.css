@@ -7,7 +7,7 @@
   justify-content: center;
   flex-shrink: 0;
   background: var(--tva-accent);
-  border: 2px solid #120B07;
+  border: 2px solid var(--color-ink);
   box-shadow: var(--shadow-1);
 }
 
@@ -25,7 +25,7 @@
 
 .initials {
   font-weight: 700;
-  color: #1F140E;
+  color: var(--color-on-accent);
   letter-spacing: 0.04em;
   line-height: 1;
   font-family: var(--font-mono);

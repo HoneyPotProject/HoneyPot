@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  border-bottom: 2px solid #120B07;
+  border-bottom: 2px solid var(--color-ink);
   background: var(--tva-bg);
 }
 
@@ -35,8 +35,8 @@
   display: grid;
   place-items: center;
   background: var(--tva-paper);
-  border: 2px solid #120B07;
-  color: #1F140E;
+  border: 2px solid var(--color-ink);
+  color: var(--color-text-inverse);
   box-shadow: var(--shadow-1), var(--glow-cyan);
   flex-shrink: 0;
 }
@@ -60,8 +60,8 @@
   grid-template-columns: 1fr 1fr;
   padding: 6px;
   gap: 6px;
-  background: #2B1D14;
-  border-bottom: 2px solid #120B07;
+  background: var(--color-surface-header);
+  border-bottom: 2px solid var(--color-ink);
 }
 
 .tab {
@@ -80,14 +80,14 @@
 
 .tab:hover {
   color: var(--tva-amber);
-  background: rgba(242, 169, 59, 0.1);
+  background: rgba(var(--tva-amber-rgb), 0.1);
 }
 
 .tab.activeTab {
   background: var(--tva-paper);
-  border-color: #120B07;
+  border-color: var(--color-ink);
   box-shadow: var(--shadow-1);
-  color: #1F140E;
+  color: var(--color-text-inverse);
 }
 
 .panel {

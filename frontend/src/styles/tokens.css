@@ -466,6 +466,75 @@
   --sev-low-border:         #72BA95;
 }
 
+/* ── STARBASE CYAN THEME (Neon Cyan, Arcade Gold & Deep Space) ── */
+:root[data-theme="starbase"] {
+  --tva-bg:                 #070B1E;
+  --tva-panel:              #0D1633;
+  --tva-accent:             #00E5FF;
+  --tva-amber:              #FFD23F;
+  --tva-cream:              #EAF4FF;
+  --tva-paper:              #99EEFF;
+  --tva-olive:              #1E4ED8;
+
+  --tva-bg-rgb:             7, 11, 30;
+  --tva-panel-rgb:          13, 22, 51;
+  --tva-accent-rgb:         0, 229, 255;
+  --tva-amber-rgb:          255, 210, 63;
+  --tva-cream-rgb:          234, 244, 255;
+  --tva-paper-rgb:          153, 238, 255;
+  --tva-olive-rgb:          30, 78, 216;
+  --color-ink-rgb:          4, 7, 20;
+
+  --color-ink:              #040714;
+  --color-border-panel-tone:#1E4E78;
+  --color-border-mid:       #1D446E;
+  --color-border-dim:       #173559;
+
+  --color-bg-deep:          #0A1129;
+  --color-bg-elevated:      #0F1A3D;
+  --color-surface-header:   #0A122C;
+  --color-surface-sub:      #0D1738;
+  --color-bg-panel:         rgba(13, 22, 51, 0.86);
+  --color-bg-panel-alt:     rgba(19, 31, 71, 0.9);
+  --color-bg-navbar:        rgba(8, 13, 34, 0.88);
+  --color-bg-navbar-scrolled: rgba(13, 22, 51, 0.96);
+  --color-bg-breadcrumb:    rgba(7, 11, 30, 0.84);
+  --color-bg-overlay:       rgba(4, 7, 20, 0.84);
+  --color-bg-boot:          rgba(5, 9, 26, 0.94);
+  --color-bg-paper-dark:    #72DDF5;
+  --color-bg-code:          #050816;
+  --color-scrollbar-track:  #060A1B;
+  --color-scrollbar-border: #1B3B66;
+  --color-scanline-tint:    rgba(3, 6, 18, 0.2);
+  --color-shadow-deep:      rgba(3, 6, 18, 0.78);
+
+  --color-text-secondary:   #B9D2F2;
+  --color-text-muted:       #7FA2D6;
+  --color-text-paper-muted: #0D2D4D;
+  --color-paper-placeholder:#174269;
+
+  --color-accent-magenta:   #FF2E88;
+  --color-accent-lime:      #1EE66B;
+
+  --sev-low:                #1EE66B;
+  --sev-low-bg:             rgba(30, 230, 107, 0.16);
+  --sev-low-border:         #4BF58C;
+  --sev-medium:             #00E5FF;
+  --sev-medium-bg:          rgba(0, 229, 255, 0.16);
+  --sev-medium-border:      #00E5FF;
+  --sev-high:               #FF6B1A;
+  --sev-high-bg:            rgba(255, 107, 26, 0.18);
+  --sev-high-border:        #FF8847;
+  --sev-critical:           #FF2E88;
+  --sev-critical-bg:        rgba(255, 46, 136, 0.2);
+  --sev-critical-border:    #FF5CA3;
+
+  --glow-cyan:              0 0 14px rgba(0, 229, 255, 0.36), 0 0 4px rgba(0, 229, 255, 0.44);
+  --glow-medium:            0 0 12px rgba(0, 229, 255, 0.32);
+  --glow-high:              0 0 12px rgba(255, 107, 26, 0.36);
+  --glow-critical:          0 0 16px rgba(255, 46, 136, 0.45);
+}
+
 /* Global Reduce-Effects Mode (in-memory toggle) */
 :root[data-reduce-effects="true"] {
   --glass-blur: 0px;

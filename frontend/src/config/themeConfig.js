@@ -6,6 +6,7 @@
 // 4. 'purple'       (Ultraviolet Purple & Obsidian Plum)
 // 5. 'purple-vivid' (Saturated Purple — #A20DDD Electric Violet)
 // 6. 'green'        (Emerald Green & Deep Pine)
+// 7. 'starbase'     (Starbase Neon Cyan, Arcade Gold & Midnight Space)
 
 export const THEME_STORAGE_KEY = 'hp_theme';
 export const DEFAULT_THEME_ID = 'tva';
@@ -52,6 +53,13 @@ export const THEMES = [
     shortLabel: 'Green',
     swatch: '#6EE7A8',
     accentSwatch: '#2EC47A',
+  },
+  {
+    id: 'starbase',
+    label: 'Starbase (Cyan)',
+    shortLabel: 'Cyan',
+    swatch: '#00E5FF',
+    accentSwatch: '#FFD23F',
   },
 ];
 
@@ -159,5 +167,22 @@ export const THEME_CANVAS_PALETTES = {
     primaryOcean: ['#2E7059', '#1B4737', '#0C241B'],
     altOcean: ['#286C6A', '#174342', '#0B2121'],
     primaryFragments: ['#3E6E56', '#2E7059', '#2EC47A'],
+  },
+  starbase: {
+    bgRgb: '7, 11, 30',
+    accentHex: '#00E5FF',
+    accentRgb: '0, 229, 255',
+    amberHex: '#FFD23F',
+    amberRgb: '255, 210, 63',
+    creamHex: '#EAF4FF',
+    creamRgb: '234, 244, 255',
+    paperHex: '#99EEFF',
+    oliveHex: '#1E4ED8',
+    oliveRgb: '30, 78, 216',
+    altRedHex: '#FF2E88',
+    altRedRgb: '255, 46, 136',
+    primaryOcean: ['#00A8CC', '#0D5C8A', '#062845'],
+    altOcean: ['#D92672', '#8A154A', '#3D0722'],
+    primaryFragments: ['#1E4ED8', '#00E5FF', '#FFD23F'],
   },
 };

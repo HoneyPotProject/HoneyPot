@@ -4,12 +4,14 @@ import {
   Activity,
   Copy,
   Cpu,
+  Download,
   FileCode2,
   Globe,
   Layers,
   Link2,
   MessageSquarePlus,
   Shield,
+  Target,
   X,
 } from 'lucide-react';
 import { eventsApi } from '../../services/api';
@@ -54,24 +56,27 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
   const error = loading ? '' : state.error;
 
   const meta = detail?.metadata || {};
+  const mitre = meta.mitre;
   const hasBehavior = meta.behavior_score !== undefined;
   const behaviorBand = getBehaviorBand(meta.behavior_score);
   const autoPct =
     meta.automation_score !== undefined ? Math.round(Number(meta.automation_score) * 100) : null;
 
-  const matchedRules = Array.isArray(meta.matched_rules) && meta.matched_rules.length > 0
-    ? meta.matched_rules
-    : (detail?.detection_reasons || []).map((reason, idx) => ({
-        detector: (detail?.detector_names || [])[idx] || detail?.attack_category || 'detector',
-        category: detail?.attack_category,
-        severity: detail?.severity,
-        confidence: detail?.confidence || 0,
-        reason,
-        evidence: detail?.evidence?.[(detail?.detector_names || [])[idx]] || '',
-      }));
+  const matchedRules =
+    Array.isArray(meta.matched_rules) && meta.matched_rules.length > 0
+      ? meta.matched_rules
+      : (detail?.detection_reasons || []).map((reason, idx) => ({
+          detector: (detail?.detector_names || [])[idx] || detail?.attack_category || 'detector',
+          category: detail?.attack_category,
+          severity: detail?.severity,
+          confidence: detail?.confidence || 0,
+          reason,
+          evidence: detail?.evidence?.[(detail?.detector_names || [])[idx]] || '',
+        }));
 
   const headersMap = meta.redacted_headers || {};
   const queryMap = meta.redacted_query_params || {};
+  const decodedQueryMap = meta.decoded_query || {};
 
   async function handleSaveAnnotation(e) {
     e.preventDefault();
@@ -98,6 +103,23 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
       .catch(() => pushToast({ type: 'error', title: 'Clipboard unavailable' }));
   }
 
+  async function handleDownloadReport() {
+    if (!detail) return;
+    try {
+      const md = await eventsApi.reportMd(detail.event_id);
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `incident-${detail.event_id.slice(0, 12)}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+      pushToast({ type: 'success', title: 'Incident report downloaded' });
+    } catch (err) {
+      pushToast({ type: 'error', title: 'Report export failed', message: err.message });
+    }
+  }
+
   return (
     <div
       style={{
@@ -114,7 +136,7 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
       <aside
         className="drawer-enter"
         style={{
-          width: 'min(640px, 100vw)',
+          width: 'min(650px, 100vw)',
           height: '100%',
           background: 'rgba(8, 12, 29, 0.98)',
           borderLeft: '1px solid var(--border-strong)',
@@ -127,18 +149,23 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.85rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.85rem', gap: '0.5rem', flexWrap: 'wrap' }}>
           <div>
             <div className="hud-tag" style={{ color: 'var(--accent-primary)' }}>DEEP FORENSIC INSPECTOR</div>
             <div className="mono" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              {truncate(eventId, 42)}
+              {truncate(eventId, 40)}
             </div>
           </div>
           <div style={{ display: 'flex', gap: '0.4rem' }}>
             {detail && (
-              <button type="button" className="btn btn-sm" onClick={handleCopyForensics} title="Copy redacted JSON">
-                <Copy size={14} /> Copy JSON
-              </button>
+              <>
+                <button type="button" className="btn btn-sm" onClick={handleDownloadReport} title="Export Markdown Incident Report">
+                  <Download size={14} /> Report .md
+                </button>
+                <button type="button" className="btn btn-sm" onClick={handleCopyForensics} title="Copy redacted JSON">
+                  <Copy size={14} /> JSON
+                </button>
+              </>
             )}
             <button type="button" className="btn btn-sm btn-ghost" onClick={onClose} aria-label="Close">
               <X size={18} />
@@ -154,20 +181,27 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
               <SeverityBadge severity={detail.severity} />
               <CategoryBadge category={detail.attack_category} />
-              <span className="badge" style={{ background: 'var(--bg-panel-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
-                Confidence {Math.round((detail.confidence || 0) * 100)}%
-              </span>
+              {mitre && (
+                <span className="badge mono" style={{ background: 'rgba(255,94,26,0.16)', color: '#fdba74', border: '1px solid rgba(255,94,26,0.38)' }}>
+                  <Target size={11} /> {mitre.technique_id} · {mitre.tactic}
+                </span>
+              )}
               {meta.ip_scope && (
                 <span className="badge" style={{ background: 'rgba(168,85,247,0.16)', color: '#d8b4fe', border: '1px solid rgba(168,85,247,0.35)' }}>
                   <Globe size={11} /> {meta.ip_scope}
                 </span>
               )}
+              {meta.trap_cookie_reused && (
+                <span className="badge" style={{ background: 'var(--sev-critical-bg)', color: 'var(--sev-critical)', border: '1px solid var(--sev-critical-border)' }}>
+                  Trap Cookie Reused
+                </span>
+              )}
               <span className="badge" style={{ background: 'var(--accent-primary-soft)', color: 'var(--accent-primary)', border: '1px solid var(--border-strong)' }}>
-                Triage: {(detail.investigation_status || 'new').replace('_', ' ')}
+                Confidence {Math.round((detail.confidence || 0) * 100)}%
               </span>
             </div>
 
-            <div className="panel panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.7rem', fontSize: '0.83rem' }}>
+            <div className="panel panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.7rem', fontSize: '0.83rem' }}>
               <div>
                 <div className="hud-tag">Observed Source IP</div>
                 <Link to={`/attackers/${encodeURIComponent(detail.source_ip)}`} className="mono" onClick={onClose}>
@@ -179,24 +213,33 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                 <div className="mono">{formatTimestamp(detail.timestamp)}</div>
               </div>
               <div>
-                <div className="hud-tag">Request ID</div>
-                <div className="mono" style={{ color: 'var(--text-muted)', fontSize: '0.76rem' }}>
-                  {truncate(detail.request_id || '—', 22)}
+                <div className="hud-tag">Decoy Reply Served</div>
+                <div className="mono" style={{ color: 'var(--accent-emerald)' }}>
+                  {meta.decoy_status_code ? `HTTP ${meta.decoy_status_code}` : '—'}{' '}
+                  {meta.decoy_lure ? `(${meta.decoy_lure})` : ''}
                 </div>
               </div>
               <div style={{ gridColumn: '1 / -1' }}>
-                <div className="hud-tag">Target &amp; Path</div>
+                <div className="hud-tag">Raw Target Path</div>
                 <div className="mono" style={{ wordBreak: 'break-all', color: 'var(--accent-cyan)' }}>
                   {detail.method} {truncate(detail.path || detail.target, 260)}
                 </div>
               </div>
+              {meta.decoded_path && meta.decoded_path !== (detail.path || '') && (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <div className="hud-tag" style={{ color: 'var(--accent-primary)' }}>Normalized / Decoded Path</div>
+                  <div className="mono" style={{ wordBreak: 'break-all', color: '#fde68a' }}>
+                    {meta.decoded_path}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Tab Switcher */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem', background: 'rgba(4,7,20,0.9)', padding: '0.32rem', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
               {[
                 { id: 'rules', label: `Rules (${matchedRules.length})`, icon: Layers },
-                { id: 'envelope', label: 'Hidden Payload & HTTP', icon: FileCode2 },
+                { id: 'envelope', label: 'Decoded & HTTP', icon: FileCode2 },
                 { id: 'triage', label: `Correlated (${(detail.related_events || []).length})`, icon: MessageSquarePlus },
               ].map(({ id, label, icon: Icon }) => (
                 <button
@@ -217,6 +260,21 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
 
             {tab === 'rules' && (
               <div className="row-expand" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                {mitre && (
+                  <div className="panel panel-body" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <div>
+                      <div className="hud-tag">MITRE ATT&amp;CK Classification</div>
+                      <div style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
+                        {mitre.technique_id}: {mitre.technique_name}
+                      </div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{mitre.summary}</div>
+                    </div>
+                    <span className="badge" style={{ background: 'rgba(255,94,26,0.16)', color: '#fdba74', border: '1px solid rgba(255,94,26,0.38)' }}>
+                      {mitre.tactic}
+                    </span>
+                  </div>
+                )}
+
                 {(hasBehavior || autoPct !== null || meta.session_request_count !== undefined) && (
                   <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.86rem', fontWeight: 600 }}>
@@ -330,18 +388,26 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
 
                 <div>
                   <div className="hud-tag" style={{ marginBottom: '0.4rem' }}>
-                    Redacted Query Parameters ({Object.keys(queryMap).length})
+                    Query Parameters: Raw vs Multi-Round Decoded ({Object.keys(queryMap).length})
                   </div>
                   {Object.keys(queryMap).length === 0 ? (
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No query parameters on this request.</div>
                   ) : (
                     <div className="panel" style={{ overflow: 'hidden' }}>
                       <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th>Key</th>
+                            <th>Collector Value</th>
+                            <th>Normalized Decoded</th>
+                          </tr>
+                        </thead>
                         <tbody>
                           {Object.entries(queryMap).map(([k, v]) => (
                             <tr key={k}>
-                              <td className="mono" style={{ width: '32%', color: 'var(--accent-primary)', fontWeight: 600 }}>{k}</td>
-                              <td className="mono" style={{ wordBreak: 'break-all', color: v === '[REDACTED]' ? 'var(--sev-critical)' : 'var(--text-primary)' }}>{v || '(empty)'}</td>
+                              <td className="mono" style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>{k}</td>
+                              <td className="mono" style={{ wordBreak: 'break-all', color: v === '[REDACTED]' ? 'var(--sev-critical)' : 'var(--text-secondary)' }}>{v || '(empty)'}</td>
+                              <td className="mono" style={{ wordBreak: 'break-all', color: '#fde68a' }}>{decodedQueryMap[k] ?? v}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -374,7 +440,7 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
 
                 <div>
                   <div className="hud-tag" style={{ marginBottom: '0.4rem' }}>
-                    Redacted Body Preview (Capped 300 chars)
+                    Body Preview: Raw vs Normalized Decoded
                   </div>
                   <pre
                     className="mono"
@@ -383,34 +449,17 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                       borderRadius: 8,
                       background: 'rgba(4, 7, 20, 0.92)',
                       border: '1px solid var(--border-subtle)',
-                      fontSize: '0.75rem',
+                      fontSize: '0.74rem',
                       whiteSpace: 'pre-wrap',
                       wordBreak: 'break-word',
                       color: '#cbd5e1',
                     }}
                   >
-                    {meta.body_preview || '(empty body)'}
-                  </pre>
-                </div>
-
-                <div>
-                  <div className="hud-tag" style={{ marginBottom: '0.4rem' }}>
-                    Stored Detector Evidence Map
-                  </div>
-                  <pre
-                    className="mono"
-                    style={{
-                      padding: '0.75rem',
-                      borderRadius: 8,
-                      background: 'rgba(4, 7, 20, 0.92)',
-                      border: '1px solid var(--border-subtle)',
-                      fontSize: '0.75rem',
-                      whiteSpace: 'pre-wrap',
-                      wordBreak: 'break-word',
-                      color: '#fde68a',
-                    }}
-                  >
-                    {JSON.stringify(detail.evidence || {}, null, 2)}
+                    {`RAW: ${meta.body_preview || '(empty body)'}${
+                      meta.decoded_body_preview && meta.decoded_body_preview !== meta.body_preview
+                        ? `\nDECODED: ${meta.decoded_body_preview}`
+                        : ''
+                    }`}
                   </pre>
                 </div>
               </div>

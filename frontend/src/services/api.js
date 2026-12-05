@@ -91,6 +91,8 @@ export const eventsApi = {
     }),
   exportCsv: (params) =>
     apiRequest(`/api/events/export${buildQuery(params)}`, { rawText: true }),
+  reportMd: (eventId) =>
+    apiRequest(`/api/events/${encodeURIComponent(eventId)}/report`, { rawText: true }),
 };
 
 export const attackersApi = {
@@ -100,6 +102,11 @@ export const attackersApi = {
     apiRequest(`/api/attackers/${encodeURIComponent(ip)}/events${buildQuery(params)}`),
   timeline: (ip, hours = 24) =>
     apiRequest(`/api/attackers/${encodeURIComponent(ip)}/timeline${buildQuery({ hours })}`),
+  flag: (ip, body) =>
+    apiRequest(`/api/attackers/${encodeURIComponent(ip)}/flag`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
 };
 
 export const statisticsApi = {
@@ -121,5 +128,10 @@ export const systemApi = {
     apiRequest('/api/system/simulate', {
       method: 'POST',
       body: JSON.stringify({ scenario }),
+    }),
+  probeCustom: (body) =>
+    apiRequest('/api/system/probe-custom', {
+      method: 'POST',
+      body: JSON.stringify(body),
     }),
 };

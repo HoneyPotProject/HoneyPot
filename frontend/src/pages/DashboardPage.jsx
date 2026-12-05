@@ -12,6 +12,7 @@ import {
   Network,
   RefreshCw,
   ShieldAlert,
+  Target,
   Terminal,
   Users,
 } from 'lucide-react';
@@ -294,6 +295,58 @@ export function DashboardPage() {
               })}
             </div>
           </div>
+
+          {/* MITRE ATT&CK & Decoy Lures */}
+          {(forensics?.mitre_techniques || []).length > 0 && (
+            <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <span style={{ fontWeight: 600, fontSize: '0.92rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <Target size={16} style={{ color: 'var(--accent-flare)' }} />
+                  MITRE ATT&amp;CK Techniques Observed
+                </span>
+                <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  {Object.entries(forensics?.lure_distribution || {}).map(([lure, cnt]) => (
+                    <span key={lure} className="badge mono" style={{ background: 'var(--accent-emerald-soft)', color: 'var(--accent-emerald)', border: '1px solid rgba(16,185,129,0.35)', textTransform: 'none' }}>
+                      lure:{lure} ({cnt})
+                    </span>
+                  ))}
+                  {(forensics?.trap_cookie_reused_events || 0) > 0 && (
+                    <span className="badge" style={{ background: 'var(--sev-critical-bg)', color: 'var(--sev-critical)', border: '1px solid var(--sev-critical-border)' }}>
+                      Trap Cookie Reused: {forensics.trap_cookie_reused_events}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.55rem' }}>
+                {forensics.mitre_techniques.map((m) => (
+                  <div
+                    key={m.technique_id}
+                    style={{
+                      padding: '0.62rem 0.78rem',
+                      borderRadius: 9,
+                      background: 'rgba(4, 7, 20, 0.7)',
+                      border: '1px solid rgba(255, 94, 26, 0.3)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.25rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span className="mono" style={{ color: '#fdba74', fontWeight: 700, fontSize: '0.8rem' }}>
+                        {m.technique_id}
+                      </span>
+                      <span className="badge" style={{ background: 'rgba(255,94,26,0.16)', color: '#fdba74', fontSize: '0.66rem' }}>
+                        {m.tactic} · {m.count}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-primary)', fontWeight: 500 }}>
+                      {m.technique_name}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Hidden Attacking Details Section */}
           <div className="two-col">

@@ -8,7 +8,9 @@ from engine.events.event import SecurityEvent
 from engine.events.event_processor import EventProcessor
 from engine.events.storage_interface import EventSink
 from engine.network.port_scan_detector import PortScanDetector
+from engine.rules.mitre import get_mitre_info
 from engine.server.request_handler import RequestHandler
+from engine.server.response_simulator import ResponseSimulator
 
 
 class _InMemorySink(EventSink):
@@ -42,3 +44,23 @@ def test_port_scan_detector_flags_distinct_ports():
 
     assert res is not None
     assert res.category == AttackCategory.PORT_SCAN
+
+
+def test_mitre_mapping_and_decoy_lures():
+    mitre = get_mitre_info(AttackCategory.SQL_INJECTION)
+    assert mitre["technique_id"] == "T1190"
+    assert mitre["tactic"] == "Initial Access"
+
+    sim = ResponseSimulator()
+    robots = sim.build_response("GET", "/robots.txt")
+    assert robots.status_code == 200
+    assert b"hp_decoy_sid" not in robots.to_bytes()
+    assert "/admin/" in robots.body
+
+    users = sim.build_response("GET", "/api/v1/users")
+    assert users.status_code == 200
+    assert "HONEYTOKEN_DECOY" in users.body
+
+    login = sim.build_response("GET", "/wp-login.php")
+    assert login.status_code == 200
+    assert b"Set-Cookie: hp_decoy_sid=" in login.to_bytes()

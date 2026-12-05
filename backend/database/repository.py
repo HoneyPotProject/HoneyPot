@@ -16,6 +16,7 @@ from backend.database.models import (
     AuditLogModel,
     UserModel,
 )
+from engine.rules.mitre import get_mitre_info
 
 logger = logging.getLogger(__name__)
 
@@ -367,7 +368,10 @@ class EventRepository:
         ua_counts: dict[str, int] = {}
         method_counts: dict[str, int] = {}
         ip_scopes: dict[str, int] = {}
+        lure_counts: dict[str, int] = {}
+        mitre_counts: dict[str, dict] = {}
         multi_vector_count = 0
+        trap_cookie_count = 0
         rule_hit_counts: dict[str, int] = {}
         payload_samples: list[dict] = []
 
@@ -384,6 +388,24 @@ class EventRepository:
                 meta = json.loads(meta_raw or "{}")
             except Exception:
                 meta = {}
+
+            if meta.get("trap_cookie_reused"):
+                trap_cookie_count += 1
+
+            lure = meta.get("decoy_lure")
+            if lure:
+                lure_counts[lure] = lure_counts.get(lure, 0) + 1
+
+            mitre = meta.get("mitre") or get_mitre_info(cat)
+            tid = mitre.get("technique_id", "T1595")
+            if tid not in mitre_counts:
+                mitre_counts[tid] = {
+                    "technique_id": tid,
+                    "technique_name": mitre.get("technique_name", ""),
+                    "tactic": mitre.get("tactic", ""),
+                    "count": 0,
+                }
+            mitre_counts[tid]["count"] += 1
 
             ua = meta.get("user_agent") or "(none)"
             ua_counts[ua] = ua_counts.get(ua, 0) + 1
@@ -413,7 +435,12 @@ class EventRepository:
                         "evidence": ev,
                         "user_agent": meta.get("user_agent", ""),
                         "body_preview": meta.get("body_preview", ""),
+                        "decoded_path": meta.get("decoded_path", ""),
+                        "decoded_body_preview": meta.get("decoded_body_preview", ""),
                         "query_params": meta.get("redacted_query_params", {}),
+                        "decoy_lure": lure or "",
+                        "decoy_status_code": meta.get("decoy_status_code"),
+                        "mitre": mitre,
                         "behavior_score": meta.get("behavior_score"),
                     }
                 )
@@ -422,11 +449,15 @@ class EventRepository:
             {"user_agent": k, "count": v}
             for k, v in sorted(ua_counts.items(), key=lambda x: x[1], reverse=True)[:8]
         ]
+        mitre_list = sorted(mitre_counts.values(), key=lambda x: x["count"], reverse=True)
         return {
             "sampled_events": len(rows),
             "multi_vector_events": multi_vector_count,
+            "trap_cookie_reused_events": trap_cookie_count,
             "method_distribution": method_counts,
             "ip_scope_distribution": ip_scopes,
+            "lure_distribution": lure_counts,
+            "mitre_techniques": mitre_list,
             "top_user_agents": top_uas,
             "rule_hit_counts": rule_hit_counts,
             "payload_samples": payload_samples,
@@ -513,6 +544,32 @@ class SourceRepository:
             select(AuditLogModel).order_by(desc(AuditLogModel.timestamp), desc(AuditLogModel.id)).limit(limit)
         )
         return list(res.scalars().all())
+
+    @staticmethod
+    async def get_ip_flags(session: AsyncSession, ips: list[str] | None = None) -> dict[str, dict]:
+        """Return latest watchlist/flag status per IP stored in audit_log."""
+        q = (
+            select(AuditLogModel)
+            .where(AuditLogModel.action == "ip_flag_updated")
+            .order_by(AuditLogModel.id.asc())
+        )
+        if ips:
+            q = q.where(AuditLogModel.source_ip.in_(ips))
+        rows = (await session.execute(q)).scalars().all()
+        flags: dict[str, dict] = {}
+        for row in rows:
+            if not row.source_ip:
+                continue
+            try:
+                parsed = json.loads(row.detail or "{}")
+            except Exception:
+                parsed = {}
+            flags[row.source_ip] = {
+                "flag": parsed.get("flag", "none"),
+                "note": parsed.get("note", ""),
+                "updated_at": row.timestamp.isoformat() if row.timestamp else None,
+            }
+        return flags
 
     @staticmethod
     async def get_by_ip(session: AsyncSession, ip: str) -> Optional[SourceObservationModel]:

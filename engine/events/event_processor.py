@@ -8,6 +8,7 @@ from engine.core.context import RequestContext
 from engine.core.detection import DetectionResult, Severity
 from engine.events.event import SecurityEvent
 from engine.events.storage_interface import EventSink
+from engine.rules.mitre import get_mitre_info
 
 _SEVERITY_RANK: dict[Severity, int] = {
     Severity.INFO: 0,
@@ -82,7 +83,7 @@ class EventProcessor:
             request_id=str(uuid.uuid4()),
             detector_names=[result.detector],
             related_results=[result],
-            metadata={"decoy_port": port},
+            metadata={"decoy_port": port, "mitre": get_mitre_info(result.category)},
         )
         await self._sink.save(event)
         return event

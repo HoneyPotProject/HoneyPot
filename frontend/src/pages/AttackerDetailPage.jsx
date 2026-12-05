@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Info, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Flag, Info, RefreshCw } from 'lucide-react';
 import { attackersApi } from '../services/api';
 import { useToast } from '../hooks/useToast';
 import { formatTimestamp, getBehaviorBand, truncate } from '../utils/formatters';
@@ -24,6 +24,9 @@ export function AttackerDetailPage() {
     error: '',
   });
   const [selectedId, setSelectedId] = useState(null);
+  const [flagVal, setFlagVal] = useState('watchlisted');
+  const [flagNote, setFlagNote] = useState('');
+  const [flagSaving, setFlagSaving] = useState(false);
 
   const reload = useCallback(
     (notify = false) => {
@@ -42,6 +45,8 @@ export function AttackerDetailPage() {
             timeline: tl?.timeline || [],
             error: '',
           });
+          setFlagVal(summary?.watchlist_flag && summary.watchlist_flag !== 'none' ? summary.watchlist_flag : 'watchlisted');
+          setFlagNote(summary?.watchlist_note || '');
           if (notify) pushToast({ type: 'success', title: `Refreshed ${decodedIp}` });
         })
         .catch((err) => {
@@ -99,6 +104,20 @@ export function AttackerDetailPage() {
     state.summary?.latest_automation_score !== undefined
       ? `${Math.round(state.summary.latest_automation_score * 100)}%`
       : '—';
+
+  async function handleSaveFlag(e) {
+    e.preventDefault();
+    setFlagSaving(true);
+    try {
+      await attackersApi.flag(decodedIp, { flag: flagVal, note: flagNote });
+      pushToast({ type: 'success', title: `IP marked as ${flagVal.replace('_', ' ')}` });
+      reload(false);
+    } catch (err) {
+      pushToast({ type: 'error', title: 'Flag update failed', message: err.message });
+    } finally {
+      setFlagSaving(false);
+    }
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
@@ -166,6 +185,34 @@ export function AttackerDetailPage() {
               </div>
             </div>
           </div>
+
+          <form onSubmit={handleSaveFlag} className="panel panel-body" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.65rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600, fontSize: '0.88rem' }}>
+              <Flag size={15} style={{ color: 'var(--accent-primary)' }} />
+              Source Watchlist Tag:
+              <span className="badge" style={{ background: 'var(--accent-primary-soft)', color: 'var(--accent-primary)', border: '1px solid var(--border-strong)' }}>
+                {(state.summary.watchlist_flag || 'none').replace('_', ' ')}
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', flex: '1 1 320px', justifyContent: 'flex-end' }}>
+              <select className="field" value={flagVal} onChange={(e) => setFlagVal(e.target.value)}>
+                <option value="watchlisted">Watchlisted</option>
+                <option value="high_risk">High Risk</option>
+                <option value="trusted">Trusted / Lab</option>
+                <option value="none">Clear Tag</option>
+              </select>
+              <input
+                className="field"
+                style={{ minWidth: 200 }}
+                placeholder="Analyst note..."
+                value={flagNote}
+                onChange={(e) => setFlagNote(e.target.value)}
+              />
+              <button type="submit" className="btn btn-primary btn-sm" disabled={flagSaving}>
+                {flagSaving ? 'Saving...' : 'Update Tag'}
+              </button>
+            </div>
+          </form>
 
           <div className="panel">
             <div className="panel-header">

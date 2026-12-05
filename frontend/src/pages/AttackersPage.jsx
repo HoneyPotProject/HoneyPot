@@ -100,6 +100,7 @@ export function AttackersPage() {
                   <thead>
                     <tr>
                       <th>Observed Source IP</th>
+                      <th>Watchlist</th>
                       <th>Events</th>
                       <th>Behaviour Score</th>
                       <th>Automation</th>
@@ -117,6 +118,7 @@ export function AttackersPage() {
                         src.latest_automation_score !== null && src.latest_automation_score !== undefined
                           ? `${Math.round(src.latest_automation_score * 100)}%`
                           : '—';
+                      const flag = src.watchlist_flag || 'none';
                       return (
                         <tr
                           key={src.source_ip}
@@ -125,6 +127,22 @@ export function AttackersPage() {
                         >
                           <td className="mono" style={{ fontWeight: 600, color: 'var(--accent-primary)' }}>
                             {src.source_ip}
+                          </td>
+                          <td>
+                            {flag !== 'none' ? (
+                              <span
+                                className="badge"
+                                style={{
+                                  background: flag === 'high_risk' ? 'var(--sev-critical-bg)' : flag === 'trusted' ? 'var(--accent-emerald-soft)' : 'var(--accent-primary-soft)',
+                                  color: flag === 'high_risk' ? 'var(--sev-critical)' : flag === 'trusted' ? 'var(--accent-emerald)' : 'var(--accent-primary)',
+                                  border: '1px solid var(--border-subtle)',
+                                }}
+                              >
+                                {flag.replace('_', ' ')}
+                              </span>
+                            ) : (
+                              <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>—</span>
+                            )}
                           </td>
                           <td className="mono" style={{ fontWeight: 700 }}>{src.total_events}</td>
                           <td className="mono" style={{ color: band.color, fontWeight: 600 }}>

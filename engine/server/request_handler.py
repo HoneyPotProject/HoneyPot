@@ -1,14 +1,27 @@
 """Strict HTTP/1.1 request parser -> collector -> engine -> analyzers -> processor -> simulator."""
 
+import html
+
 from engine.analyzers.automation import AutomationAnalyzer
 from engine.analyzers.behavior import BehaviorAnalyzer
 from engine.analyzers.session_analyzer import SessionAnalyzer
 from engine.collectors.request_collector import build_context
 from engine.core.config import EngineConfig
+from engine.core.detection import Severity
 from engine.core.engine import DetectionEngine
+from engine.core.normalizer import normalize
 from engine.events.event_processor import EventProcessor
 from engine.network.ip_utils import is_loopback, is_private
+from engine.rules.mitre import get_mitre_info
 from engine.server.response_simulator import ResponseSimulator
+
+_SEVERITY_RANK = {
+    Severity.INFO: 0,
+    Severity.LOW: 1,
+    Severity.MEDIUM: 2,
+    Severity.HIGH: 3,
+    Severity.CRITICAL: 4,
+}
 
 _DEFAULT_CONFIG = EngineConfig()
 
@@ -68,11 +81,25 @@ class RequestHandler:
         behavior_score = self._behavior_analyzer.record(ctx, results)
         automation_score = self._automation_analyzer.score(ctx)
         session = self._session_analyzer.record(ctx.source_ip, ctx.timestamp.timestamp())
+        sim_response = self._simulator.build_response(ctx.method, ctx.path)
         ip_scope = (
             "loopback"
             if is_loopback(ctx.source_ip)
             else ("private" if is_private(ctx.source_ip) else "public")
         )
+        primary = (
+            max(results, key=lambda r: (_SEVERITY_RANK[r.severity], r.confidence))
+            if results
+            else None
+        )
+        mitre_list: list[dict[str, str]] = []
+        seen_tids: set[str] = set()
+        for r in results:
+            info = get_mitre_info(r.category)
+            if info["technique_id"] not in seen_tids:
+                seen_tids.add(info["technique_id"])
+                mitre_list.append(info)
+
         metadata = {
             "behavior_score": behavior_score,
             "automation_score": automation_score,
@@ -84,9 +111,20 @@ class RequestHandler:
             "header_count": len(ctx.headers),
             "query_param_count": len(ctx.query_params),
             "body_length": len(body),
+            "trap_cookie_reused": "hp_decoy_sid=" in (headers.get("cookie") or ""),
+            "decoy_status_code": sim_response.status_code,
+            "decoy_lure": sim_response.lure_name,
+            "decoded_path": normalize(ctx.path, plus_as_space=False)[:220],
+            "decoded_query": {
+                k: html.unescape(normalize(v))[:160]
+                for k, v in list(ctx.query_params.items())[:15]
+            },
+            "decoded_body_preview": html.unescape(normalize(ctx.body, plus_as_space=True))[:300],
             "redacted_headers": {k: v[:160] for k, v in list(ctx.headers.items())[:16]},
             "redacted_query_params": {k: v[:160] for k, v in list(ctx.query_params.items())[:20]},
             "body_preview": ctx.body[:300],
+            "mitre": get_mitre_info(primary.category) if primary else None,
+            "mitre_techniques": mitre_list,
             "matched_rules": [
                 {
                     "detector": r.detector,
@@ -100,4 +138,4 @@ class RequestHandler:
             ],
         }
         await self._processor.process(ctx, results, metadata=metadata)
-        return self._simulator.build_response(ctx.method, ctx.path).to_bytes()
+        return sim_response.to_bytes()

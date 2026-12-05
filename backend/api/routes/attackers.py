@@ -2,13 +2,21 @@
 
 import ipaddress
 import json
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.dependencies import get_db, require_auth
 from backend.database.repository import SourceRepository, EventRepository
 
 router = APIRouter()
+
+
+class IpFlagIn(BaseModel):
+    flag: Literal["none", "watchlisted", "high_risk", "trusted"] = "watchlisted"
+    note: str = Field(default="", max_length=300)
 
 
 def _validate_ip(source_ip: str) -> str:
@@ -30,8 +38,9 @@ def _behavior_band(score: int | None) -> str:
     return "low"
 
 
-def _decode_source(row, meta: dict | None = None) -> dict:
+def _decode_source(row, meta: dict | None = None, flag_info: dict | None = None) -> dict:
     meta = meta or {}
+    flag_info = flag_info or {}
     behavior_score = meta.get("behavior_score")
     automation_score = meta.get("automation_score")
     return {
@@ -45,6 +54,8 @@ def _decode_source(row, meta: dict | None = None) -> dict:
         "latest_behavior_score": behavior_score,
         "behavior_band": _behavior_band(behavior_score),
         "latest_automation_score": automation_score,
+        "watchlist_flag": flag_info.get("flag", "none"),
+        "watchlist_note": flag_info.get("note", ""),
     }
 
 
@@ -57,9 +68,11 @@ async def list_attackers(
 ):
     """List all observed source IPs with their aggregated stats."""
     rows, total = await SourceRepository.list_sources(db, page=page, page_size=page_size)
-    meta_map = await SourceRepository.latest_metadata_by_ips(db, [r.source_ip for r in rows])
+    ips = [r.source_ip for r in rows]
+    meta_map = await SourceRepository.latest_metadata_by_ips(db, ips)
+    flag_map = await SourceRepository.get_ip_flags(db, ips)
     return {
-        "sources": [_decode_source(r, meta_map.get(r.source_ip)) for r in rows],
+        "sources": [_decode_source(r, meta_map.get(r.source_ip), flag_map.get(r.source_ip)) for r in rows],
         "total": total,
         "page": page,
         "page_size": page_size,
@@ -78,7 +91,27 @@ async def get_attacker(
     if not row:
         raise HTTPException(status_code=404, detail="Source IP not found")
     meta_map = await SourceRepository.latest_metadata_by_ips(db, [ip])
-    return _decode_source(row, meta_map.get(ip))
+    flag_map = await SourceRepository.get_ip_flags(db, [ip])
+    return _decode_source(row, meta_map.get(ip), flag_map.get(ip))
+
+
+@router.post("/api/attackers/{source_ip}/flag", tags=["Sources"])
+async def set_attacker_flag(
+    source_ip: str,
+    body: IpFlagIn,
+    db: AsyncSession = Depends(get_db),
+    actor=Depends(require_auth),
+):
+    """Persist an analyst watchlist flag/note for an observed IP."""
+    ip = _validate_ip(source_ip)
+    await SourceRepository.write_audit(
+        db,
+        actor=str(actor),
+        action="ip_flag_updated",
+        detail=json.dumps({"flag": body.flag, "note": body.note.strip()}),
+        source_ip=ip,
+    )
+    return {"status": "ok", "source_ip": ip, "flag": body.flag, "note": body.note.strip()}
 
 
 @router.get("/api/attackers/{source_ip}/events", tags=["Sources"])

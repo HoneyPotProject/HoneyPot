@@ -182,6 +182,60 @@ async def get_event(
     return payload
 
 
+@router.get("/api/events/{event_id}/report", tags=["Events"])
+async def export_event_report(
+    event_id: str,
+    db: AsyncSession = Depends(get_db),
+    _auth=Depends(require_auth),
+):
+    """Generate a Markdown incident summary report for one event."""
+    from engine.rules.mitre import get_mitre_info
+
+    row = await EventRepository.get_by_event_id(db, event_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Event not found")
+    data = _decode_event(row)
+    meta = data.get("metadata", {})
+    mitre = meta.get("mitre") or get_mitre_info(data["attack_category"])
+    lines = [
+        f"# HoneyGrid Security Incident Report — {data['event_id']}",
+        "",
+        "## Overview",
+        f"- **Timestamp (UTC):** {data['timestamp']}",
+        f"- **Observed Source IP (not identity):** {data['source_ip']} ({meta.get('ip_scope', 'unknown')})",
+        f"- **Primary Category:** {data['attack_category']}",
+        f"- **Severity:** {data['severity']} (Confidence: {round(data['confidence'] * 100)}%)",
+        f"- **MITRE ATT&CK:** {mitre['technique_id']} — {mitre['technique_name']} ({mitre['tactic']})",
+        f"- **Request:** `{data['method']} {data['path']}`",
+        f"- **Decoy Response Served:** HTTP {meta.get('decoy_status_code', '—')} (`{meta.get('decoy_lure', 'n/a')}`)",
+        "",
+        "## Detection Reasons",
+        *[f"- {r}" for r in data.get("detection_reasons", [])],
+        "",
+        "## Redacted Evidence & Decoded Forensics",
+        "```json",
+        json.dumps(
+            {
+                "evidence": data.get("evidence", {}),
+                "decoded_path": meta.get("decoded_path", ""),
+                "decoded_query": meta.get("decoded_query", {}),
+                "body_preview": meta.get("body_preview", ""),
+                "decoded_body_preview": meta.get("decoded_body_preview", ""),
+                "behavior_score": meta.get("behavior_score"),
+                "automation_score": meta.get("automation_score"),
+            },
+            indent=2,
+        ),
+        "```",
+    ]
+    md = "\n".join(lines)
+    return StreamingResponse(
+        iter([md]),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename=incident-{event_id[:12]}.md"},
+    )
+
+
 @router.post("/api/events/{event_id}/annotation", tags=["Events"])
 async def add_annotation(
     event_id: str,

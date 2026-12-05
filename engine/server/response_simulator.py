@@ -1,30 +1,73 @@
 """Generates believable low-interaction HTTP decoy responses without touching host files."""
 
 from dataclasses import dataclass
+import hashlib
 
 _LOGIN_HTML = (
-    "<!doctype html><html><head><title>Sign In</title></head>"
-    "<body><h1>Portal Login</h1>"
+    "<!doctype html><html><head><title>Portal Sign In</title></head>"
+    "<body><h1>Enterprise Gateway Login</h1>"
     '<form method="post" action="/login">'
     '<input name="username" type="text" placeholder="Username"/>'
     '<input name="password" type="password" placeholder="Password"/>'
     '<button type="submit">Login</button></form></body></html>'
 )
 
+_WP_LOGIN_HTML = (
+    "<!doctype html><html><head><title>Log In &lsaquo; Intranet Portal &#8212; WordPress</title></head>"
+    "<body><h1>WordPress Portal</h1>"
+    '<form method="post" action="/wp-login.php">'
+    '<input name="log" type="text" placeholder="Username or Email"/>'
+    '<input name="pwd" type="password" placeholder="Password"/>'
+    '<button type="submit">Log In</button></form></body></html>'
+)
+
+_PHPMYADMIN_HTML = (
+    "<!doctype html><html><head><title>phpMyAdmin 5.2</title></head>"
+    "<body><h1>phpMyAdmin</h1><p>Access restricted to internal subnet.</p></body></html>"
+)
+
 _HOME_HTML = (
-    "<!doctype html><html><head><title>Home</title></head>"
-    "<body><h1>Service Portal</h1><p>Welcome.</p></body></html>"
+    "<!doctype html><html><head><title>Service Portal</title></head>"
+    "<body><h1>Internal Service Portal v2.4</h1>"
+    "<p>System operational. Sign in at <a href=\"/login\">/login</a>.</p></body></html>"
 )
 
 _ADMIN_HTML = (
     "<!doctype html><html><head><title>403 Forbidden</title></head>"
-    "<body><h1>403 Forbidden</h1><p>Access denied.</p></body></html>"
+    "<body><h1>403 Forbidden</h1><p>Access denied by gateway policy.</p></body></html>"
 )
 
 _NOT_FOUND_HTML = (
     "<!doctype html><html><head><title>404 Not Found</title></head>"
     "<body><h1>404 Not Found</h1></body></html>"
 )
+
+_ROBOTS_TXT = (
+    "User-agent: *\n"
+    "Disallow: /admin/\n"
+    "Disallow: /backup/\n"
+    "Disallow: /api/v1/internal/\n"
+    "Disallow: /phpmyadmin/\n"
+)
+
+_SITEMAP_XML = (
+    '<?xml version="1.0" encoding="UTF-8"?>\n'
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+    "  <url><loc>/login</loc></url>\n"
+    "  <url><loc>/api/status</loc></url>\n"
+    "</urlset>"
+)
+
+_FAKE_API_STATUS = '{"status":"ok","service":"portal-gateway","version":"2.4.1","env":"staging"}'
+
+_FAKE_USERS_HONEYTOKEN = (
+    '{"users":[{"id":1,"username":"svc_readonly","role":"viewer"}],'
+    '"token_hint":"HONEYTOKEN_DECOY_0000_DO_NOT_USE"}'
+)
+
+
+def _decoy_trap_id(path: str) -> str:
+    return hashlib.sha256(f"hp-decoy:{path}".encode("utf-8")).hexdigest()[:16]
 
 
 @dataclass(frozen=True)
@@ -33,30 +76,52 @@ class SimulatedResponse:
     reason: str
     body: str
     content_type: str = "text/html; charset=utf-8"
+    lure_name: str = "not_found_decoy"
+    extra_headers: tuple[tuple[str, str], ...] = ()
 
     def to_bytes(self) -> bytes:
         payload = self.body.encode("utf-8")
-        headers = (
-            f"HTTP/1.1 {self.status_code} {self.reason}\r\n"
-            f"Content-Type: {self.content_type}\r\n"
-            f"Content-Length: {len(payload)}\r\n"
-            "Connection: close\r\n"
-            "\r\n"
-        ).encode("ascii")
+        lines = [
+            f"HTTP/1.1 {self.status_code} {self.reason}",
+            "Server: nginx/1.24.0",
+            f"Content-Type: {self.content_type}",
+            f"Content-Length: {len(payload)}",
+            "X-Frame-Options: SAMEORIGIN",
+        ]
+        for k, v in self.extra_headers:
+            lines.append(f"{k}: {v}")
+        lines.append("Connection: close")
+        headers = ("\r\n".join(lines) + "\r\n\r\n").encode("ascii")
         return headers + payload
 
 
 class ResponseSimulator:
-    """Returns static fake HTTP responses immediately."""
+    """Returns static believable fake HTTP responses and lures immediately."""
 
     def build_response(self, method: str, path: str) -> SimulatedResponse:
         clean_path = (path or "/").split("?", 1)[0].rstrip("/").lower() or "/"
+        trap_cookie = ("Set-Cookie", f"hp_decoy_sid={_decoy_trap_id(clean_path)}; Path=/; HttpOnly")
+
         if clean_path == "/":
-            return SimulatedResponse(200, "OK", _HOME_HTML)
+            return SimulatedResponse(200, "OK", _HOME_HTML, lure_name="portal_home", extra_headers=(trap_cookie,))
+        if clean_path == "/robots.txt":
+            return SimulatedResponse(200, "OK", _ROBOTS_TXT, "text/plain; charset=utf-8", lure_name="robots_lure")
+        if clean_path == "/sitemap.xml":
+            return SimulatedResponse(200, "OK", _SITEMAP_XML, "application/xml; charset=utf-8", lure_name="sitemap_lure")
+        if clean_path == "/api/status":
+            return SimulatedResponse(200, "OK", _FAKE_API_STATUS, "application/json", lure_name="api_status_stub")
+        if clean_path in ("/api/users", "/api/v1/users"):
+            return SimulatedResponse(200, "OK", _FAKE_USERS_HONEYTOKEN, "application/json", lure_name="honeytoken_users_json")
+        if clean_path == "/wp-login.php":
+            if method.upper() == "POST":
+                return SimulatedResponse(401, "Unauthorized", "ERROR: Invalid username or password.", "text/plain", lure_name="wp_login_reject")
+            return SimulatedResponse(200, "OK", _WP_LOGIN_HTML, lure_name="wordpress_login_decoy", extra_headers=(trap_cookie,))
+        if clean_path.startswith("/phpmyadmin"):
+            return SimulatedResponse(403, "Forbidden", _PHPMYADMIN_HTML, lure_name="phpmyadmin_forbidden")
         if clean_path in ("/login", "/signin"):
             if method.upper() == "POST":
-                return SimulatedResponse(401, "Unauthorized", "Invalid credentials", "text/plain")
-            return SimulatedResponse(200, "OK", _LOGIN_HTML)
-        if clean_path.startswith("/admin") or clean_path in ("/.env", "/.git/config"):
-            return SimulatedResponse(403, "Forbidden", _ADMIN_HTML)
-        return SimulatedResponse(404, "Not Found", _NOT_FOUND_HTML)
+                return SimulatedResponse(401, "Unauthorized", "Invalid credentials", "text/plain", lure_name="login_reject")
+            return SimulatedResponse(200, "OK", _LOGIN_HTML, lure_name="portal_login_decoy", extra_headers=(trap_cookie,))
+        if clean_path.startswith("/admin") or clean_path in ("/.env", "/.git/config", "/.git/head", "/backup.zip"):
+            return SimulatedResponse(403, "Forbidden", _ADMIN_HTML, lure_name="restricted_resource_403")
+        return SimulatedResponse(404, "Not Found", _NOT_FOUND_HTML, lure_name="generic_404")

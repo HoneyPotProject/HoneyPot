@@ -9,7 +9,7 @@ import time
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.dependencies import get_db, require_auth
@@ -50,6 +50,59 @@ class SimulateIn(BaseModel):
         "portscan",
         "normal",
     ] = "all"
+
+
+class CustomProbeIn(BaseModel):
+    method: Literal["GET", "POST", "HEAD", "OPTIONS", "PUT", "TRACE"] = "GET"
+    target: str = Field(default="/", min_length=1, max_length=1000)
+    user_agent: str = Field(default="HoneyGrid-Lab/1.0", max_length=160)
+    body: str = Field(default="", max_length=2000)
+
+
+def _send_custom_local_probe(method: str, target: str, user_agent: str, body: str, port: int) -> dict:
+    import socket
+
+    safe_target = target.strip().replace("\r", "").replace("\n", "")
+    if not safe_target.startswith("/"):
+        safe_target = "/" + safe_target
+    safe_ua = user_agent.replace("\r", "").replace("\n", "") or "HoneyGrid-Lab/1.0"
+    body_bytes = body.encode("utf-8", errors="replace")
+
+    lines = [
+        f"{method} {safe_target} HTTP/1.1",
+        "Host: localhost",
+        f"User-Agent: {safe_ua}",
+    ]
+    if body_bytes:
+        lines.append("Content-Type: application/x-www-form-urlencoded")
+        lines.append(f"Content-Length: {len(body_bytes)}")
+    raw_req = ("\r\n".join(lines) + "\r\n\r\n").encode("ascii", errors="replace") + body_bytes
+
+    with socket.create_connection(("127.0.0.1", port), timeout=3) as sock:
+        sock.sendall(raw_req)
+        sock.settimeout(2)
+        chunks: list[bytes] = []
+        while True:
+            try:
+                part = sock.recv(4096)
+                if not part:
+                    break
+                chunks.append(part)
+                if sum(len(c) for c in chunks) >= 16384:
+                    break
+            except OSError:
+                break
+    raw_resp = b"".join(chunks).decode("utf-8", errors="replace")
+    head, _, resp_body = raw_resp.partition("\r\n\r\n")
+    head_lines = head.split("\r\n") if head else []
+    status_line = head_lines[0] if head_lines else ""
+    return {
+        "method": method,
+        "target": safe_target,
+        "status_line": status_line,
+        "response_headers": head_lines[1:12],
+        "response_body": resp_body[:1000],
+    }
 
 
 async def _collect_status(db: AsyncSession | None = None) -> dict:
@@ -218,3 +271,35 @@ async def simulate_local_scenario(
         source_ip="127.0.0.1",
     )
     return summary
+
+
+@router.post("/api/system/probe-custom", tags=["System"])
+async def run_custom_local_probe(
+    payload: CustomProbeIn,
+    db: AsyncSession = Depends(get_db),
+    actor=Depends(require_auth),
+):
+    """Send a single custom HTTP probe exclusively to 127.0.0.1:HONEYPOT_PORT and return decoy reply."""
+    try:
+        res = await asyncio.to_thread(
+            _send_custom_local_probe,
+            payload.method,
+            payload.target,
+            payload.user_agent,
+            payload.body,
+            settings.HONEYPOT_PORT,
+        )
+    except OSError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Local honeypot listener on 127.0.0.1:{settings.HONEYPOT_PORT} is not reachable ({exc}).",
+        ) from exc
+
+    await SourceRepository.write_audit(
+        db,
+        actor=str(actor),
+        action="custom_local_probe",
+        detail=f"{res['method']} {res['target'][:120]} -> {res['status_line']}",
+        source_ip="127.0.0.1",
+    )
+    return res

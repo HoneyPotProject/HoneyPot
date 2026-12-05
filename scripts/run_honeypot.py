@@ -8,7 +8,12 @@ import logging
 import os
 from pathlib import Path
 import signal
+import sys
 import time
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from backend.config import settings
 from backend.database.connection import AsyncSessionLocal, init_db
@@ -30,7 +35,7 @@ from engine.server.request_handler import RequestHandler
 
 logger = logging.getLogger(__name__)
 DECOY_PORTS = (2121, 2222, 3307, 8081, 8443)
-STATUS_FILE = Path(__file__).resolve().parents[1] / "data" / "runtime_status.json"
+STATUS_FILE = ROOT / "data" / "runtime_status.json"
 
 
 def build_engine(config: EngineConfig | None = None) -> DetectionEngine:
@@ -109,17 +114,16 @@ async def main() -> None:
             host=settings.HONEYPOT_HOST,
             processor=processor,
         )
-        await monitor.start()
 
-    await server.start()
     stop_event = asyncio.Event()
-
     loop = asyncio.get_running_loop()
     for sig in (signal.SIGINT, signal.SIGTERM):
         try:
             loop.add_signal_handler(sig, stop_event.set)
         except NotImplementedError:
             pass
+
+    hb_task: asyncio.Task | None = None
 
     async def _heartbeat_loop() -> None:
         while not stop_event.is_set():
@@ -135,18 +139,22 @@ async def main() -> None:
             except TimeoutError:
                 pass
 
-    hb_task = asyncio.create_task(_heartbeat_loop(), name="status-heartbeat")
     try:
+        if monitor is not None:
+            await monitor.start()
+        await server.start()
+        hb_task = asyncio.create_task(_heartbeat_loop(), name="status-heartbeat")
         await stop_event.wait()
     except (KeyboardInterrupt, asyncio.CancelledError):
         pass
     finally:
         stop_event.set()
-        hb_task.cancel()
-        try:
-            await hb_task
-        except asyncio.CancelledError:
-            pass
+        if hb_task is not None:
+            hb_task.cancel()
+            try:
+                await hb_task
+            except asyncio.CancelledError:
+                pass
         _write_status(
             running=False,
             server=server,

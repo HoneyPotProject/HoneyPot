@@ -2,24 +2,90 @@
 
 from __future__ import annotations
 
+import argparse
 import os
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from backend.config import settings  # noqa: E402
+
+DECOY_PORTS = (2121, 2222, 3307, 8081, 8443)
+
+
+def _port_in_use(host: str, port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        try:
+            sock.bind((host, port))
+            return False
+        except OSError:
+            return True
+
+
+def _free_ports_windows(ports: list[int]) -> None:
+    port_list = ",".join(str(p) for p in ports)
+    cmd = (
+        f"Get-NetTCPConnection -LocalPort {port_list} -State Listen -ErrorAction SilentlyContinue "
+        "| Select-Object -ExpandProperty OwningProcess -Unique "
+        "| Where-Object { $_ -and $_ -ne $PID } "
+        "| ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }"
+    )
+    subprocess.run(["powershell", "-NoProfile", "-Command", cmd], check=False)
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Start HoneyPot listener + Galaxy Solar dashboard/API")
+    parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="Stop any existing local process listening on the HoneyPot/API ports before starting",
+    )
+    args = parser.parse_args()
+
     env = os.environ.copy()
+    existing_pp = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{ROOT}{os.pathsep}{existing_pp}" if existing_pp else str(ROOT)
+
+    mgmt_host = env.get("MANAGEMENT_HOST", settings.MANAGEMENT_HOST)
+    mgmt_port = int(env.get("MANAGEMENT_PORT", str(settings.MANAGEMENT_PORT)))
+    hp_host = env.get("HONEYPOT_HOST", settings.HONEYPOT_HOST)
+    hp_port = int(env.get("HONEYPOT_PORT", str(settings.HONEYPOT_PORT)))
+    decoy_enabled = env.get("ENABLE_DECOY_PORTS", str(settings.ENABLE_DECOY_PORTS)).lower() in (
+        "1",
+        "true",
+        "yes",
+    )
+
+    required_ports = [mgmt_port, hp_port]
+    if decoy_enabled:
+        required_ports.extend(DECOY_PORTS)
+
+    busy = [p for p in required_ports if _port_in_use(hp_host, p) or _port_in_use(mgmt_host, p)]
+    if busy:
+        if args.replace and os.name == "nt":
+            print(f"Stopping previous processes on port(s): {busy} ...")
+            _free_ports_windows(busy)
+            time.sleep(0.8)
+            busy = [p for p in required_ports if _port_in_use(hp_host, p) or _port_in_use(mgmt_host, p)]
+        if busy:
+            print(f"ERROR: Port(s) {busy} already in use (WinError 10048).")
+            print("Another HoneyPot/API instance is already running.")
+            print("Fix: run  python .\\scripts\\run_all.py --replace")
+            print(
+                "Or run in PowerShell:\n"
+                "  Get-NetTCPConnection -LocalPort 8000,8080 -State Listen "
+                "| ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }"
+            )
+            raise SystemExit(1)
+
     api_env = env.copy()
     api_env["HONEYPOT_DISABLE_EMBEDDED"] = "true"
-
-    mgmt_host = env.get("MANAGEMENT_HOST", "127.0.0.1")
-    mgmt_port = env.get("MANAGEMENT_PORT", "8000")
-    hp_host = env.get("HONEYPOT_HOST", "127.0.0.1")
-    hp_port = env.get("HONEYPOT_PORT", "8080")
 
     honeypot_proc = subprocess.Popen(
         [sys.executable, "-m", "scripts.run_honeypot"],
@@ -35,7 +101,7 @@ def main() -> None:
             "--host",
             mgmt_host,
             "--port",
-            mgmt_port,
+            str(mgmt_port),
         ],
         cwd=ROOT,
         env=api_env,
@@ -44,7 +110,8 @@ def main() -> None:
     print("HoneyGrid running:")
     print(f"  Dashboard & API : http://{mgmt_host}:{mgmt_port}")
     print(f"  Honeypot HTTP   : http://{hp_host}:{hp_port}")
-    print("  Decoy TCP Ports : 2121, 2222, 3307, 8081, 8443")
+    if decoy_enabled:
+        print(f"  Decoy TCP Ports : {', '.join(str(p) for p in DECOY_PORTS)}")
 
     try:
         while True:

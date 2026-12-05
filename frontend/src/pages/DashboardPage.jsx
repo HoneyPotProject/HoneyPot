@@ -1,6 +1,20 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Activity, AlertOctagon, Cpu, Network, RefreshCw, ShieldAlert, Users } from 'lucide-react';
+import {
+  Activity,
+  AlertOctagon,
+  ChevronDown,
+  ChevronRight,
+  Cpu,
+  Eye,
+  Flame,
+  Layers,
+  Network,
+  RefreshCw,
+  ShieldAlert,
+  Terminal,
+  Users,
+} from 'lucide-react';
 import { eventsApi, statisticsApi, systemApi } from '../services/api';
 import { useStream } from '../hooks/useStream';
 import { useToast } from '../hooks/useToast';
@@ -15,6 +29,7 @@ import {
 import { CategoryBadge } from '../components/common/CategoryBadge';
 import { LabProbeRunner } from '../components/common/LabProbeRunner';
 import { SeverityBadge } from '../components/common/SeverityBadge';
+import { SolarThreatRadar } from '../components/common/SolarThreatRadar';
 import { StatCard } from '../components/common/StatCard';
 import { EmptyView, ErrorView, LoadingPanel } from '../components/common/StateViews';
 import { DistributionBarList, SeverityRing, TimelineAreaChart } from '../components/common/TelemetryCharts';
@@ -28,6 +43,7 @@ export function DashboardPage() {
   const [data, setData] = useState({
     stats: null,
     sys: null,
+    forensics: null,
     timeline: [],
     topTargets: [],
     recent: [],
@@ -36,20 +52,23 @@ export function DashboardPage() {
   });
   const [refreshing, setRefreshing] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
+  const [expandedRowId, setExpandedRowId] = useState(null);
 
   const loadDashboard = useCallback(
     async (notify = false) => {
       try {
-        const [stats, sys, tl, targets, evts] = await Promise.all([
+        const [stats, sys, forensics, tl, targets, evts] = await Promise.all([
           statisticsApi.summary(),
           systemApi.status().catch(() => null),
+          statisticsApi.forensics(250).catch(() => null),
           statisticsApi.timeline(24),
           statisticsApi.topTargets(6),
-          eventsApi.list({ page: 1, page_size: 10, sort_by: 'timestamp', sort_dir: 'desc' }),
+          eventsApi.list({ page: 1, page_size: 12, sort_by: 'timestamp', sort_dir: 'desc' }),
         ]);
         setData({
           stats,
           sys,
+          forensics,
           timeline: tl?.timeline || [],
           topTargets: targets?.top_targets || [],
           recent: evts?.events || [],
@@ -59,7 +78,7 @@ export function DashboardPage() {
         if (notify) {
           pushToast({
             type: 'success',
-            title: 'Telemetry synced',
+            title: 'Solar telemetry synced',
             message: `${stats?.total_events ?? 0} total events indexed`,
           });
         }
@@ -79,15 +98,17 @@ export function DashboardPage() {
     Promise.all([
       statisticsApi.summary(),
       systemApi.status().catch(() => null),
+      statisticsApi.forensics(250).catch(() => null),
       statisticsApi.timeline(24),
       statisticsApi.topTargets(6),
-      eventsApi.list({ page: 1, page_size: 10, sort_by: 'timestamp', sort_dir: 'desc' }),
+      eventsApi.list({ page: 1, page_size: 12, sort_by: 'timestamp', sort_dir: 'desc' }),
     ])
-      .then(([stats, sys, tl, targets, evts]) => {
+      .then(([stats, sys, forensics, tl, targets, evts]) => {
         if (!active) return;
         setData({
           stats,
           sys,
+          forensics,
           timeline: tl?.timeline || [],
           topTargets: targets?.top_targets || [],
           recent: evts?.events || [],
@@ -139,7 +160,7 @@ export function DashboardPage() {
               severity_distribution: sevDist,
               triage_distribution: triage,
             },
-            recent: [liveEvent, ...prev.recent].slice(0, 10),
+            recent: [liveEvent, ...prev.recent].slice(0, 12),
           };
         });
       }
@@ -153,13 +174,14 @@ export function DashboardPage() {
 
   const triage = data.stats?.triage_distribution || {};
   const catMap = data.stats?.category_distribution || {};
+  const forensics = data.forensics;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }} className="stagger-in">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
-          <div className="hud-tag">TELEMETRY OVERVIEW</div>
-          <h1 style={{ fontSize: '1.45rem', fontWeight: 700 }}>Honeypot Command Overview</h1>
+          <div className="hud-tag" style={{ color: 'var(--accent-primary)' }}>GALAXY SOLAR COMMAND</div>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Honeypot Command &amp; Deep Forensics</h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
           {data.sys && (
@@ -168,8 +190,7 @@ export function DashboardPage() {
               onClick={() => navigate('/system')}
               className="btn btn-sm"
               style={{
-                borderColor: data.sys.honeypot_running ? '#a7f3d0' : 'var(--border-subtle)',
-                background: data.sys.honeypot_running ? 'var(--accent-emerald-soft)' : '#ffffff',
+                borderColor: data.sys.honeypot_running ? 'rgba(16,185,129,0.45)' : 'var(--border-subtle)',
                 color: data.sys.honeypot_running ? 'var(--accent-emerald)' : 'var(--text-secondary)',
               }}
             >
@@ -197,19 +218,46 @@ export function DashboardPage() {
           <div className="kpi-grid">
             <StatCard label="Total Events" value={data.stats.total_events} hint={`${data.stats.events_last_24h} in last 24h`} icon={Activity} accent="primary" />
             <StatCard label="Observed Source IPs" value={data.stats.unique_sources} hint="Not actor identity" icon={Users} accent="cyan" />
-            <StatCard label="High Severity" value={data.stats.high_severity_events} hint="Matched high-risk patterns" icon={ShieldAlert} accent="amber" />
-            <StatCard label="Critical Alerts" value={data.stats.critical_events} hint="Immediate triage priority" icon={AlertOctagon} accent="critical" />
+            <StatCard label="Multi-Vector Hits" value={forensics?.multi_vector_events ?? 0} hint="2+ detectors fired" icon={Layers} accent="amber" />
+            <StatCard label="High / Critical" value={(data.stats.high_severity_events || 0) + (data.stats.critical_events || 0)} hint={`${data.stats.critical_events} critical`} icon={AlertOctagon} accent="critical" />
             <StatCard label="Active Detectors" value={`${data.stats.enabled_detectors}${data.sys?.decoy_ports_enabled ? ' + 1' : ''}`} hint="8 HTTP + port-scan monitor" icon={Cpu} accent="emerald" />
           </div>
 
+          <div className="radar-split">
+            <div className="panel">
+              <div className="panel-header">
+                <span className="panel-title"><Flame size={16} style={{ color: 'var(--accent-primary)' }} /> 24-Hour Solar Threat Pulse</span>
+                <span className="hud-tag">UTC BUCKETS</span>
+              </div>
+              <div className="panel-body">
+                <TimelineAreaChart points={data.timeline} height={205} />
+              </div>
+            </div>
+
+            <div className="panel">
+              <div className="panel-header">
+                <span className="panel-title">Orbital Vector Radar</span>
+                <span className="hud-tag">LIVE ORBIT</span>
+              </div>
+              <div className="panel-body" style={{ display: 'grid', placeItems: 'center' }}>
+                <SolarThreatRadar
+                  categoryDistribution={catMap}
+                  totalEvents={data.stats.total_events}
+                  onSelectCategory={(cat) => navigate(`/events?category=${encodeURIComponent(cat)}`)}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 9 Category Tiles */}
           <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>
-                9-Category Detection Coverage <span style={{ fontSize: '0.77rem', color: 'var(--text-muted)', fontWeight: 400 }}>(click category to filter events)</span>
+              <span style={{ fontWeight: 600, fontSize: '0.92rem' }}>
+                9-Category Detection Coverage <span style={{ fontSize: '0.77rem', color: 'var(--text-muted)', fontWeight: 400 }}>(click any vector)</span>
               </span>
               <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.76rem' }}>
                 {['new', 'under_review', 'reviewed', 'false_positive'].map((st) => (
-                  <span key={st} className="badge" style={{ background: 'var(--bg-panel-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', textTransform: 'none' }}>
+                  <span key={st} className="badge" style={{ background: 'rgba(4,7,20,0.7)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', textTransform: 'none' }}>
                     {formatTriageLabel(st)}: <strong className="mono" style={{ color: 'var(--text-primary)' }}>{triage[st] || 0}</strong>
                   </span>
                 ))}
@@ -225,10 +273,10 @@ export function DashboardPage() {
                     onClick={() => navigate(`/events?category=${encodeURIComponent(cat)}`)}
                     className="tile-btn"
                     style={{
-                      padding: '0.6rem 0.75rem',
+                      padding: '0.6rem 0.78rem',
                       borderRadius: 9,
-                      background: count > 0 ? '#f0f9ff' : 'var(--bg-panel-elevated)',
-                      border: count > 0 ? '1px solid #bae6fd' : '1px solid var(--border-subtle)',
+                      background: count > 0 ? 'rgba(255, 184, 0, 0.1)' : 'rgba(5, 8, 22, 0.6)',
+                      border: count > 0 ? '1px solid var(--border-strong)' : '1px solid var(--border-subtle)',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
@@ -238,7 +286,7 @@ export function DashboardPage() {
                     <span style={{ fontSize: '0.78rem', fontWeight: 500, color: count > 0 ? 'var(--text-primary)' : 'var(--text-muted)' }}>
                       {formatCategory(cat)}
                     </span>
-                    <span className="mono" style={{ fontSize: '0.82rem', fontWeight: 700, color: count > 0 ? 'var(--accent-primary)' : 'var(--text-muted)' }}>
+                    <span className="mono" style={{ fontSize: '0.84rem', fontWeight: 700, color: count > 0 ? 'var(--accent-primary)' : 'var(--text-muted)' }}>
                       {count}
                     </span>
                   </button>
@@ -247,24 +295,100 @@ export function DashboardPage() {
             </div>
           </div>
 
-          <div className="split-wide">
+          {/* Hidden Attacking Details Section */}
+          <div className="two-col">
             <div className="panel">
               <div className="panel-header">
-                <span className="panel-title">24-Hour Detection Pulse</span>
-                <span className="hud-tag">UTC BUCKETS</span>
+                <span className="panel-title"><Terminal size={15} style={{ color: 'var(--accent-cyan)' }} /> Hidden Client Fingerprints (User-Agents &amp; Scopes)</span>
               </div>
-              <div className="panel-body">
-                <TimelineAreaChart points={data.timeline} />
+              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                  {Object.entries(forensics?.method_distribution || {}).map(([m, cnt]) => (
+                    <span key={m} className="badge mono" style={{ background: 'var(--accent-cyan-soft)', color: 'var(--accent-cyan)', border: '1px solid rgba(56,189,248,0.3)' }}>
+                      {m}: {cnt}
+                    </span>
+                  ))}
+                  {Object.entries(forensics?.ip_scope_distribution || {}).map(([scope, cnt]) => (
+                    <span key={scope} className="badge mono" style={{ background: 'rgba(168,85,247,0.16)', color: '#d8b4fe', border: '1px solid rgba(168,85,247,0.35)' }}>
+                      scope:{scope}: {cnt}
+                    </span>
+                  ))}
+                </div>
+
+                {(forensics?.top_user_agents || []).length === 0 ? (
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>No header fingerprints captured yet. Trigger probes above to capture full HTTP metadata.</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                    {forensics.top_user_agents.map((row) => (
+                      <div
+                        key={row.user_agent}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '0.65rem',
+                          padding: '0.45rem 0.7rem',
+                          borderRadius: 8,
+                          background: 'rgba(4, 7, 20, 0.7)',
+                          border: '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
+                          {truncate(row.user_agent, 56)}
+                        </span>
+                        <span className="mono" style={{ color: 'var(--accent-primary)', fontWeight: 700, fontSize: '0.8rem' }}>
+                          {row.count}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 
             <div className="panel">
               <div className="panel-header">
-                <span className="panel-title">Severity Distribution</span>
-                <span className="hud-tag">CONFIDENCE &lt; 1.0</span>
+                <span className="panel-title"><ShieldAlert size={15} style={{ color: 'var(--accent-flare)' }} /> Captured Hidden Payload &amp; Evidence Fragments</span>
               </div>
               <div className="panel-body">
-                <SeverityRing distribution={data.stats.severity_distribution} />
+                {(forensics?.payload_samples || []).length === 0 ? (
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>No payload evidence fragments yet.</div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', maxHeight: 300, overflowY: 'auto' }}>
+                    {forensics.payload_samples.slice(0, 6).map((sample) => (
+                      <button
+                        key={sample.event_id}
+                        type="button"
+                        onClick={() => setSelectedId(sample.event_id)}
+                        className="tile-btn"
+                        style={{
+                          padding: '0.58rem 0.75rem',
+                          borderRadius: 9,
+                          background: 'rgba(4, 7, 20, 0.72)',
+                          border: '1px solid var(--border-subtle)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.32rem',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
+                          <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--accent-cyan)' }}>
+                            {sample.method} {truncate(sample.path, 38)}
+                          </span>
+                          <SeverityBadge severity={sample.severity} />
+                        </div>
+                        <div className="mono" style={{ fontSize: '0.73rem', color: '#fde68a', wordBreak: 'break-all' }}>
+                          {truncate(JSON.stringify(sample.evidence), 110)}
+                        </div>
+                        {sample.body_preview && (
+                          <div className="mono" style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>
+                            body: {truncate(sample.body_preview, 80)}
+                          </div>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -272,12 +396,12 @@ export function DashboardPage() {
           <div className="two-col">
             <div className="panel">
               <div className="panel-header">
-                <span className="panel-title">Attack Categories</span>
+                <span className="panel-title">Severity &amp; Category Distribution</span>
               </div>
-              <div className="panel-body">
+              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                <SeverityRing distribution={data.stats.severity_distribution} />
                 <DistributionBarList
                   items={data.stats.category_distribution}
-                  color="var(--accent-primary)"
                   onSelect={(cat) => navigate(`/events?category=${encodeURIComponent(cat)}`)}
                 />
               </div>
@@ -303,16 +427,16 @@ export function DashboardPage() {
                           justifyContent: 'space-between',
                           alignItems: 'center',
                           gap: '0.75rem',
-                          padding: '0.5rem 0.7rem',
+                          padding: '0.52rem 0.72rem',
                           borderRadius: 8,
-                          background: 'var(--bg-panel-elevated)',
+                          background: 'rgba(4, 7, 20, 0.65)',
                           border: '1px solid var(--border-subtle)',
                         }}
                       >
                         <span className="mono" style={{ fontSize: '0.8rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>
                           {truncate(t.path, 54)}
                         </span>
-                        <span className="badge" style={{ background: 'var(--accent-primary-soft)', color: 'var(--accent-primary)', border: '1px solid #bae6fd' }}>
+                        <span className="badge" style={{ background: 'var(--accent-primary-soft)', color: 'var(--accent-primary)', border: '1px solid var(--border-strong)' }}>
                           {t.count}
                         </span>
                       </button>
@@ -323,9 +447,10 @@ export function DashboardPage() {
             </div>
           </div>
 
+          {/* Recent Pattern Matches with Inline Expandable Hidden Forensics */}
           <div className="panel">
             <div className="panel-header">
-              <span className="panel-title">Recent Pattern Matches</span>
+              <span className="panel-title">Recent Pattern Matches (Expand Row for Hidden Forensics)</span>
               <Link to="/events" className="btn btn-sm btn-ghost">
                 View all →
               </Link>
@@ -340,35 +465,90 @@ export function DashboardPage() {
                 <table className="data-table">
                   <thead>
                     <tr>
+                      <th style={{ width: 34 }}></th>
                       <th>Time</th>
                       <th>Observed Source IP</th>
                       <th>Category</th>
                       <th>Severity</th>
+                      <th>Detectors</th>
                       <th>Behaviour</th>
-                      <th>Triage</th>
                       <th>Target</th>
+                      <th>Inspect</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.recent.map((evt) => {
                       const bScore = evt.metadata?.behavior_score;
                       const band = getBehaviorBand(bScore);
+                      const isExpanded = expandedRowId === evt.event_id;
+                      const detNames = evt.detector_names || [];
                       return (
-                        <tr key={evt.event_id} className="clickable" onClick={() => setSelectedId(evt.event_id)}>
-                          <td className="mono" style={{ whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
-                            {formatRelativeTime(evt.timestamp)}
-                          </td>
-                          <td className="mono">{evt.source_ip}</td>
-                          <td><CategoryBadge category={evt.attack_category} /></td>
-                          <td><SeverityBadge severity={evt.severity} /></td>
-                          <td className="mono" style={{ color: band.color, fontWeight: 600 }}>
-                            {bScore !== undefined ? `${bScore}/100` : '—'}
-                          </td>
-                          <td style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
-                            {formatTriageLabel(evt.investigation_status)}
-                          </td>
-                          <td className="mono">{evt.method} {truncate(evt.path || evt.target, 36)}</td>
-                        </tr>
+                        <Fragment key={evt.event_id}>
+                          <tr className="clickable" onClick={() => setExpandedRowId(isExpanded ? null : evt.event_id)}>
+                            <td>
+                              {isExpanded ? <ChevronDown size={15} style={{ color: 'var(--accent-primary)' }} /> : <ChevronRight size={15} style={{ color: 'var(--text-muted)' }} />}
+                            </td>
+                            <td className="mono" style={{ whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
+                              {formatRelativeTime(evt.timestamp)}
+                            </td>
+                            <td className="mono">{evt.source_ip}</td>
+                            <td><CategoryBadge category={evt.attack_category} /></td>
+                            <td><SeverityBadge severity={evt.severity} /></td>
+                            <td className="mono" style={{ color: detNames.length > 1 ? 'var(--accent-primary)' : 'var(--text-secondary)' }}>
+                              {detNames.length || 1} rule{detNames.length > 1 ? 's' : ''}
+                            </td>
+                            <td className="mono" style={{ color: band.color, fontWeight: 600 }}>
+                              {bScore !== undefined ? `${bScore}/100` : '—'}
+                            </td>
+                            <td className="mono">{evt.method} {truncate(evt.path || evt.target, 32)}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn btn-sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedId(evt.event_id);
+                                }}
+                              >
+                                <Eye size={13} /> Deep View
+                              </button>
+                            </td>
+                          </tr>
+                          {isExpanded && (
+                            <tr className="row-expand" style={{ background: 'rgba(255, 184, 0, 0.05)' }}>
+                              <td colSpan={9} style={{ padding: '0.85rem 1.25rem' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.75rem', fontSize: '0.78rem' }}>
+                                  <div>
+                                    <div className="hud-tag">User-Agent &amp; Scope</div>
+                                    <div className="mono" style={{ color: 'var(--accent-cyan)', wordBreak: 'break-all' }}>
+                                      {evt.metadata?.user_agent || '(none)'} · {evt.metadata?.ip_scope || 'unknown'}
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <div className="hud-tag">Detectors Fired</div>
+                                    <div className="mono" style={{ color: 'var(--text-primary)' }}>
+                                      {detNames.join(', ') || evt.attack_category}
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <div className="hud-tag">Evidence Snapshot</div>
+                                    <div className="mono" style={{ color: '#fde68a', wordBreak: 'break-all' }}>
+                                      {truncate(JSON.stringify(evt.evidence || {}), 140)}
+                                    </div>
+                                  </div>
+                                  {evt.metadata?.body_preview && (
+                                    <div style={{ gridColumn: '1 / -1' }}>
+                                      <div className="hud-tag">Redacted Body Preview</div>
+                                      <div className="mono" style={{ color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
+                                        {evt.metadata.body_preview}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       );
                     })}
                   </tbody>

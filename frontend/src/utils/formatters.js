@@ -68,11 +68,11 @@ export const ALL_ATTACK_CATEGORIES = [
 ];
 
 export const SEVERITY_COLORS = {
-  critical: '#dc2626',
-  high: '#ea580c',
-  medium: '#d97706',
-  low: '#64748b',
-  info: '#0284c7',
+  critical: '#ff3b5c',
+  high: '#ff6b2b',
+  medium: '#ffb800',
+  low: '#94a3b8',
+  info: '#38bdf8',
 };
 
 export function getBehaviorBand(score) {

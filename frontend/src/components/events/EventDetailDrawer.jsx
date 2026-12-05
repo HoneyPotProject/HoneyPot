@@ -1,9 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, Cpu, Link2, MessageSquarePlus, Shield, X } from 'lucide-react';
+import {
+  Activity,
+  Copy,
+  Cpu,
+  FileCode2,
+  Globe,
+  Layers,
+  Link2,
+  MessageSquarePlus,
+  Shield,
+  X,
+} from 'lucide-react';
 import { eventsApi } from '../../services/api';
 import { useToast } from '../../hooks/useToast';
-import { formatTimestamp, getBehaviorBand, truncate } from '../../utils/formatters';
+import { formatCategory, formatTimestamp, getBehaviorBand, truncate } from '../../utils/formatters';
 import { CategoryBadge } from '../common/CategoryBadge';
 import { SeverityBadge } from '../common/SeverityBadge';
 
@@ -12,6 +23,7 @@ const STATUS_OPTIONS = ['new', 'under_review', 'reviewed', 'false_positive'];
 export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated }) {
   const { pushToast } = useToast();
   const [state, setState] = useState({ id: null, detail: null, error: '' });
+  const [tab, setTab] = useState('rules'); // rules | envelope | triage
   const [status, setStatus] = useState('under_review');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
@@ -47,6 +59,20 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
   const autoPct =
     meta.automation_score !== undefined ? Math.round(Number(meta.automation_score) * 100) : null;
 
+  const matchedRules = Array.isArray(meta.matched_rules) && meta.matched_rules.length > 0
+    ? meta.matched_rules
+    : (detail?.detection_reasons || []).map((reason, idx) => ({
+        detector: (detail?.detector_names || [])[idx] || detail?.attack_category || 'detector',
+        category: detail?.attack_category,
+        severity: detail?.severity,
+        confidence: detail?.confidence || 0,
+        reason,
+        evidence: detail?.evidence?.[(detail?.detector_names || [])[idx]] || '',
+      }));
+
+  const headersMap = meta.redacted_headers || {};
+  const queryMap = meta.redacted_query_params || {};
+
   async function handleSaveAnnotation(e) {
     e.preventDefault();
     setSaving(true);
@@ -64,63 +90,84 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
     }
   }
 
+  function handleCopyForensics() {
+    if (!detail) return;
+    navigator.clipboard
+      ?.writeText(JSON.stringify(detail, null, 2))
+      .then(() => pushToast({ type: 'success', title: 'Forensic JSON copied' }))
+      .catch(() => pushToast({ type: 'error', title: 'Clipboard unavailable' }));
+  }
+
   return (
     <div
       style={{
         position: 'fixed',
         inset: 0,
         zIndex: 60,
-        background: 'rgba(15, 23, 42, 0.42)',
-        backdropFilter: 'blur(2px)',
+        background: 'rgba(2, 4, 14, 0.72)',
+        backdropFilter: 'blur(4px)',
         display: 'flex',
         justifyContent: 'flex-end',
       }}
       onClick={onClose}
     >
       <aside
+        className="drawer-enter"
         style={{
-          width: 'min(580px, 100vw)',
+          width: 'min(640px, 100vw)',
           height: '100%',
-          background: '#ffffff',
+          background: 'rgba(8, 12, 29, 0.98)',
           borderLeft: '1px solid var(--border-strong)',
-          boxShadow: '-12px 0 36px rgba(15, 23, 42, 0.14)',
+          boxShadow: '-16px 0 48px rgba(0, 0, 0, 0.65)',
           overflowY: 'auto',
           padding: '1.25rem 1.4rem',
           display: 'flex',
           flexDirection: 'column',
-          gap: '1.05rem',
+          gap: '1rem',
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '0.85rem' }}>
           <div>
-            <div className="hud-tag">EVENT INSPECTOR</div>
-            <div className="mono" style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+            <div className="hud-tag" style={{ color: 'var(--accent-primary)' }}>DEEP FORENSIC INSPECTOR</div>
+            <div className="mono" style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
               {truncate(eventId, 42)}
             </div>
           </div>
-          <button type="button" className="btn btn-sm btn-ghost" onClick={onClose} aria-label="Close">
-            <X size={18} />
-          </button>
+          <div style={{ display: 'flex', gap: '0.4rem' }}>
+            {detail && (
+              <button type="button" className="btn btn-sm" onClick={handleCopyForensics} title="Copy redacted JSON">
+                <Copy size={14} /> Copy JSON
+              </button>
+            )}
+            <button type="button" className="btn btn-sm btn-ghost" onClick={onClose} aria-label="Close">
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
-        {loading && <div className="skeleton-line" style={{ height: 64 }} />}
+        {loading && <div className="skeleton-line" style={{ height: 74 }} />}
         {error && <div style={{ color: 'var(--sev-critical)', fontSize: '0.85rem' }}>{error}</div>}
 
         {detail && !loading && (
           <>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
               <SeverityBadge severity={detail.severity} />
               <CategoryBadge category={detail.attack_category} />
               <span className="badge" style={{ background: 'var(--bg-panel-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
                 Confidence {Math.round((detail.confidence || 0) * 100)}%
               </span>
-              <span className="badge" style={{ background: 'var(--accent-primary-soft)', color: 'var(--accent-primary)', border: '1px solid #bae6fd' }}>
+              {meta.ip_scope && (
+                <span className="badge" style={{ background: 'rgba(168,85,247,0.16)', color: '#d8b4fe', border: '1px solid rgba(168,85,247,0.35)' }}>
+                  <Globe size={11} /> {meta.ip_scope}
+                </span>
+              )}
+              <span className="badge" style={{ background: 'var(--accent-primary-soft)', color: 'var(--accent-primary)', border: '1px solid var(--border-strong)' }}>
                 Triage: {(detail.investigation_status || 'new').replace('_', ' ')}
               </span>
             </div>
 
-            <div className="panel panel-body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.84rem', background: 'var(--bg-panel-elevated)' }}>
+            <div className="panel panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.7rem', fontSize: '0.83rem' }}>
               <div>
                 <div className="hud-tag">Observed Source IP</div>
                 <Link to={`/attackers/${encodeURIComponent(detail.source_ip)}`} className="mono" onClick={onClose}>
@@ -131,169 +178,315 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                 <div className="hud-tag">Timestamp</div>
                 <div className="mono">{formatTimestamp(detail.timestamp)}</div>
               </div>
-              <div style={{ gridColumn: '1 / -1' }}>
-                <div className="hud-tag">Request</div>
-                <div className="mono" style={{ wordBreak: 'break-all' }}>
-                  {detail.method} {truncate(detail.path || detail.target, 220)}
+              <div>
+                <div className="hud-tag">Request ID</div>
+                <div className="mono" style={{ color: 'var(--text-muted)', fontSize: '0.76rem' }}>
+                  {truncate(detail.request_id || '—', 22)}
                 </div>
               </div>
-              {(detail.detector_names || []).length > 0 && (
-                <div style={{ gridColumn: '1 / -1' }}>
-                  <div className="hud-tag" style={{ marginBottom: 4 }}>Detectors Fired</div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-                    {detail.detector_names.map((d) => (
-                      <span key={d} className="badge" style={{ background: '#ffffff', border: '1px solid var(--border-subtle)', color: 'var(--accent-primary)', textTransform: 'none' }}>
-                        <Cpu size={11} /> {d}
-                      </span>
-                    ))}
-                  </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <div className="hud-tag">Target &amp; Path</div>
+                <div className="mono" style={{ wordBreak: 'break-all', color: 'var(--accent-cyan)' }}>
+                  {detail.method} {truncate(detail.path || detail.target, 260)}
                 </div>
-              )}
+              </div>
             </div>
 
-            {(hasBehavior || autoPct !== null || meta.session_request_count !== undefined) && (
-              <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.86rem', fontWeight: 600 }}>
-                  <Activity size={15} style={{ color: 'var(--accent-primary)' }} />
-                  Behavioural &amp; Automation Analysis
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.65rem' }}>
-                  <div>
-                    <div className="hud-tag">Behaviour Score</div>
-                    <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: behaviorBand.color }}>
-                      {hasBehavior ? `${meta.behavior_score}/100` : '—'}
+            {/* Tab Switcher */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem', background: 'rgba(4,7,20,0.9)', padding: '0.32rem', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
+              {[
+                { id: 'rules', label: `Rules (${matchedRules.length})`, icon: Layers },
+                { id: 'envelope', label: 'Hidden Payload & HTTP', icon: FileCode2 },
+                { id: 'triage', label: `Correlated (${(detail.related_events || []).length})`, icon: MessageSquarePlus },
+              ].map(({ id, label, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setTab(id)}
+                  className="btn btn-sm"
+                  style={{
+                    border: tab === id ? '1px solid var(--border-strong)' : '1px solid transparent',
+                    background: tab === id ? 'var(--accent-primary-soft)' : 'transparent',
+                    color: tab === id ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                  }}
+                >
+                  <Icon size={13} /> {label}
+                </button>
+              ))}
+            </div>
+
+            {tab === 'rules' && (
+              <div className="row-expand" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                {(hasBehavior || autoPct !== null || meta.session_request_count !== undefined) && (
+                  <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.86rem', fontWeight: 600 }}>
+                      <Activity size={15} style={{ color: 'var(--accent-primary)' }} />
+                      Behavioural &amp; Automation Vector
                     </div>
-                    <div style={{ fontSize: '0.72rem', color: behaviorBand.color }}>{behaviorBand.label}</div>
-                  </div>
-                  <div>
-                    <div className="hud-tag">Automation Hint</div>
-                    <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--accent-primary)' }}>
-                      {autoPct !== null ? `${autoPct}%` : '—'}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.7rem' }}>
+                      <div>
+                        <div className="hud-tag">Behaviour Score</div>
+                        <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: behaviorBand.color }}>
+                          {hasBehavior ? `${meta.behavior_score}/100` : '—'}
+                        </div>
+                        <div style={{ height: 5, borderRadius: 99, background: 'rgba(148,163,184,0.16)', marginTop: 4, overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: `${Math.min(100, meta.behavior_score || 0)}%`, background: behaviorBand.color }} />
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: behaviorBand.color, marginTop: 3 }}>{behaviorBand.label}</div>
+                      </div>
+                      <div>
+                        <div className="hud-tag">Automation Hint</div>
+                        <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--accent-cyan)' }}>
+                          {autoPct !== null ? `${autoPct}%` : '—'}
+                        </div>
+                        <div style={{ height: 5, borderRadius: 99, background: 'rgba(148,163,184,0.16)', marginTop: 4, overflow: 'hidden' }}>
+                          <div style={{ height: '100%', width: `${Math.min(100, autoPct || 0)}%`, background: 'var(--accent-cyan)' }} />
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 3 }}>Timing/rate heuristic</div>
+                      </div>
+                      <div>
+                        <div className="hud-tag">Session Hits</div>
+                        <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--accent-primary)' }}>
+                          {meta.session_request_count ?? '—'}
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 7 }}>Idle-gap window</div>
+                      </div>
                     </div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Timing/rate heuristic</div>
                   </div>
-                  <div>
-                    <div className="hud-tag">Session Hits</div>
-                    <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700 }}>
-                      {meta.session_request_count ?? '—'}
+                )}
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                  <div className="hud-tag">All Matched Rules &amp; Evidence Fragments</div>
+                  {matchedRules.map((rule, idx) => (
+                    <div
+                      key={idx}
+                      className="panel panel-body"
+                      style={{ padding: '0.75rem 0.9rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem' }}>
+                        <span className="mono" style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent-cyan)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <Cpu size={13} /> {rule.detector} ({formatCategory(rule.category)})
+                        </span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <SeverityBadge severity={rule.severity} />
+                          <span className="mono" style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                            {Math.round((rule.confidence || 0) * 100)}%
+                          </span>
+                        </div>
+                      </div>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-primary)' }}>
+                        <Shield size={13} style={{ display: 'inline', marginRight: 6, color: 'var(--accent-primary)' }} />
+                        {rule.reason}
+                      </div>
+                      {rule.evidence && (
+                        <pre
+                          className="mono"
+                          style={{
+                            padding: '0.48rem 0.65rem',
+                            borderRadius: 6,
+                            background: 'rgba(4, 7, 20, 0.92)',
+                            border: '1px solid var(--border-subtle)',
+                            fontSize: '0.74rem',
+                            color: '#fde68a',
+                            whiteSpace: 'pre-wrap',
+                            wordBreak: 'break-word',
+                          }}
+                        >
+                          {rule.evidence}
+                        </pre>
+                      )}
                     </div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Idle-gap window</div>
-                  </div>
+                  ))}
                 </div>
               </div>
             )}
 
-            <div>
-              <div className="hud-tag" style={{ marginBottom: '0.45rem' }}>
-                Detection Reasons (Pattern Matches)
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                {(detail.detection_reasons || []).map((reason, idx) => (
-                  <div
-                    key={idx}
+            {tab === 'envelope' && (
+              <div className="row-expand" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                <div className="panel panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.65rem', fontSize: '0.8rem' }}>
+                  <div>
+                    <div className="hud-tag">Host Header</div>
+                    <div className="mono">{meta.host || '—'}</div>
+                  </div>
+                  <div>
+                    <div className="hud-tag">Headers / Query / Body</div>
+                    <div className="mono">
+                      {meta.header_count ?? Object.keys(headersMap).length}h / {meta.query_param_count ?? Object.keys(queryMap).length}q / {meta.body_length ?? 0}B
+                    </div>
+                  </div>
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <div className="hud-tag">User-Agent Fingerprint</div>
+                    <div className="mono" style={{ wordBreak: 'break-all', color: 'var(--accent-cyan)' }}>
+                      {meta.user_agent || '(missing User-Agent)'}
+                    </div>
+                  </div>
+                  {meta.referer && (
+                    <div style={{ gridColumn: '1 / -1' }}>
+                      <div className="hud-tag">Referer</div>
+                      <div className="mono" style={{ wordBreak: 'break-all' }}>{meta.referer}</div>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <div className="hud-tag" style={{ marginBottom: '0.4rem' }}>
+                    Redacted Query Parameters ({Object.keys(queryMap).length})
+                  </div>
+                  {Object.keys(queryMap).length === 0 ? (
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No query parameters on this request.</div>
+                  ) : (
+                    <div className="panel" style={{ overflow: 'hidden' }}>
+                      <table className="data-table">
+                        <tbody>
+                          {Object.entries(queryMap).map(([k, v]) => (
+                            <tr key={k}>
+                              <td className="mono" style={{ width: '32%', color: 'var(--accent-primary)', fontWeight: 600 }}>{k}</td>
+                              <td className="mono" style={{ wordBreak: 'break-all', color: v === '[REDACTED]' ? 'var(--sev-critical)' : 'var(--text-primary)' }}>{v || '(empty)'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <div className="hud-tag" style={{ marginBottom: '0.4rem' }}>
+                    Redacted Request Headers ({Object.keys(headersMap).length})
+                  </div>
+                  {Object.keys(headersMap).length === 0 ? (
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>No stored header map (pre-forensics event).</div>
+                  ) : (
+                    <div className="panel" style={{ overflow: 'hidden' }}>
+                      <table className="data-table">
+                        <tbody>
+                          {Object.entries(headersMap).map(([k, v]) => (
+                            <tr key={k}>
+                              <td className="mono" style={{ width: '36%', color: 'var(--accent-cyan)', fontWeight: 600 }}>{k}</td>
+                              <td className="mono" style={{ wordBreak: 'break-all', color: v === '[REDACTED]' ? 'var(--sev-critical)' : 'var(--text-secondary)' }}>{v}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <div className="hud-tag" style={{ marginBottom: '0.4rem' }}>
+                    Redacted Body Preview (Capped 300 chars)
+                  </div>
+                  <pre
+                    className="mono"
                     style={{
-                      padding: '0.55rem 0.75rem',
+                      padding: '0.75rem',
                       borderRadius: 8,
-                      background: 'var(--bg-panel-elevated)',
+                      background: 'rgba(4, 7, 20, 0.92)',
                       border: '1px solid var(--border-subtle)',
-                      fontSize: '0.83rem',
+                      fontSize: '0.75rem',
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
+                      color: '#cbd5e1',
                     }}
                   >
-                    <Shield size={13} style={{ display: 'inline', marginRight: 6, color: 'var(--accent-primary)' }} />
-                    {reason}
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div>
-              <div className="hud-tag" style={{ marginBottom: '0.45rem' }}>
-                Redacted Evidence Fragments
-              </div>
-              <pre
-                className="mono"
-                style={{
-                  padding: '0.75rem',
-                  borderRadius: 8,
-                  background: '#f1f5f9',
-                  border: '1px solid var(--border-subtle)',
-                  fontSize: '0.76rem',
-                  whiteSpace: 'pre-wrap',
-                  wordBreak: 'break-word',
-                  color: '#0f172a',
-                }}
-              >
-                {JSON.stringify(detail.evidence || {}, null, 2)}
-              </pre>
-            </div>
-
-            {(detail.related_events || []).length > 0 && (
-              <div>
-                <div className="hud-tag" style={{ marginBottom: '0.45rem' }}>
-                  Observed Together From {detail.source_ip}
+                    {meta.body_preview || '(empty body)'}
+                  </pre>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  {detail.related_events.slice(0, 5).map((rel) => (
-                    <button
-                      key={rel.event_id}
-                      type="button"
-                      onClick={() => onSelectEvent && onSelectEvent(rel.event_id)}
-                      className="btn btn-sm"
-                      style={{
-                        justifyContent: 'space-between',
-                        textAlign: 'left',
-                        width: '100%',
-                      }}
-                    >
-                      <span className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        <Link2 size={12} style={{ color: 'var(--accent-primary)' }} />
-                        {truncate(rel.path, 32)}
-                      </span>
-                      <SeverityBadge severity={rel.severity} />
-                    </button>
-                  ))}
+
+                <div>
+                  <div className="hud-tag" style={{ marginBottom: '0.4rem' }}>
+                    Stored Detector Evidence Map
+                  </div>
+                  <pre
+                    className="mono"
+                    style={{
+                      padding: '0.75rem',
+                      borderRadius: 8,
+                      background: 'rgba(4, 7, 20, 0.92)',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '0.75rem',
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
+                      color: '#fde68a',
+                    }}
+                  >
+                    {JSON.stringify(detail.evidence || {}, null, 2)}
+                  </pre>
                 </div>
               </div>
             )}
 
-            <form onSubmit={handleSaveAnnotation} className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', background: 'var(--bg-panel-elevated)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600, fontSize: '0.88rem' }}>
-                <MessageSquarePlus size={16} style={{ color: 'var(--accent-primary)' }} />
-                Analyst Review &amp; Notes
-              </div>
-              <select className="field" value={status} onChange={(e) => setStatus(e.target.value)}>
-                {STATUS_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt.replace('_', ' ')}
-                  </option>
-                ))}
-              </select>
-              <textarea
-                className="field"
-                rows={2}
-                placeholder="Add triage note (plain text)..."
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem' }}>
-                <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
-                  {saving ? 'Saving...' : 'Save Review'}
-                </button>
-              </div>
-
-              {(detail.annotations || []).length > 0 && (
-                <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                  {detail.annotations.map((ann) => (
-                    <div key={ann.id} style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-                      <strong style={{ color: 'var(--text-primary)' }}>{ann.status}</strong> — {ann.notes || 'No note'}{' '}
-                      <span className="mono" style={{ color: 'var(--text-muted)' }}>
-                        ({formatTimestamp(ann.created_at)})
-                      </span>
+            {tab === 'triage' && (
+              <div className="row-expand" style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+                {(detail.related_events || []).length > 0 && (
+                  <div>
+                    <div className="hud-tag" style={{ marginBottom: '0.45rem' }}>
+                      Observed Together From {detail.source_ip}
                     </div>
-                  ))}
-                </div>
-              )}
-            </form>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                      {detail.related_events.slice(0, 6).map((rel) => (
+                        <button
+                          key={rel.event_id}
+                          type="button"
+                          onClick={() => onSelectEvent && onSelectEvent(rel.event_id)}
+                          className="btn btn-sm"
+                          style={{
+                            justifyContent: 'space-between',
+                            textAlign: 'left',
+                            width: '100%',
+                          }}
+                        >
+                          <span className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <Link2 size={12} style={{ color: 'var(--accent-primary)' }} />
+                            {truncate(rel.path, 34)}
+                          </span>
+                          <SeverityBadge severity={rel.severity} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <form onSubmit={handleSaveAnnotation} className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600, fontSize: '0.88rem' }}>
+                    <MessageSquarePlus size={16} style={{ color: 'var(--accent-primary)' }} />
+                    Analyst Review &amp; Notes
+                  </div>
+                  <select className="field" value={status} onChange={(e) => setStatus(e.target.value)}>
+                    {STATUS_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt.replace('_', ' ')}
+                      </option>
+                    ))}
+                  </select>
+                  <textarea
+                    className="field"
+                    rows={3}
+                    placeholder="Add triage note (plain text)..."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                  />
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                    <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
+                      {saving ? 'Saving...' : 'Save Review'}
+                    </button>
+                  </div>
+
+                  {(detail.annotations || []).length > 0 && (
+                    <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '0.6rem', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                      {detail.annotations.map((ann) => (
+                        <div key={ann.id} style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                          <strong style={{ color: 'var(--text-primary)' }}>{ann.status}</strong> — {ann.notes || 'No note'}{' '}
+                          <span className="mono" style={{ color: 'var(--text-muted)' }}>
+                            ({formatTimestamp(ann.created_at)})
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </form>
+              </div>
+            )}
           </>
         )}
       </aside>

@@ -1,3 +1,5 @@
+import { AnimatedNumber } from './AnimatedNumber';
+
 export function StatCard({ label, value, hint, icon: Icon, accent = 'primary' }) {
   const accentColor =
     accent === 'critical'
@@ -7,27 +9,27 @@ export function StatCard({ label, value, hint, icon: Icon, accent = 'primary' })
         : accent === 'emerald'
           ? 'var(--accent-emerald)'
           : accent === 'amber'
-            ? 'var(--sev-medium)'
+            ? 'var(--accent-flare)'
             : 'var(--accent-primary)';
 
   const iconBg =
     accent === 'critical'
       ? 'var(--sev-critical-bg)'
-      : accent === 'emerald'
-        ? 'var(--accent-emerald-soft)'
-        : accent === 'amber'
-          ? 'var(--sev-medium-bg)'
+      : accent === 'cyan'
+        ? 'var(--accent-cyan-soft)'
+        : accent === 'emerald'
+          ? 'var(--accent-emerald-soft)'
           : 'var(--accent-primary-soft)';
 
   return (
     <div
-      className="panel"
+      className="panel panel-interactive"
       style={{
         padding: '1rem 1.15rem',
         display: 'flex',
         flexDirection: 'column',
-        gap: '0.55rem',
-        borderTop: `3px solid ${accentColor}`,
+        gap: '0.52rem',
+        borderTop: `2.5px solid ${accentColor}`,
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -35,9 +37,9 @@ export function StatCard({ label, value, hint, icon: Icon, accent = 'primary' })
         {Icon && (
           <span
             style={{
-              width: 28,
-              height: 28,
-              borderRadius: 8,
+              width: 30,
+              height: 30,
+              borderRadius: 9,
               background: iconBg,
               display: 'grid',
               placeItems: 'center',
@@ -50,11 +52,11 @@ export function StatCard({ label, value, hint, icon: Icon, accent = 'primary' })
       </div>
       <div
         className="mono"
-        style={{ fontSize: '1.7rem', fontWeight: 700, lineHeight: 1.15, color: 'var(--text-primary)' }}
+        style={{ fontSize: '1.72rem', fontWeight: 700, lineHeight: 1.15, color: 'var(--text-primary)' }}
       >
-        {value ?? 0}
+        {typeof value === 'number' ? <AnimatedNumber value={value} /> : (value ?? 0)}
       </div>
-      {hint && <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{hint}</div>}
+      {hint && <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{hint}</div>}
     </div>
   );
 }

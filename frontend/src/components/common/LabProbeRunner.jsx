@@ -54,17 +54,17 @@ export function LabProbeRunner({ onExecuted, compact = false }) {
         display: 'flex',
         flexDirection: 'column',
         gap: '0.65rem',
-        borderColor: 'var(--border-accent)',
-        background: 'linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%)',
+        borderColor: 'var(--border-strong)',
+        background: 'linear-gradient(135deg, rgba(16, 22, 52, 0.9) 0%, rgba(45, 22, 16, 0.45) 100%)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.65rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
           <span
             style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
+              width: 32,
+              height: 32,
+              borderRadius: 9,
               background: 'var(--accent-primary-soft)',
               color: 'var(--accent-primary)',
               display: 'grid',
@@ -76,7 +76,7 @@ export function LabProbeRunner({ onExecuted, compact = false }) {
           </span>
           <div>
             <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
-              Local Lab Probe Runner (127.0.0.1 Only)
+              Solar Lab Probe Runner (127.0.0.1 Only)
             </div>
             {!compact && (
               <div style={{ fontSize: '0.77rem', color: 'var(--text-secondary)' }}>

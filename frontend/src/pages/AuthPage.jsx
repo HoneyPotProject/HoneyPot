@@ -48,7 +48,7 @@ export function AuthPage() {
       }}
     >
       <div
-        className="panel"
+        className="panel row-expand"
         style={{
           width: 'min(440px, 100%)',
           padding: '1.85rem',
@@ -65,46 +65,45 @@ export function AuthPage() {
               HoneyGrid SOC
             </h1>
             <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              Arctic Telemetry Console — Loopback Protected
+              Galaxy Solar Telemetry Console — Loopback Protected
             </p>
           </div>
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: '0.35rem',
-            background: 'var(--bg-void)',
-            padding: '0.3rem',
-            borderRadius: 9,
-            border: '1px solid var(--border-subtle)',
-          }}
-        >
-          {[
-            { id: 'login', label: 'Sign In', icon: Lock },
-            { id: 'apikey', label: 'API Key', icon: KeyRound },
-            { id: 'signup', label: 'First Setup', icon: UserPlus },
-          ].map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setMode(id);
-                setError('');
-              }}
-              className="btn btn-sm"
-              style={{
-                border: mode === id ? '1px solid #bae6fd' : '1px solid transparent',
-                background: mode === id ? '#ffffff' : 'transparent',
-                color: mode === id ? 'var(--accent-primary)' : 'var(--text-secondary)',
-                boxShadow: mode === id ? '0 1px 4px rgba(15,23,42,0.06)' : 'none',
-              }}
-            >
-              <Icon size={13} /> {label}
-            </button>
-          ))}
-        </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(3, 1fr)',
+              gap: '0.35rem',
+              background: 'rgba(4, 7, 20, 0.8)',
+              padding: '0.3rem',
+              borderRadius: 9,
+              border: '1px solid var(--border-subtle)',
+            }}
+          >
+            {[
+              { id: 'login', label: 'Sign In', icon: Lock },
+              { id: 'apikey', label: 'API Key', icon: KeyRound },
+              { id: 'signup', label: 'First Setup', icon: UserPlus },
+            ].map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setMode(id);
+                  setError('');
+                }}
+                className="btn btn-sm"
+                style={{
+                  border: mode === id ? '1px solid var(--border-strong)' : '1px solid transparent',
+                  background: mode === id ? 'var(--accent-primary-soft)' : 'transparent',
+                  color: mode === id ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                }}
+              >
+                <Icon size={13} /> {label}
+              </button>
+            ))}
+          </div>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           {mode === 'login' && (

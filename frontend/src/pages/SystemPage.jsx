@@ -229,7 +229,7 @@ export function SystemPage() {
                         </td>
                         <td className="mono">{entry.actor}</td>
                         <td>
-                          <span className="badge" style={{ background: 'var(--accent-primary-soft)', border: '1px solid #bae6fd', color: 'var(--accent-primary)', textTransform: 'none' }}>
+                          <span className="badge" style={{ background: 'var(--accent-primary-soft)', border: '1px solid var(--border-strong)', color: 'var(--accent-primary)', textTransform: 'none' }}>
                             {entry.action}
                           </span>
                         </td>

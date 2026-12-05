@@ -105,3 +105,13 @@ async def get_hourly(
     _auth=Depends(require_auth),
 ):
     return {"hourly": await EventRepository.hourly_activity(db, hours=hours)}
+
+
+@router.get("/api/statistics/forensics", tags=["Statistics"])
+async def get_forensics(
+    limit: int = Query(250, ge=10, le=500),
+    db: AsyncSession = Depends(get_db),
+    _auth=Depends(require_auth),
+):
+    """Return hidden forensic telemetry (User-Agents, multi-vector hits, payload fragments)."""
+    return await EventRepository.forensics_summary(db, limit=limit)

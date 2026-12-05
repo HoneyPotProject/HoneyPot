@@ -343,6 +343,95 @@ class EventRepository:
                 hours_map[ts.hour] = hours_map.get(ts.hour, 0) + 1
         return [{"hour": h, "count": hours_map[h]} for h in range(24)]
 
+    @staticmethod
+    async def forensics_summary(session: AsyncSession, limit: int = 250) -> dict:
+        """Aggregate hidden payload/header/multi-vector details from recent events."""
+        rows = (
+            await session.execute(
+                select(
+                    SecurityEventModel.event_id,
+                    SecurityEventModel.source_ip,
+                    SecurityEventModel.attack_category,
+                    SecurityEventModel.severity,
+                    SecurityEventModel.method,
+                    SecurityEventModel.path,
+                    SecurityEventModel.detector_names,
+                    SecurityEventModel.evidence,
+                    SecurityEventModel.metadata_json,
+                )
+                .order_by(desc(SecurityEventModel.timestamp), desc(SecurityEventModel.id))
+                .limit(limit)
+            )
+        ).fetchall()
+
+        ua_counts: dict[str, int] = {}
+        method_counts: dict[str, int] = {}
+        ip_scopes: dict[str, int] = {}
+        multi_vector_count = 0
+        rule_hit_counts: dict[str, int] = {}
+        payload_samples: list[dict] = []
+
+        for eid, sip, cat, sev, method, path, dets_raw, ev_raw, meta_raw in rows:
+            method_counts[method] = method_counts.get(method, 0) + 1
+            try:
+                dets = json.loads(dets_raw or "[]")
+            except Exception:
+                dets = []
+            if len(dets) >= 2:
+                multi_vector_count += 1
+
+            try:
+                meta = json.loads(meta_raw or "{}")
+            except Exception:
+                meta = {}
+
+            ua = meta.get("user_agent") or "(none)"
+            ua_counts[ua] = ua_counts.get(ua, 0) + 1
+
+            scope = meta.get("ip_scope") or "unknown"
+            ip_scopes[scope] = ip_scopes.get(scope, 0) + 1
+
+            for rule in meta.get("matched_rules") or []:
+                rname = rule.get("detector") or "unknown"
+                rule_hit_counts[rname] = rule_hit_counts.get(rname, 0) + 1
+
+            try:
+                ev = json.loads(ev_raw or "{}")
+            except Exception:
+                ev = {}
+
+            if len(payload_samples) < 12 and (ev or meta.get("body_preview") or meta.get("redacted_query_params")):
+                payload_samples.append(
+                    {
+                        "event_id": eid,
+                        "source_ip": sip,
+                        "attack_category": cat,
+                        "severity": sev,
+                        "method": method,
+                        "path": path,
+                        "detectors": dets,
+                        "evidence": ev,
+                        "user_agent": meta.get("user_agent", ""),
+                        "body_preview": meta.get("body_preview", ""),
+                        "query_params": meta.get("redacted_query_params", {}),
+                        "behavior_score": meta.get("behavior_score"),
+                    }
+                )
+
+        top_uas = [
+            {"user_agent": k, "count": v}
+            for k, v in sorted(ua_counts.items(), key=lambda x: x[1], reverse=True)[:8]
+        ]
+        return {
+            "sampled_events": len(rows),
+            "multi_vector_events": multi_vector_count,
+            "method_distribution": method_counts,
+            "ip_scope_distribution": ip_scopes,
+            "top_user_agents": top_uas,
+            "rule_hit_counts": rule_hit_counts,
+            "payload_samples": payload_samples,
+        }
+
 
 class SourceRepository:
     """Database operations for source observations (per-IP aggregates)."""

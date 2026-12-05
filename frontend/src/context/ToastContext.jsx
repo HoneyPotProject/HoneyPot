@@ -42,8 +42,8 @@ export function ToastProvider({ children }) {
             t.type === 'error'
               ? 'var(--sev-critical-border)'
               : t.type === 'success'
-                ? '#a7f3d0'
-                : 'var(--sev-info-border)';
+                ? 'rgba(16, 185, 129, 0.45)'
+                : 'var(--border-strong)';
           const accent =
             t.type === 'error'
               ? 'var(--sev-critical)'
@@ -54,14 +54,16 @@ export function ToastProvider({ children }) {
           return (
             <div
               key={t.id}
+              className="row-expand"
               style={{
                 pointerEvents: 'auto',
-                background: '#ffffff',
+                background: 'rgba(11, 16, 38, 0.96)',
+                backdropFilter: 'blur(12px)',
                 border: `1px solid ${border}`,
                 borderLeft: `4px solid ${accent}`,
-                borderRadius: 10,
-                padding: '0.7rem 0.85rem',
-                boxShadow: '0 10px 26px rgba(15, 23, 42, 0.12)',
+                borderRadius: 11,
+                padding: '0.72rem 0.85rem',
+                boxShadow: '0 14px 32px rgba(0, 0, 0, 0.55)',
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: '0.6rem',
@@ -81,7 +83,7 @@ export function ToastProvider({ children }) {
               <button
                 type="button"
                 className="btn btn-sm btn-ghost"
-                style={{ padding: 2 }}
+                style={{ padding: 2, minHeight: 24 }}
                 onClick={() => dismiss(t.id)}
                 aria-label="Dismiss notification"
               >

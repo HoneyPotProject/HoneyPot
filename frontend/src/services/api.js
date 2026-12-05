@@ -108,6 +108,7 @@ export const statisticsApi = {
   hourly: (hours = 24) => apiRequest(`/api/statistics/hourly${buildQuery({ hours })}`),
   topTargets: (limit = 10) => apiRequest(`/api/statistics/top-targets${buildQuery({ limit })}`),
   topSources: (limit = 10) => apiRequest(`/api/statistics/top-sources${buildQuery({ limit })}`),
+  forensics: (limit = 250) => apiRequest(`/api/statistics/forensics${buildQuery({ limit })}`),
 };
 
 export const systemApi = {

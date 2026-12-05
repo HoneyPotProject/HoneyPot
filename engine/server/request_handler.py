@@ -7,6 +7,7 @@ from engine.collectors.request_collector import build_context
 from engine.core.config import EngineConfig
 from engine.core.engine import DetectionEngine
 from engine.events.event_processor import EventProcessor
+from engine.network.ip_utils import is_loopback, is_private
 from engine.server.response_simulator import ResponseSimulator
 
 _DEFAULT_CONFIG = EngineConfig()
@@ -67,10 +68,36 @@ class RequestHandler:
         behavior_score = self._behavior_analyzer.record(ctx, results)
         automation_score = self._automation_analyzer.score(ctx)
         session = self._session_analyzer.record(ctx.source_ip, ctx.timestamp.timestamp())
+        ip_scope = (
+            "loopback"
+            if is_loopback(ctx.source_ip)
+            else ("private" if is_private(ctx.source_ip) else "public")
+        )
         metadata = {
             "behavior_score": behavior_score,
             "automation_score": automation_score,
             "session_request_count": session.request_count,
+            "ip_scope": ip_scope,
+            "user_agent": ctx.headers.get("user-agent", "")[:200],
+            "host": ctx.headers.get("host", "")[:120],
+            "referer": ctx.headers.get("referer", "")[:200],
+            "header_count": len(ctx.headers),
+            "query_param_count": len(ctx.query_params),
+            "body_length": len(body),
+            "redacted_headers": {k: v[:160] for k, v in list(ctx.headers.items())[:16]},
+            "redacted_query_params": {k: v[:160] for k, v in list(ctx.query_params.items())[:20]},
+            "body_preview": ctx.body[:300],
+            "matched_rules": [
+                {
+                    "detector": r.detector,
+                    "category": r.category.value,
+                    "severity": r.severity.value,
+                    "confidence": r.confidence,
+                    "reason": r.reason,
+                    "evidence": r.evidence[:200],
+                }
+                for r in results
+            ],
         }
         await self._processor.process(ctx, results, metadata=metadata)
         return self._simulator.build_response(ctx.method, ctx.path).to_bytes()

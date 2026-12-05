@@ -9,7 +9,7 @@ import {
   Menu,
   Radio,
   Search,
-  ShieldAlert,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -60,11 +60,11 @@ export function AppShell({ children }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
             <HexLogo size={32} />
             <div>
-              <div style={{ fontWeight: 700, fontSize: '1.04rem', letterSpacing: '0.01em', color: 'var(--text-primary)' }}>
+              <div style={{ fontWeight: 700, fontSize: '1.06rem', letterSpacing: '0.02em', color: 'var(--text-primary)' }}>
                 HoneyGrid
               </div>
               <div className="hud-tag" style={{ color: 'var(--accent-primary)' }}>
-                ARCTIC SOC
+                GALAXY SOLAR
               </div>
             </div>
           </div>
@@ -78,7 +78,7 @@ export function AppShell({ children }) {
           </button>
         </div>
 
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', flex: 1 }}>
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.32rem', flex: 1 }}>
           {NAV_ITEMS.map(({ to, label, icon: Icon, showLiveCount }) => (
             <NavLink
               key={to}
@@ -90,13 +90,14 @@ export function AppShell({ children }) {
                 justifyContent: 'space-between',
                 gap: '0.65rem',
                 padding: '0.62rem 0.78rem',
-                borderRadius: '8px',
+                borderRadius: '9px',
                 fontSize: '0.88rem',
                 fontWeight: isActive ? 600 : 500,
                 textDecoration: 'none',
                 color: isActive ? 'var(--accent-primary)' : 'var(--text-secondary)',
                 background: isActive ? 'var(--accent-primary-soft)' : 'transparent',
-                border: isActive ? '1px solid #bae6fd' : '1px solid transparent',
+                border: isActive ? '1px solid var(--border-strong)' : '1px solid transparent',
+                transition: 'all 140ms ease',
               })}
             >
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -104,7 +105,7 @@ export function AppShell({ children }) {
                 <span>{label}</span>
               </span>
               {showLiveCount && events.length > 0 && (
-                <span className="badge mono" style={{ background: '#ffffff', border: '1px solid #bae6fd', color: 'var(--accent-primary)', fontSize: '0.68rem' }}>
+                <span className="badge mono" style={{ background: 'rgba(255,184,0,0.2)', border: '1px solid var(--border-strong)', color: 'var(--accent-primary)', fontSize: '0.68rem' }}>
                   {events.length}
                 </span>
               )}
@@ -115,7 +116,7 @@ export function AppShell({ children }) {
         <div
           style={{
             padding: '0.82rem',
-            borderRadius: '10px',
+            borderRadius: '11px',
             background: 'var(--bg-panel-elevated)',
             border: '1px solid var(--border-subtle)',
             display: 'flex',
@@ -136,8 +137,8 @@ export function AppShell({ children }) {
                 gap: '0.35rem',
                 fontSize: '0.7rem',
                 border: '1px solid var(--border-subtle)',
-                background: '#ffffff',
-                padding: '0.15rem 0.45rem',
+                background: 'rgba(4, 7, 20, 0.8)',
+                padding: '0.18rem 0.5rem',
                 borderRadius: 999,
                 color: 'var(--text-secondary)',
               }}
@@ -166,8 +167,8 @@ export function AppShell({ children }) {
             height: 56,
             padding: '0 1.35rem',
             borderBottom: '1px solid var(--border-subtle)',
-            background: 'rgba(255, 255, 255, 0.88)',
-            backdropFilter: 'blur(8px)',
+            background: 'rgba(6, 9, 24, 0.82)',
+            backdropFilter: 'blur(12px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -186,18 +187,16 @@ export function AppShell({ children }) {
             >
               <Menu size={16} />
             </button>
-            <ShieldAlert size={16} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
+            <Sparkles size={16} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
             <span>Low-Interaction Honeypot Monitor — Pattern Evidence Only</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.76rem', color: 'var(--text-muted)' }} className="mono">
             <Activity size={14} style={{ color: 'var(--accent-emerald)' }} />
-            <span>COLD-WHITE SOC</span>
+            <span>SOLAR TELEMETRY</span>
           </div>
         </header>
 
-        <main style={{ padding: '1.35rem 1.45rem 2.2rem', maxWidth: 1420, width: '100%', margin: '0 auto' }}>
-          {children}
-        </main>
+        <main className="main-container">{children}</main>
       </div>
     </div>
   );

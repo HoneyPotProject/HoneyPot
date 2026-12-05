@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.api.dependencies import get_db, require_auth
 from backend.database.models import AnalystAnnotationModel
-from backend.database.repository import EventRepository
+from backend.database.repository import EventRepository, SourceRepository
 from backend.schemas.event import AnnotationIn
 
 router = APIRouter()
@@ -21,6 +21,8 @@ ALLOWED_STATUSES = {"new", "under_review", "reviewed", "false_positive"}
 
 
 def _decode_event(row) -> dict:
+    annotations = getattr(row, "annotations", None) or []
+    inv_status = annotations[-1].status if annotations else "new"
     return {
         "event_id": row.event_id,
         "source_ip": row.source_ip,
@@ -36,6 +38,7 @@ def _decode_event(row) -> dict:
         "path": row.path,
         "request_id": row.request_id,
         "metadata": json.loads(row.metadata_json or "{}"),
+        "investigation_status": inv_status,
     }
 
 
@@ -129,6 +132,12 @@ async def export_events(
             ]
         )
     buffer.seek(0)
+    await SourceRepository.write_audit(
+        db,
+        actor=str(_auth),
+        action="events_exported",
+        detail=f"Exported {len(rows)} event(s) to CSV",
+    )
     return StreamingResponse(
         iter([buffer.getvalue()]),
         media_type="text/csv",

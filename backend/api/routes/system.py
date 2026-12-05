@@ -1,45 +1,147 @@
-# GET /api/system/status and /api/system/metrics — actual component checks.
+# GET /api/system/status, /api/system/metrics, /api/system/audit, and POST /api/system/simulate.
 
-from fastapi import APIRouter, Depends
+from __future__ import annotations
 
-from backend.api.dependencies import require_auth
+import asyncio
+import json
+from pathlib import Path
+import time
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.api.dependencies import get_db, require_auth
 from backend.config import settings
+from backend.database.repository import EventRepository, SourceRepository
 
 router = APIRouter()
 
+DECOY_PORTS = (2121, 2222, 3307, 8081, 8443)
+STATUS_FILE = Path(__file__).resolve().parents[3] / "data" / "runtime_status.json"
 
-async def _collect_status() -> dict:
-    from backend.main import detection_engine, engine_adapter, _honeypot_server
+
+def read_external_runtime_status(max_age_seconds: float = 10.0) -> dict | None:
+    """Read fresh heartbeat status written by standalone scripts/run_honeypot.py."""
+    try:
+        if not STATUS_FILE.exists():
+            return None
+        data = json.loads(STATUS_FILE.read_text(encoding="utf-8"))
+        if not data.get("honeypot_running"):
+            return None
+        if time.time() - float(data.get("updated_at", 0)) > max_age_seconds:
+            return None
+        return data
+    except Exception:
+        return None
+
+
+class SimulateIn(BaseModel):
+    scenario: Literal[
+        "all",
+        "directory",
+        "injection",
+        "traversal",
+        "command",
+        "bruteforce",
+        "endpoint",
+        "suspicious",
+        "portscan",
+        "normal",
+    ] = "all"
+
+
+async def _collect_status(db: AsyncSession | None = None) -> dict:
+    from backend.main import (
+        _connection_monitor,
+        _engine_config,
+        _honeypot_server,
+        detection_engine,
+        engine_adapter,
+    )
     from backend.services.ws_manager import ws_manager
 
     db_status = "error"
+    db_total_events = 0
     try:
-        from backend.database.connection import engine as db_engine
+        from backend.database.connection import AsyncSessionLocal, engine as db_engine
         from sqlalchemy import text
 
         async with db_engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
         db_status = "ok"
+        if db is not None:
+            db_total_events = await EventRepository.count_total(db)
+        else:
+            async with AsyncSessionLocal() as session:
+                db_total_events = await EventRepository.count_total(session)
     except Exception:
         db_status = "error"
 
     engine_running = bool(getattr(detection_engine, "running", False))
-    honeypot_running = bool(_honeypot_server and _honeypot_server.running)
+    embedded_running = bool(_honeypot_server and _honeypot_server.running)
+    external = None if embedded_running else read_external_runtime_status()
+
+    if embedded_running:
+        honeypot_running = True
+        decoy_monitor_running = bool(_connection_monitor is not None and _connection_monitor.running)
+        queue_depth = engine_adapter.queue_depth
+        queue_capacity = engine_adapter.queue_capacity
+        processed_events = max(engine_adapter.processed_events, db_total_events)
+        dropped_events = engine_adapter.dropped_events
+        processing_errors = engine_adapter.processing_errors
+        last_processed_event = engine_adapter.last_processed_event
+        uptime_seconds = engine_adapter.uptime_seconds
+    elif external is not None:
+        honeypot_running = True
+        decoy_monitor_running = bool(external.get("decoy_monitor_running", False))
+        queue_depth = int(external.get("queue_depth", 0))
+        queue_capacity = int(external.get("queue_capacity", engine_adapter.queue_capacity))
+        processed_events = max(int(external.get("processed_events", 0)), db_total_events)
+        dropped_events = int(external.get("dropped_events", 0))
+        processing_errors = int(external.get("processing_errors", 0))
+        last_processed_event = external.get("last_processed_event")
+        uptime_seconds = float(external.get("uptime_seconds", engine_adapter.uptime_seconds))
+    else:
+        honeypot_running = False
+        decoy_monitor_running = False
+        queue_depth = engine_adapter.queue_depth
+        queue_capacity = engine_adapter.queue_capacity
+        processed_events = max(engine_adapter.processed_events, db_total_events)
+        dropped_events = engine_adapter.dropped_events
+        processing_errors = engine_adapter.processing_errors
+        last_processed_event = engine_adapter.last_processed_event
+        uptime_seconds = engine_adapter.uptime_seconds
 
     return {
         "backend_status": "healthy",
         "engine_running": engine_running and honeypot_running,
         "honeypot_running": honeypot_running,
+        "decoy_ports_enabled": bool(settings.ENABLE_DECOY_PORTS),
+        "decoy_monitor_running": decoy_monitor_running,
+        "decoy_ports": list(DECOY_PORTS),
         "database_status": db_status,
-        "queue_depth": engine_adapter.queue_depth,
-        "queue_capacity": engine_adapter.queue_capacity,
-        "processed_events": engine_adapter.processed_events,
-        "dropped_events": engine_adapter.dropped_events,
-        "processing_errors": engine_adapter.processing_errors,
-        "last_processed_event": engine_adapter.last_processed_event,
+        "queue_depth": queue_depth,
+        "queue_capacity": queue_capacity,
+        "processed_events": processed_events,
+        "dropped_events": dropped_events,
+        "processing_errors": processing_errors,
+        "last_processed_event": last_processed_event,
         "ws_connections": ws_manager.connection_count,
-        "uptime_seconds": engine_adapter.uptime_seconds,
+        "uptime_seconds": uptime_seconds,
         "honeypot_port": settings.HONEYPOT_PORT,
+        "engine_limits": {
+            "max_body_bytes": _engine_config.max_body_bytes,
+            "max_header_bytes": _engine_config.max_header_bytes,
+            "max_header_count": _engine_config.max_header_count,
+            "max_url_length": _engine_config.max_url_length,
+            "max_decode_rounds": _engine_config.max_decode_rounds,
+            "endpoint_enum_distinct_paths": _engine_config.endpoint_enum_distinct_paths,
+            "brute_force_attempts": _engine_config.brute_force_attempts,
+            "port_scan_distinct_ports": _engine_config.port_scan_distinct_ports,
+            "max_tracked_sources": _engine_config.max_tracked_sources,
+        },
     }
 
 
@@ -57,3 +159,62 @@ async def system_metrics(_auth=Depends(require_auth)):
         else 0
     )
     return status
+
+
+@router.get("/api/system/audit", tags=["System"])
+async def system_audit_log(
+    limit: int = Query(50, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+    _auth=Depends(require_auth),
+):
+    rows = await SourceRepository.list_audit_logs(db, limit=limit)
+    return {
+        "entries": [
+            {
+                "id": r.id,
+                "timestamp": r.timestamp,
+                "actor": r.actor,
+                "action": r.action,
+                "detail": r.detail,
+                "source_ip": r.source_ip,
+            }
+            for r in rows
+        ],
+        "total": len(rows),
+    }
+
+
+@router.post("/api/system/simulate", tags=["System"])
+async def simulate_local_scenario(
+    payload: SimulateIn,
+    db: AsyncSession = Depends(get_db),
+    actor=Depends(require_auth),
+):
+    """Run a predefined harmless probe scenario against 127.0.0.1 only."""
+    from scripts.simulate_attacks import run_scenario
+
+    try:
+        summary = await asyncio.to_thread(
+            run_scenario,
+            "127.0.0.1",
+            settings.HONEYPOT_PORT,
+            payload.scenario,
+            delay=0.02,
+        )
+    except OSError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"Local honeypot listener on 127.0.0.1:{settings.HONEYPOT_PORT} is not reachable ({exc}).",
+        ) from exc
+
+    await SourceRepository.write_audit(
+        db,
+        actor=str(actor),
+        action="lab_simulation_run",
+        detail=(
+            f"scenario={payload.scenario} http={summary['requests_sent']} "
+            f"decoy_ports={summary['decoy_ports_connected']}/{summary['decoy_ports_probed']}"
+        ),
+        source_ip="127.0.0.1",
+    )
+    return summary

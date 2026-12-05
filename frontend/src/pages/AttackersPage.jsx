@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Info } from 'lucide-react';
 import { attackersApi } from '../services/api';
-import { formatCategory, formatRelativeTime, formatTimestamp } from '../utils/formatters';
+import { formatCategory, formatRelativeTime, formatTimestamp, getBehaviorBand } from '../utils/formatters';
 import { CategoryBadge } from '../components/common/CategoryBadge';
 import { EmptyView, ErrorView, LoadingPanel } from '../components/common/StateViews';
 
@@ -72,6 +72,8 @@ export function AttackersPage() {
                     <tr>
                       <th>Observed Source IP</th>
                       <th>Events</th>
+                      <th>Behaviour Score</th>
+                      <th>Automation</th>
                       <th>Latest Category</th>
                       <th>Categories Observed</th>
                       <th>First Seen</th>
@@ -81,6 +83,11 @@ export function AttackersPage() {
                   <tbody>
                     {state.sources.map((src) => {
                       const cats = Object.keys(src.category_counts || {});
+                      const band = getBehaviorBand(src.latest_behavior_score);
+                      const autoPct =
+                        src.latest_automation_score !== null && src.latest_automation_score !== undefined
+                          ? `${Math.round(src.latest_automation_score * 100)}%`
+                          : '—';
                       return (
                         <tr key={src.source_ip}>
                           <td className="mono">
@@ -89,6 +96,12 @@ export function AttackersPage() {
                             </Link>
                           </td>
                           <td className="mono" style={{ fontWeight: 700 }}>{src.total_events}</td>
+                          <td className="mono" style={{ color: band.color, fontWeight: 600 }}>
+                            {src.latest_behavior_score !== null && src.latest_behavior_score !== undefined
+                              ? `${src.latest_behavior_score}/100 (${band.label})`
+                              : '—'}
+                          </td>
+                          <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{autoPct}</td>
                           <td>
                             {src.last_category ? (
                               <CategoryBadge category={src.last_category} />

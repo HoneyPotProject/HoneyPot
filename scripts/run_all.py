@@ -16,6 +16,11 @@ def main() -> None:
     api_env = env.copy()
     api_env["HONEYPOT_DISABLE_EMBEDDED"] = "true"
 
+    mgmt_host = env.get("MANAGEMENT_HOST", "127.0.0.1")
+    mgmt_port = env.get("MANAGEMENT_PORT", "8000")
+    hp_host = env.get("HONEYPOT_HOST", "127.0.0.1")
+    hp_port = env.get("HONEYPOT_PORT", "8080")
+
     honeypot_proc = subprocess.Popen(
         [sys.executable, "-m", "scripts.run_honeypot"],
         cwd=ROOT,
@@ -28,13 +33,18 @@ def main() -> None:
             "uvicorn",
             "backend.main:app",
             "--host",
-            "127.0.0.1",
+            mgmt_host,
             "--port",
-            "8000",
+            mgmt_port,
         ],
         cwd=ROOT,
         env=api_env,
     )
+
+    print("HoneyGrid running:")
+    print(f"  Dashboard & API : http://{mgmt_host}:{mgmt_port}")
+    print(f"  Honeypot HTTP   : http://{hp_host}:{hp_port}")
+    print("  Decoy TCP Ports : 2121, 2222, 3307, 8081, 8443")
 
     try:
         while True:

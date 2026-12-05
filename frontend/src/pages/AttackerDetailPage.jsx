@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Info } from 'lucide-react';
 import { attackersApi } from '../services/api';
-import { formatTimestamp, truncate } from '../utils/formatters';
+import { formatTimestamp, getBehaviorBand, truncate } from '../utils/formatters';
 import { CategoryBadge } from '../components/common/CategoryBadge';
 import { SeverityBadge } from '../components/common/SeverityBadge';
 import { ErrorView, LoadingPanel } from '../components/common/StateViews';
@@ -55,6 +55,12 @@ export function AttackerDetailPage() {
   }, [decodedIp]);
 
   const loading = state.id !== decodedIp;
+  const band = getBehaviorBand(state.summary?.latest_behavior_score);
+  const autoPct =
+    state.summary?.latest_automation_score !== null &&
+    state.summary?.latest_automation_score !== undefined
+      ? `${Math.round(state.summary.latest_automation_score * 100)}%`
+      : '—';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
@@ -90,14 +96,29 @@ export function AttackerDetailPage() {
               </div>
             </div>
             <div className="panel panel-body">
+              <div className="hud-tag">Behaviour Score</div>
+              <div className="mono" style={{ fontSize: '1.35rem', fontWeight: 700, marginTop: 6, color: band.color }}>
+                {state.summary.latest_behavior_score !== null && state.summary.latest_behavior_score !== undefined
+                  ? `${state.summary.latest_behavior_score}/100`
+                  : '—'}
+              </div>
+              <div style={{ fontSize: '0.74rem', color: band.color }}>{band.label}</div>
+            </div>
+            <div className="panel panel-body">
+              <div className="hud-tag">Automation Likelihood</div>
+              <div className="mono" style={{ fontSize: '1.35rem', fontWeight: 700, marginTop: 6, color: 'var(--accent-cyan)' }}>
+                {autoPct}
+              </div>
+            </div>
+            <div className="panel panel-body">
               <div className="hud-tag">First Seen</div>
-              <div className="mono" style={{ fontSize: '0.92rem', marginTop: 8 }}>
+              <div className="mono" style={{ fontSize: '0.88rem', marginTop: 8 }}>
                 {formatTimestamp(state.summary.first_seen)}
               </div>
             </div>
             <div className="panel panel-body">
               <div className="hud-tag">Last Seen</div>
-              <div className="mono" style={{ fontSize: '0.92rem', marginTop: 8 }}>
+              <div className="mono" style={{ fontSize: '0.88rem', marginTop: 8 }}>
                 {formatTimestamp(state.summary.last_seen)}
               </div>
             </div>
@@ -163,7 +184,11 @@ export function AttackerDetailPage() {
         </>
       )}
 
-      <EventDetailDrawer eventId={selectedId} onClose={() => setSelectedId(null)} />
+      <EventDetailDrawer
+        eventId={selectedId}
+        onClose={() => setSelectedId(null)}
+        onSelectEvent={(id) => setSelectedId(id)}
+      />
     </div>
   );
 }

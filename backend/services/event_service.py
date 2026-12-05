@@ -59,6 +59,7 @@ class EventService:
                     "path": event_dict.get("path", "/"),
                     "detector_names": event_dict.get("detector_names", []),
                     "detection_reasons": event_dict.get("detection_reasons", []),
+                    "metadata": event_dict.get("metadata", {}),
                 },
             }
             await ws_manager.broadcast(ws_payload)

@@ -75,6 +75,7 @@ class LiveFeedPoller:
                     "path": row.path,
                     "detector_names": json.loads(row.detector_names or "[]"),
                     "detection_reasons": json.loads(row.detection_reasons or "[]"),
+                    "metadata": json.loads(row.metadata_json or "{}"),
                 },
             }
             await ws_manager.broadcast(payload)

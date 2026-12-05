@@ -119,7 +119,10 @@ class EventRepository:
 
         Filters are ANDed together.
         """
-        query = select(SecurityEventModel)
+        query = (
+            select(SecurityEventModel)
+            .options(selectinload(SecurityEventModel.annotations))
+        )
 
         # Apply filters.
         if source_ip:
@@ -175,6 +178,31 @@ class EventRepository:
         return {row[0]: row[1] for row in result.fetchall()}
 
     @staticmethod
+    async def count_by_triage(session: AsyncSession) -> dict[str, int]:
+        """Return counts of events by their latest analyst triage status."""
+        total = await EventRepository.count_total(session)
+        rows = (
+            await session.execute(
+                select(
+                    AnalystAnnotationModel.event_id,
+                    AnalystAnnotationModel.status,
+                ).order_by(AnalystAnnotationModel.id.asc())
+            )
+        ).fetchall()
+        latest: dict[str, str] = {}
+        for event_id, status_val in rows:
+            latest[event_id] = status_val
+        counts: dict[str, int] = {
+            "new": max(0, total - len(latest)),
+            "under_review": 0,
+            "reviewed": 0,
+            "false_positive": 0,
+        }
+        for st in latest.values():
+            counts[st] = counts.get(st, 0) + 1
+        return counts
+
+    @staticmethod
     async def count_by_category(session: AsyncSession) -> dict:
         """Return {category: count} dictionary."""
         result = await session.execute(
@@ -183,6 +211,31 @@ class EventRepository:
             )
         )
         return {row[0]: row[1] for row in result.fetchall()}
+
+    @staticmethod
+    async def count_by_triage(session: AsyncSession) -> dict[str, int]:
+        """Return counts of events by their latest analyst triage status."""
+        total = await EventRepository.count_total(session)
+        rows = (
+            await session.execute(
+                select(
+                    AnalystAnnotationModel.event_id,
+                    AnalystAnnotationModel.status,
+                ).order_by(AnalystAnnotationModel.id.asc())
+            )
+        ).fetchall()
+        latest: dict[str, str] = {}
+        for event_id, status_val in rows:
+            latest[event_id] = status_val
+        counts: dict[str, int] = {
+            "new": max(0, total - len(latest)),
+            "under_review": 0,
+            "reviewed": 0,
+            "false_positive": 0,
+        }
+        for st in latest.values():
+            counts[st] = counts.get(st, 0) + 1
+        return counts
 
     @staticmethod
     async def count_last_24h(session: AsyncSession) -> int:
@@ -328,6 +381,36 @@ class SourceRepository:
         query = query.offset((page - 1) * page_size).limit(page_size)
         rows = (await session.execute(query)).scalars().all()
         return rows, total
+
+    @staticmethod
+    async def latest_metadata_by_ips(session: AsyncSession, ips: list[str]) -> dict[str, dict]:
+        """Fetch latest metadata_json for each given source IP."""
+        if not ips:
+            return {}
+        out: dict[str, dict] = {}
+        for ip in ips:
+            res = await session.execute(
+                select(SecurityEventModel.metadata_json)
+                .where(SecurityEventModel.source_ip == ip)
+                .order_by(desc(SecurityEventModel.timestamp), desc(SecurityEventModel.id))
+                .limit(1)
+            )
+            raw = res.scalar_one_or_none()
+            if raw:
+                try:
+                    out[ip] = json.loads(raw)
+                except Exception:
+                    out[ip] = {}
+            else:
+                out[ip] = {}
+        return out
+
+    @staticmethod
+    async def list_audit_logs(session: AsyncSession, limit: int = 50) -> list[AuditLogModel]:
+        res = await session.execute(
+            select(AuditLogModel).order_by(desc(AuditLogModel.timestamp), desc(AuditLogModel.id)).limit(limit)
+        )
+        return list(res.scalars().all())
 
     @staticmethod
     async def get_by_ip(session: AsyncSession, ip: str) -> Optional[SourceObservationModel]:

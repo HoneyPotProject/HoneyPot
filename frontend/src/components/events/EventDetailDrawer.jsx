@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageSquarePlus, Shield, X } from 'lucide-react';
+import { Activity, Cpu, Link2, MessageSquarePlus, Shield, X } from 'lucide-react';
 import { eventsApi } from '../../services/api';
-import { formatTimestamp, truncate } from '../../utils/formatters';
+import { formatTimestamp, getBehaviorBand, truncate } from '../../utils/formatters';
 import { CategoryBadge } from '../common/CategoryBadge';
 import { SeverityBadge } from '../common/SeverityBadge';
 
 const STATUS_OPTIONS = ['new', 'under_review', 'reviewed', 'false_positive'];
 
-export function EventDetailDrawer({ eventId, onClose }) {
+export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated }) {
   const [state, setState] = useState({ id: null, detail: null, error: '' });
   const [status, setStatus] = useState('under_review');
   const [notes, setNotes] = useState('');
@@ -41,6 +41,12 @@ export function EventDetailDrawer({ eventId, onClose }) {
   const detail = loading ? null : state.detail;
   const error = loading ? '' : state.error;
 
+  const meta = detail?.metadata || {};
+  const hasBehavior = meta.behavior_score !== undefined;
+  const behaviorBand = getBehaviorBand(meta.behavior_score);
+  const autoPct =
+    meta.automation_score !== undefined ? Math.round(Number(meta.automation_score) * 100) : null;
+
   async function handleSaveAnnotation(e) {
     e.preventDefault();
     setSaving(true);
@@ -51,6 +57,7 @@ export function EventDetailDrawer({ eventId, onClose }) {
       setState({ id: eventId, detail: refreshed, error: '' });
       setNotes('');
       setSaveMsg('Annotation saved.');
+      if (onAnnotated) onAnnotated();
     } catch (err) {
       setSaveMsg(err.message || 'Failed to save annotation.');
     } finally {
@@ -72,7 +79,7 @@ export function EventDetailDrawer({ eventId, onClose }) {
     >
       <aside
         style={{
-          width: 'min(560px, 100vw)',
+          width: 'min(580px, 100vw)',
           height: '100%',
           background: 'var(--bg-canvas)',
           borderLeft: '1px solid var(--border-strong)',
@@ -80,7 +87,7 @@ export function EventDetailDrawer({ eventId, onClose }) {
           padding: '1.25rem 1.4rem',
           display: 'flex',
           flexDirection: 'column',
-          gap: '1.1rem',
+          gap: '1.05rem',
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -88,7 +95,7 @@ export function EventDetailDrawer({ eventId, onClose }) {
           <div>
             <div className="hud-tag">EVENT INSPECTOR</div>
             <div className="mono" style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
-              {truncate(eventId, 40)}
+              {truncate(eventId, 42)}
             </div>
           </div>
           <button type="button" className="btn btn-sm btn-ghost" onClick={onClose} aria-label="Close">
@@ -106,6 +113,9 @@ export function EventDetailDrawer({ eventId, onClose }) {
               <CategoryBadge category={detail.attack_category} />
               <span className="badge" style={{ background: 'var(--bg-panel-elevated)', color: 'var(--text-secondary)' }}>
                 Confidence {Math.round((detail.confidence || 0) * 100)}%
+              </span>
+              <span className="badge" style={{ background: 'var(--accent-amber-soft)', color: 'var(--accent-amber)' }}>
+                Triage: {(detail.investigation_status || 'new').replace('_', ' ')}
               </span>
             </div>
 
@@ -126,15 +136,51 @@ export function EventDetailDrawer({ eventId, onClose }) {
                   {detail.method} {truncate(detail.path || detail.target, 220)}
                 </div>
               </div>
-              {detail.metadata && Object.keys(detail.metadata).length > 0 && (
+              {(detail.detector_names || []).length > 0 && (
                 <div style={{ gridColumn: '1 / -1' }}>
-                  <div className="hud-tag">Behaviour &amp; Session Metadata</div>
-                  <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--accent-cyan)', marginTop: 4 }}>
-                    {JSON.stringify(detail.metadata)}
+                  <div className="hud-tag" style={{ marginBottom: 4 }}>Detectors Fired</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                    {detail.detector_names.map((d) => (
+                      <span key={d} className="badge" style={{ background: 'var(--bg-void)', border: '1px solid var(--border-subtle)', color: 'var(--accent-cyan)', textTransform: 'none' }}>
+                        <Cpu size={11} /> {d}
+                      </span>
+                    ))}
                   </div>
                 </div>
               )}
             </div>
+
+            {(hasBehavior || autoPct !== null || meta.session_request_count !== undefined) && (
+              <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.86rem', fontWeight: 600 }}>
+                  <Activity size={15} style={{ color: 'var(--accent-cyan)' }} />
+                  Behavioural &amp; Automation Analysis
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.65rem' }}>
+                  <div>
+                    <div className="hud-tag">Behaviour Score</div>
+                    <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: behaviorBand.color }}>
+                      {hasBehavior ? `${meta.behavior_score}/100` : '—'}
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: behaviorBand.color }}>{behaviorBand.label}</div>
+                  </div>
+                  <div>
+                    <div className="hud-tag">Automation Hint</div>
+                    <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--accent-cyan)' }}>
+                      {autoPct !== null ? `${autoPct}%` : '—'}
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Timing/rate heuristic</div>
+                  </div>
+                  <div>
+                    <div className="hud-tag">Session Hits</div>
+                    <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700 }}>
+                      {meta.session_request_count ?? '—'}
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Idle-gap window</div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div>
               <div className="hud-tag" style={{ marginBottom: '0.45rem' }}>
@@ -179,6 +225,38 @@ export function EventDetailDrawer({ eventId, onClose }) {
                 {JSON.stringify(detail.evidence || {}, null, 2)}
               </pre>
             </div>
+
+            {(detail.related_events || []).length > 0 && (
+              <div>
+                <div className="hud-tag" style={{ marginBottom: '0.45rem' }}>
+                  Observed Together From {detail.source_ip}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                  {detail.related_events.slice(0, 5).map((rel) => (
+                    <button
+                      key={rel.event_id}
+                      type="button"
+                      onClick={() => onSelectEvent && onSelectEvent(rel.event_id)}
+                      className="btn btn-sm"
+                      style={{
+                        justifyContent: 'space-between',
+                        textAlign: 'left',
+                        width: '100%',
+                        background: 'var(--bg-panel)',
+                      }}
+                    >
+                      <span className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <Link2 size={12} style={{ color: 'var(--accent-cyan)' }} />
+                        {truncate(rel.path, 32)}
+                      </span>
+                      <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                        <SeverityBadge severity={rel.severity} />
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <form onSubmit={handleSaveAnnotation} className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600, fontSize: '0.88rem' }}>

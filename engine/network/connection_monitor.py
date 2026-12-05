@@ -24,6 +24,11 @@ class ConnectionMonitor:
         self._host = host
         self._processor = processor
         self._servers: list[asyncio.Server] = []
+        self.detection_count: int = 0
+
+    @property
+    def running(self) -> bool:
+        return len(self._servers) > 0
 
     async def start(self) -> None:
         for port in self._ports:
@@ -35,6 +40,8 @@ class ConnectionMonitor:
                 peer = writer.get_extra_info("peername")
                 ip = peer[0] if peer else "127.0.0.1"
                 result = self._detector.record_connection(ip, p)
+                if result is not None:
+                    self.detection_count += 1
                 if result is not None and self._processor is not None:
                     try:
                         await self._processor.process_network_result(ip, result, port=p)

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pause, Play, Radio, Trash2 } from 'lucide-react';
 import { useEventStream } from '../hooks/useEventStream';
-import { formatTimestamp, truncate } from '../utils/formatters';
+import { ALL_ATTACK_CATEGORIES, formatCategory, formatTimestamp, getBehaviorBand, truncate } from '../utils/formatters';
 import { CategoryBadge } from '../components/common/CategoryBadge';
+import { LabProbeRunner } from '../components/common/LabProbeRunner';
 import { SeverityBadge } from '../components/common/SeverityBadge';
 import { EmptyView } from '../components/common/StateViews';
 import { EventDetailDrawer } from '../components/events/EventDetailDrawer';
@@ -12,12 +13,14 @@ export function LiveMonitoringPage() {
     enabled: true,
   });
   const [severityFilter, setSeverityFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [selectedId, setSelectedId] = useState(null);
 
-  const visible =
-    severityFilter === 'all'
-      ? events
-      : events.filter((e) => (e.severity || '').toLowerCase() === severityFilter);
+  const visible = events.filter((e) => {
+    const sevOk = severityFilter === 'all' || (e.severity || '').toLowerCase() === severityFilter;
+    const catOk = categoryFilter === 'all' || (e.attack_category || '').toLowerCase() === categoryFilter;
+    return sevOk && catOk;
+  });
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
@@ -41,6 +44,14 @@ export function LiveMonitoringPage() {
             <option value="medium">Medium</option>
             <option value="low">Low</option>
           </select>
+          <select className="field" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+            <option value="all">All Categories</option>
+            {ALL_ATTACK_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {formatCategory(c)}
+              </option>
+            ))}
+          </select>
           <button type="button" className="btn btn-sm" onClick={() => setPaused((p) => !p)}>
             {paused ? <><Play size={14} /> Resume</> : <><Pause size={14} /> Pause</>}
           </button>
@@ -50,11 +61,13 @@ export function LiveMonitoringPage() {
         </div>
       </div>
 
+      <LabProbeRunner compact />
+
       <div className="panel">
         {visible.length === 0 ? (
           <EmptyView
             title={paused ? 'Stream paused' : 'Listening for incoming probes...'}
-            subtitle="New requests hitting the honeypot decoy port stream here in real time. Buffer is capped at 200 recent events."
+            subtitle="New requests hitting the honeypot decoy port or decoy TCP ports stream here in real time. Buffer is capped at 200 recent events."
           />
         ) : (
           <div className="table-wrap">
@@ -65,32 +78,44 @@ export function LiveMonitoringPage() {
                   <th>Observed Source IP</th>
                   <th>Attack Type</th>
                   <th>Severity</th>
+                  <th>Behaviour</th>
                   <th>Target</th>
                   <th>Reason</th>
                 </tr>
               </thead>
               <tbody>
-                {visible.map((evt) => (
-                  <tr key={evt.event_id} className="clickable" onClick={() => setSelectedId(evt.event_id)}>
-                    <td className="mono" style={{ whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
-                      {formatTimestamp(evt.timestamp)}
-                    </td>
-                    <td className="mono">{evt.source_ip}</td>
-                    <td><CategoryBadge category={evt.attack_category} /></td>
-                    <td><SeverityBadge severity={evt.severity} /></td>
-                    <td className="mono">{evt.method} {truncate(evt.target || evt.path, 42)}</td>
-                    <td style={{ color: 'var(--text-secondary)' }}>
-                      {truncate((evt.detection_reasons || [])[0] || 'Pattern matched', 72)}
-                    </td>
-                  </tr>
-                ))}
+                {visible.map((evt) => {
+                  const bScore = evt.metadata?.behavior_score;
+                  const band = getBehaviorBand(bScore);
+                  return (
+                    <tr key={evt.event_id} className="clickable" onClick={() => setSelectedId(evt.event_id)}>
+                      <td className="mono" style={{ whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
+                        {formatTimestamp(evt.timestamp)}
+                      </td>
+                      <td className="mono">{evt.source_ip}</td>
+                      <td><CategoryBadge category={evt.attack_category} /></td>
+                      <td><SeverityBadge severity={evt.severity} /></td>
+                      <td className="mono" style={{ color: band.color }}>
+                        {bScore !== undefined ? `${bScore}/100` : '—'}
+                      </td>
+                      <td className="mono">{evt.method} {truncate(evt.target || evt.path, 36)}</td>
+                      <td style={{ color: 'var(--text-secondary)' }}>
+                        {truncate((evt.detection_reasons || [])[0] || 'Pattern matched', 62)}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
       </div>
 
-      <EventDetailDrawer eventId={selectedId} onClose={() => setSelectedId(null)} />
+      <EventDetailDrawer
+        eventId={selectedId}
+        onClose={() => setSelectedId(null)}
+        onSelectEvent={(id) => setSelectedId(id)}
+      />
     </div>
   );
 }

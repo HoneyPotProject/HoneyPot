@@ -115,4 +115,10 @@ export const systemApi = {
   status: () => apiRequest('/api/system/status'),
   metrics: () => apiRequest('/api/system/metrics'),
   detectors: () => apiRequest('/api/detectors'),
+  audit: (limit = 50) => apiRequest(`/api/system/audit${buildQuery({ limit })}`),
+  simulate: (scenario = 'all') =>
+    apiRequest('/api/system/simulate', {
+      method: 'POST',
+      body: JSON.stringify({ scenario }),
+    }),
 };

@@ -22,6 +22,7 @@ async def get_statistics(
     unique = await SourceRepository.count_unique_ips(db)
     by_severity = await EventRepository.count_by_severity(db)
     by_category = await EventRepository.count_by_category(db)
+    by_triage = await EventRepository.count_by_triage(db)
     last_24h = await EventRepository.count_last_24h(db)
     high_sev = by_severity.get("high", 0)
     critical = by_severity.get("critical", 0)
@@ -43,6 +44,7 @@ async def get_statistics(
         "enabled_detectors": enabled,
         "category_distribution": by_category,
         "severity_distribution": by_severity,
+        "triage_distribution": by_triage,
     }
 
 

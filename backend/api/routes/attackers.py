@@ -18,7 +18,22 @@ def _validate_ip(source_ip: str) -> str:
         raise HTTPException(status_code=400, detail="Invalid IP address format") from exc
 
 
-def _decode_source(row) -> dict:
+def _behavior_band(score: int | None) -> str:
+    if score is None:
+        return "unknown"
+    if score >= 80:
+        return "very_high"
+    if score >= 60:
+        return "high"
+    if score >= 30:
+        return "medium"
+    return "low"
+
+
+def _decode_source(row, meta: dict | None = None) -> dict:
+    meta = meta or {}
+    behavior_score = meta.get("behavior_score")
+    automation_score = meta.get("automation_score")
     return {
         "source_ip": row.source_ip,
         "first_seen": row.first_seen,
@@ -27,6 +42,9 @@ def _decode_source(row) -> dict:
         "last_category": row.last_category,
         "category_counts": json.loads(row.category_counts or "{}"),
         "severity_counts": json.loads(row.severity_counts or "{}"),
+        "latest_behavior_score": behavior_score,
+        "behavior_band": _behavior_band(behavior_score),
+        "latest_automation_score": automation_score,
     }
 
 
@@ -39,8 +57,9 @@ async def list_attackers(
 ):
     """List all observed source IPs with their aggregated stats."""
     rows, total = await SourceRepository.list_sources(db, page=page, page_size=page_size)
+    meta_map = await SourceRepository.latest_metadata_by_ips(db, [r.source_ip for r in rows])
     return {
-        "sources": [_decode_source(r) for r in rows],
+        "sources": [_decode_source(r, meta_map.get(r.source_ip)) for r in rows],
         "total": total,
         "page": page,
         "page_size": page_size,
@@ -58,7 +77,8 @@ async def get_attacker(
     row = await SourceRepository.get_by_ip(db, ip)
     if not row:
         raise HTTPException(status_code=404, detail="Source IP not found")
-    return _decode_source(row)
+    meta_map = await SourceRepository.latest_metadata_by_ips(db, [ip])
+    return _decode_source(row, meta_map.get(ip))
 
 
 @router.get("/api/attackers/{source_ip}/events", tags=["Sources"])

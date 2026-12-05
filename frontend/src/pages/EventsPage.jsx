@@ -2,23 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import { eventsApi } from '../services/api';
 import { useDebounce } from '../hooks/useDebounce';
-import { formatTimestamp, truncate } from '../utils/formatters';
+import {
+  ALL_ATTACK_CATEGORIES,
+  formatCategory,
+  formatTimestamp,
+  formatTriageLabel,
+  getBehaviorBand,
+  truncate,
+} from '../utils/formatters';
 import { CategoryBadge } from '../components/common/CategoryBadge';
 import { SeverityBadge } from '../components/common/SeverityBadge';
 import { EmptyView, ErrorView, LoadingPanel } from '../components/common/StateViews';
 import { EventDetailDrawer } from '../components/events/EventDetailDrawer';
-
-const CATEGORIES = [
-  'directory_enumeration',
-  'endpoint_enumeration',
-  'sql_injection',
-  'xss',
-  'path_traversal',
-  'command_injection',
-  'brute_force',
-  'suspicious_request',
-  'port_scan',
-];
 
 export function EventsPage() {
   const [search, setSearch] = useState('');
@@ -181,9 +176,9 @@ export function EventsPage() {
           }}
         >
           <option value="">All Categories</option>
-          {CATEGORIES.map((c) => (
+          {ALL_ATTACK_CATEGORIES.map((c) => (
             <option key={c} value={c}>
-              {c.replace('_', ' ')}
+              {formatCategory(c)}
             </option>
           ))}
         </select>
@@ -209,27 +204,37 @@ export function EventsPage() {
                       <th>Observed Source IP</th>
                       <th>Category</th>
                       <th>Severity</th>
-                      <th>Confidence</th>
+                      <th>Behaviour</th>
+                      <th>Triage</th>
                       <th>Request</th>
                       <th>Reason</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {state.events.map((evt) => (
-                      <tr key={evt.event_id} className="clickable" onClick={() => setSelectedId(evt.event_id)}>
-                        <td className="mono" style={{ whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
-                          {formatTimestamp(evt.timestamp)}
-                        </td>
-                        <td className="mono">{evt.source_ip}</td>
-                        <td><CategoryBadge category={evt.attack_category} /></td>
-                        <td><SeverityBadge severity={evt.severity} /></td>
-                        <td className="mono">{Math.round((evt.confidence || 0) * 100)}%</td>
-                        <td className="mono">{evt.method} {truncate(evt.path || evt.target, 34)}</td>
-                        <td style={{ color: 'var(--text-secondary)' }}>
-                          {truncate((evt.detection_reasons || [])[0] || '', 55)}
-                        </td>
-                      </tr>
-                    ))}
+                    {state.events.map((evt) => {
+                      const bScore = evt.metadata?.behavior_score;
+                      const band = getBehaviorBand(bScore);
+                      return (
+                        <tr key={evt.event_id} className="clickable" onClick={() => setSelectedId(evt.event_id)}>
+                          <td className="mono" style={{ whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
+                            {formatTimestamp(evt.timestamp)}
+                          </td>
+                          <td className="mono">{evt.source_ip}</td>
+                          <td><CategoryBadge category={evt.attack_category} /></td>
+                          <td><SeverityBadge severity={evt.severity} /></td>
+                          <td className="mono" style={{ color: band.color }}>
+                            {bScore !== undefined ? `${bScore}/100` : '—'}
+                          </td>
+                          <td style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                            {formatTriageLabel(evt.investigation_status)}
+                          </td>
+                          <td className="mono">{evt.method} {truncate(evt.path || evt.target, 32)}</td>
+                          <td style={{ color: 'var(--text-secondary)' }}>
+                            {truncate((evt.detection_reasons || [])[0] || '', 48)}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -257,7 +262,12 @@ export function EventsPage() {
         </div>
       )}
 
-      <EventDetailDrawer eventId={selectedId} onClose={() => setSelectedId(null)} />
+      <EventDetailDrawer
+        eventId={selectedId}
+        onClose={() => setSelectedId(null)}
+        onSelectEvent={(id) => setSelectedId(id)}
+        onAnnotated={fetchEvents}
+      />
     </div>
   );
 }

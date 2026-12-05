@@ -55,6 +55,18 @@ export function formatDuration(seconds) {
 
 export const SEVERITY_ORDER = ['critical', 'high', 'medium', 'low', 'info'];
 
+export const ALL_ATTACK_CATEGORIES = [
+  'directory_enumeration',
+  'endpoint_enumeration',
+  'sql_injection',
+  'xss',
+  'path_traversal',
+  'command_injection',
+  'brute_force',
+  'suspicious_request',
+  'port_scan',
+];
+
 export const SEVERITY_COLORS = {
   critical: '#ef4444',
   high: '#f97316',
@@ -62,3 +74,22 @@ export const SEVERITY_COLORS = {
   low: '#94a3b8',
   info: '#60a5fa',
 };
+
+export function getBehaviorBand(score) {
+  if (score === null || score === undefined || Number.isNaN(Number(score))) {
+    return { label: 'N/A', color: 'var(--text-muted)' };
+  }
+  const n = Number(score);
+  if (n >= 80) return { label: 'Very High', color: 'var(--sev-critical)' };
+  if (n >= 60) return { label: 'High', color: 'var(--sev-high)' };
+  if (n >= 30) return { label: 'Medium', color: 'var(--sev-medium)' };
+  return { label: 'Low', color: 'var(--accent-emerald)' };
+}
+
+export function formatTriageLabel(status) {
+  const s = (status || 'new').toLowerCase();
+  if (s === 'under_review') return 'Under Review';
+  if (s === 'false_positive') return 'False Positive';
+  if (s === 'reviewed') return 'Reviewed';
+  return 'New';
+}

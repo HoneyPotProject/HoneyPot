@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import os
+from pathlib import Path
 import signal
+import time
 
 from backend.config import settings
 from backend.database.connection import AsyncSessionLocal, init_db
@@ -25,6 +29,8 @@ from engine.server.http_server import HoneypotHTTPServer
 from engine.server.request_handler import RequestHandler
 
 logger = logging.getLogger(__name__)
+DECOY_PORTS = (2121, 2222, 3307, 8081, 8443)
+STATUS_FILE = Path(__file__).resolve().parents[1] / "data" / "runtime_status.json"
 
 
 def build_engine(config: EngineConfig | None = None) -> DetectionEngine:
@@ -39,6 +45,40 @@ def build_engine(config: EngineConfig | None = None) -> DetectionEngine:
     engine.register_detector(BruteForceDetector(cfg))
     engine.register_detector(SuspiciousRequestDetector(cfg))
     return engine
+
+
+def _write_status(
+    *,
+    running: bool,
+    server: HoneypotHTTPServer,
+    monitor: ConnectionMonitor | None,
+    adapter: EngineAdapter,
+    engine: DetectionEngine,
+) -> None:
+    try:
+        STATUS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        detector_counts = {d.name: d.detection_count for d in engine.detectors}
+        detector_counts["port_scan"] = monitor.detection_count if monitor is not None else 0
+        payload = {
+            "updated_at": time.time(),
+            "pid": os.getpid(),
+            "honeypot_running": running and server.running,
+            "decoy_monitor_running": bool(running and monitor is not None and monitor.running),
+            "decoy_ports": list(DECOY_PORTS),
+            "queue_depth": adapter.queue_depth,
+            "queue_capacity": adapter.queue_capacity,
+            "processed_events": adapter.processed_events,
+            "dropped_events": adapter.dropped_events,
+            "processing_errors": adapter.processing_errors,
+            "last_processed_event": adapter.last_processed_event,
+            "uptime_seconds": adapter.uptime_seconds,
+            "detector_counts": detector_counts,
+        }
+        tmp = STATUS_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(payload), encoding="utf-8")
+        tmp.replace(STATUS_FILE)
+    except Exception as exc:
+        logger.debug("Could not write runtime status heartbeat: %s", exc)
 
 
 async def main() -> None:
@@ -65,7 +105,7 @@ async def main() -> None:
     monitor: ConnectionMonitor | None = None
     if settings.ENABLE_DECOY_PORTS:
         monitor = ConnectionMonitor(
-            ports=(2121, 2222, 3307, 8081, 8443),
+            ports=DECOY_PORTS,
             host=settings.HONEYPOT_HOST,
             processor=processor,
         )
@@ -81,11 +121,39 @@ async def main() -> None:
         except NotImplementedError:
             pass
 
+    async def _heartbeat_loop() -> None:
+        while not stop_event.is_set():
+            _write_status(
+                running=True,
+                server=server,
+                monitor=monitor,
+                adapter=adapter,
+                engine=engine,
+            )
+            try:
+                await asyncio.wait_for(stop_event.wait(), timeout=2.0)
+            except TimeoutError:
+                pass
+
+    hb_task = asyncio.create_task(_heartbeat_loop(), name="status-heartbeat")
     try:
         await stop_event.wait()
     except (KeyboardInterrupt, asyncio.CancelledError):
         pass
     finally:
+        stop_event.set()
+        hb_task.cancel()
+        try:
+            await hb_task
+        except asyncio.CancelledError:
+            pass
+        _write_status(
+            running=False,
+            server=server,
+            monitor=monitor,
+            adapter=adapter,
+            engine=engine,
+        )
         await server.stop()
         if monitor is not None:
             await monitor.stop()

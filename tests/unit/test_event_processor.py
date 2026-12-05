@@ -1,6 +1,5 @@
-import asyncio
-from types import MappingProxyType
 from datetime import datetime, timezone
+from types import MappingProxyType
 
 from engine.core.context import RequestContext
 from engine.core.detection import AttackCategory, DetectionResult, Severity
@@ -17,7 +16,7 @@ class MemorySink(EventSink):
         self.events.append(event)
 
 
-def test_processor_merges_and_saves():
+async def test_processor_merges_and_saves():
     sink = MemorySink()
     processor = EventProcessor(sink)
     ctx = RequestContext(
@@ -26,22 +25,23 @@ def test_processor_merges_and_saves():
         path="/x",
         query_params=MappingProxyType({}),
         headers=MappingProxyType({}),
-        body=b"",
+        body="",
         timestamp=datetime.now(timezone.utc),
         request_id="req-1",
     )
     results = [
-        DetectionResult("A", AttackCategory.XSS, Severity.LOW, 0.4, "low", {}),
-        DetectionResult("B", AttackCategory.SQL_INJECTION, Severity.HIGH, 0.9, "high", {"q": "1"}),
+        DetectionResult("A", AttackCategory.XSS, Severity.LOW, 0.4, "low", "xss"),
+        DetectionResult("B", AttackCategory.SQL_INJECTION, Severity.HIGH, 0.9, "high", "q=1"),
     ]
-    event = asyncio.get_event_loop().run_until_complete(processor.process(ctx, results))
+    event = await processor.process(ctx, results, metadata={"behavior_score": 25})
     assert event is not None
     assert event.severity == Severity.HIGH
     assert event.attack_category == AttackCategory.SQL_INJECTION
+    assert event.metadata == {"behavior_score": 25}
     assert sink.events
 
 
-def test_processor_skips_empty_results():
+async def test_processor_skips_empty_results():
     sink = MemorySink()
     processor = EventProcessor(sink)
     ctx = RequestContext(
@@ -50,10 +50,27 @@ def test_processor_skips_empty_results():
         path="/",
         query_params=MappingProxyType({}),
         headers=MappingProxyType({}),
-        body=b"",
+        body="",
         timestamp=datetime.now(timezone.utc),
         request_id="req-2",
     )
-    event = asyncio.get_event_loop().run_until_complete(processor.process(ctx, []))
+    event = await processor.process(ctx, [])
     assert event is None
     assert sink.events == []
+
+
+async def test_processor_records_network_port_scan():
+    sink = MemorySink()
+    processor = EventProcessor(sink)
+    res = DetectionResult(
+        "port_scan",
+        AttackCategory.PORT_SCAN,
+        Severity.MEDIUM,
+        0.75,
+        "Scanned 5 decoy ports",
+        "ports=[2121, 2222, 3307, 8081, 8443]",
+    )
+    event = await processor.process_network_result("10.0.0.9", res, port=8443)
+    assert event.attack_category == AttackCategory.PORT_SCAN
+    assert event.target == "tcp:8443"
+    assert len(sink.events) == 1

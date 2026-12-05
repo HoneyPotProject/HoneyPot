@@ -3,6 +3,7 @@
 import asyncio
 import logging
 
+from engine.events.event_processor import EventProcessor
 from engine.network.port_scan_detector import PortScanDetector
 
 logger = logging.getLogger(__name__)
@@ -16,10 +17,12 @@ class ConnectionMonitor:
         ports: list[int] | tuple[int, ...],
         detector: PortScanDetector | None = None,
         host: str = "127.0.0.1",
+        processor: EventProcessor | None = None,
     ) -> None:
         self._ports = list(ports)
         self._detector = detector or PortScanDetector()
         self._host = host
+        self._processor = processor
         self._servers: list[asyncio.Server] = []
 
     async def start(self) -> None:
@@ -31,7 +34,12 @@ class ConnectionMonitor:
             ) -> None:
                 peer = writer.get_extra_info("peername")
                 ip = peer[0] if peer else "127.0.0.1"
-                self._detector.record_connection(ip, p)
+                result = self._detector.record_connection(ip, p)
+                if result is not None and self._processor is not None:
+                    try:
+                        await self._processor.process_network_result(ip, result, port=p)
+                    except Exception:
+                        logger.exception("Failed to emit port-scan event for %s:%d", ip, p)
                 writer.close()
                 try:
                     await writer.wait_closed()

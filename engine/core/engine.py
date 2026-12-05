@@ -20,6 +20,11 @@ class DetectionEngine:
         """Return a snapshot list of all registered detectors in registration order."""
         return list(self._detectors.values())
 
+    @property
+    def running(self) -> bool:
+        """Return True when at least one detector is registered and enabled."""
+        return any(d.enabled for d in self._detectors.values())
+
     def register_detector(self, detector: BaseDetector) -> None:
         """Register a BaseDetector instance.
 

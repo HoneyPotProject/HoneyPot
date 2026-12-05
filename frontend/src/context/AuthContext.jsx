@@ -1,100 +1,76 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { apiRequest } from '../services/api';
-
-const AuthContext = createContext(null);
+import { useCallback, useEffect, useState } from 'react';
+import { AuthContext } from './authContextValue';
+import { authApi, getStoredApiKey, setStoredApiKey } from '../services/api';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [initializing, setInitializing] = useState(true); // true until the first session check finishes
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [initializing, setInitializing] = useState(true);
 
-  const isAuthenticated = Boolean(user);
-
-  // Restore session on page load
   useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      try {
-        const currentUser = await apiRequest('/api/auth/me');
-        if (!cancelled) setUser(currentUser);
-      } catch {
-        if (!cancelled) setUser(null); // no valid session, which is fine
-      } finally {
-        if (!cancelled) setInitializing(false);
-      }
-    })();
-
+    let active = true;
+    authApi
+      .me()
+      .then((me) => {
+        if (active) setUser(me);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setInitializing(false);
+      });
     return () => {
-      cancelled = true;
+      active = false;
     };
   }, []);
 
-  const login = useCallback(async (data) => {
-    setLoading(true);
-    setError(null);
-    try {
-      await apiRequest('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      const currentUser = await apiRequest('/api/auth/me');
-      setUser(currentUser);
-      return { success: true };
-    } catch (err) {
-      setError(err.message);
-      return { success: false, error: err.message };
-    } finally {
-      setLoading(false);
-    }
+  const login = useCallback(async (identifier, password) => {
+    setStoredApiKey('');
+    const res = await authApi.login(identifier, password);
+    const me = await authApi.me().catch(() => ({ username: res.username, role: 'administrator' }));
+    setUser(me);
+    return me;
   }, []);
 
-  const signup = useCallback(async (data) => {
-    setLoading(true);
-    setError(null);
-    try {
-      await apiRequest('/api/auth/signup', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
-      return { success: true };
-    } catch (err) {
-      setError(err.message);
-      return { success: false, error: err.message };
-    } finally {
-      setLoading(false);
-    }
+  const signup = useCallback(async (username, email, password) => {
+    setStoredApiKey('');
+    const res = await authApi.signup(username, email, password);
+    const me = { username: res.username, role: res.role || 'administrator' };
+    setUser(me);
+    return me;
+  }, []);
+
+  const loginWithApiKey = useCallback(async (apiKey) => {
+    const trimmed = (apiKey || '').trim();
+    if (!trimmed) throw new Error('API key is required');
+    const me = await authApi.me(trimmed);
+    setStoredApiKey(trimmed);
+    setUser(me);
+    return me;
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await apiRequest('/api/auth/logout', { method: 'POST' });
-    } finally {
-      setUser(null);
-      setError(null);
+    const hadKey = Boolean(getStoredApiKey());
+    setStoredApiKey('');
+    if (!hadKey) {
+      await authApi.logout().catch(() => {});
     }
+    setUser(null);
   }, []);
 
-  const value = {
-    user,
-    isAuthenticated,
-    initializing,
-    loading,
-    error,
-    login,
-    signup,
-    logout,
-    clearError: () => setError(null),
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuthContext() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuthContext must be used inside AuthProvider');
-  return ctx;
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: Boolean(user),
+        initializing,
+        login,
+        signup,
+        loginWithApiKey,
+        logout,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }

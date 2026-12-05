@@ -64,7 +64,11 @@ async def main() -> None:
 
     monitor: ConnectionMonitor | None = None
     if settings.ENABLE_DECOY_PORTS:
-        monitor = ConnectionMonitor(ports=(2121, 2222, 3307, 8081), host=settings.HONEYPOT_HOST)
+        monitor = ConnectionMonitor(
+            ports=(2121, 2222, 3307, 8081, 8443),
+            host=settings.HONEYPOT_HOST,
+            processor=processor,
+        )
         await monitor.start()
 
     await server.start()

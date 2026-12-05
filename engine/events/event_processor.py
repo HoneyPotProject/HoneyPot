@@ -1,5 +1,7 @@
 """Merges detection results into a consolidated SecurityEvent and sends it to EventSink."""
 
+from datetime import UTC, datetime
+from typing import Any
 import uuid
 
 from engine.core.context import RequestContext
@@ -26,6 +28,8 @@ class EventProcessor:
         self,
         context: RequestContext,
         results: list[DetectionResult],
+        *,
+        metadata: dict[str, Any] | None = None,
     ) -> SecurityEvent | None:
         if not results:
             return None
@@ -49,6 +53,36 @@ class EventProcessor:
             request_id=context.request_id,
             detector_names=[r.detector for r in results],
             related_results=list(results),
+            metadata=dict(metadata) if metadata else {},
+        )
+        await self._sink.save(event)
+        return event
+
+    async def process_network_result(
+        self,
+        source_ip: str,
+        result: DetectionResult,
+        *,
+        port: int,
+        timestamp: datetime | None = None,
+    ) -> SecurityEvent:
+        """Convert a network-layer DetectionResult (e.g. port scan) into a SecurityEvent."""
+        event = SecurityEvent(
+            event_id=str(uuid.uuid4()),
+            source_ip=source_ip,
+            timestamp=timestamp or datetime.now(UTC),
+            attack_category=result.category,
+            severity=result.severity,
+            confidence=result.confidence,
+            detection_reasons=[result.reason],
+            evidence={result.detector: result.evidence},
+            target=f"tcp:{port}",
+            method="TCP",
+            path=f"tcp/{port}",
+            request_id=str(uuid.uuid4()),
+            detector_names=[result.detector],
+            related_results=[result],
+            metadata={"decoy_port": port},
         )
         await self._sink.save(event)
         return event

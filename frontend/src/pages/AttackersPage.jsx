@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Info } from 'lucide-react';
+import { attackersApi } from '../services/api';
+import { formatCategory, formatRelativeTime, formatTimestamp } from '../utils/formatters';
+import { CategoryBadge } from '../components/common/CategoryBadge';
+import { EmptyView, ErrorView, LoadingPanel } from '../components/common/StateViews';
+
+export function AttackersPage() {
+  const [page, setPage] = useState(1);
+  const [state, setState] = useState({ sources: [], total: 0, loading: true, error: '' });
+
+  function reload(targetPage = page) {
+    attackersApi
+      .list({ page: targetPage, page_size: 25 })
+      .then((res) =>
+        setState({ sources: res.sources || [], total: res.total || 0, loading: false, error: '' })
+      )
+      .catch((err) =>
+        setState((prev) => ({ ...prev, loading: false, error: err.message || 'Failed to load sources' }))
+      );
+  }
+
+  useEffect(() => {
+    let active = true;
+    attackersApi
+      .list({ page, page_size: 25 })
+      .then((res) => {
+        if (!active) return;
+        setState({ sources: res.sources || [], total: res.total || 0, loading: false, error: '' });
+      })
+      .catch((err) => {
+        if (!active) return;
+        setState((prev) => ({ ...prev, loading: false, error: err.message || 'Failed to load sources' }));
+      });
+    return () => {
+      active = false;
+    };
+  }, [page]);
+
+  const totalPages = Math.max(1, Math.ceil((state.total || 0) / 25));
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+      <div>
+        <div className="hud-tag">SOURCE CORRELATION</div>
+        <h1 style={{ fontSize: '1.45rem', fontWeight: 700 }}>Observed Source IPs</h1>
+      </div>
+
+      <div className="notice-banner">
+        <Info size={17} style={{ color: 'var(--accent-cyan)', flexShrink: 0, marginTop: 2 }} />
+        <span>
+          <strong>Observed source IP is not identity.</strong> Proxies, VPNs, shared NAT, and spoofing mean an IP address only shows where traffic appeared to come from — never treat it as proof of the same actor.
+        </span>
+      </div>
+
+      {state.error && <ErrorView message={state.error} onRetry={() => reload(page)} />}
+      {state.loading && <LoadingPanel rows={6} />}
+
+      {!state.loading && !state.error && (
+        <div className="panel">
+          {state.sources.length === 0 ? (
+            <EmptyView
+              title="No observed source IPs yet"
+              subtitle="Source summaries are created automatically whenever the engine persists an event."
+            />
+          ) : (
+            <>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>Observed Source IP</th>
+                      <th>Events</th>
+                      <th>Latest Category</th>
+                      <th>Categories Observed</th>
+                      <th>First Seen</th>
+                      <th>Last Seen</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {state.sources.map((src) => {
+                      const cats = Object.keys(src.category_counts || {});
+                      return (
+                        <tr key={src.source_ip}>
+                          <td className="mono">
+                            <Link to={`/attackers/${encodeURIComponent(src.source_ip)}`}>
+                              {src.source_ip}
+                            </Link>
+                          </td>
+                          <td className="mono" style={{ fontWeight: 700 }}>{src.total_events}</td>
+                          <td>
+                            {src.last_category ? (
+                              <CategoryBadge category={src.last_category} />
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                          <td style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+                            {cats.map((c) => formatCategory(c)).join(', ') || '—'}
+                          </td>
+                          <td className="mono" style={{ color: 'var(--text-secondary)' }}>
+                            {formatTimestamp(src.first_seen)}
+                          </td>
+                          <td className="mono" style={{ color: 'var(--text-secondary)' }}>
+                            {formatRelativeTime(src.last_seen)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.85rem 1rem', borderTop: '1px solid var(--border-subtle)', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                <span>Page {page} of {totalPages} ({state.total} observed IPs)</span>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                    Previous
+                  </button>
+                  <button type="button" className="btn btn-sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                    Next
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

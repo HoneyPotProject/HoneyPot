@@ -1,21 +1,10 @@
-// ── useDebounce ───────────────────────────────────────────
-// Returns a debounced copy of `value` after `delay` ms of inactivity.
+import { useEffect, useState } from 'react';
 
-import { useState, useEffect } from 'react';
-
-/**
- * @template T
- * @param {T} value
- * @param {number} [delay=400]
- * @returns {T}
- */
-export function useDebounce(value, delay = 400) {
-  const [debouncedValue, setDebouncedValue] = useState(value);
-
+export function useDebounce(value, delayMs = 300) {
+  const [debounced, setDebounced] = useState(value);
   useEffect(() => {
-    const timer = setTimeout(() => setDebouncedValue(value), delay);
-    return () => clearTimeout(timer);
-  }, [value, delay]);
-
-  return debouncedValue;
+    const id = window.setTimeout(() => setDebounced(value), delayMs);
+    return () => window.clearTimeout(id);
+  }, [value, delayMs]);
+  return debounced;
 }

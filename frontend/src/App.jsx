@@ -1,146 +1,54 @@
-// ── App.jsx ───────────────────────────────────────────────
-
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
-import { EffectsProvider1 } from './context/EffectsContext.jsx';
-import { ToastProvider } from './context/ToastContext.jsx';
 import { useAuth } from './hooks/useAuth';
-import { PageLayout } from './components/layout/PageLayout';
-import { StarfieldParallax } from './components/effects/StarfieldParallax';
-import { BootIntro } from './components/effects/BootIntro';
-import { ToastStack } from './components/primitives';
-import { AuthPage }           from './pages/auth/AuthPage';
-import { DashboardPage }      from './pages/dashboard/DashboardPage';
-import { EventsPage }         from './pages/events/EventsPage';
-import { AttackersPage }      from './pages/attackers/AttackersPage';
-import { AttackerDetailPage } from './pages/attackers/AttackerDetailPage';
-import { AnalyticsPage }      from './pages/analytics/AnalyticsPage';
-import { SystemPage }         from './pages/system/SystemPage';
+import { AppShell } from './components/layout/AppShell';
+import { AuthPage } from './pages/AuthPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { LiveMonitoringPage } from './pages/LiveMonitoringPage';
+import { EventsPage } from './pages/EventsPage';
+import { AttackersPage } from './pages/AttackersPage';
+import { AttackerDetailPage } from './pages/AttackerDetailPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
+import { SystemPage } from './pages/SystemPage';
 
-function FullScreenLoader() {
+function Splash() {
   return (
-    <div
-      style={{
-        display: 'grid',
-        placeItems: 'center',
-        minHeight: '100dvh',
-        color: 'var(--color-accent-cyan)',
-        fontFamily: 'var(--font-display)',
-        fontSize: '0.75rem',
-        letterSpacing: '0.1em',
-      }}
-    >
-      INITIALIZING STARBASE...
+    <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', color: 'var(--accent-amber)' }} className="mono">
+      INITIALIZING HONEYGRID SOC...
     </div>
   );
 }
 
-function ProtectedRoute({ children }) {
+function Protected({ children }) {
   const { isAuthenticated, initializing } = useAuth();
-  if (initializing) return <FullScreenLoader />;
+  if (initializing) return <Splash />;
   if (!isAuthenticated) return <Navigate to="/auth" replace />;
-  return <PageLayout>{children}</PageLayout>;
+  return <AppShell>{children}</AppShell>;
 }
 
-function PublicRoute({ children }) {
+function PublicOnly({ children }) {
   const { isAuthenticated, initializing } = useAuth();
-  if (initializing) return <FullScreenLoader />;
+  if (initializing) return <Splash />;
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
   return children;
 }
 
-function RootRedirect() {
-  const { isAuthenticated, initializing } = useAuth();
-  if (initializing) return <FullScreenLoader />;
-  return <Navigate to={isAuthenticated ? '/dashboard' : '/auth'} replace />;
-}
-
-function AppRoutes() {
-  return (
-    <Routes>
-      <Route
-        path="/auth"
-        element={
-          <PublicRoute>
-            <AuthPage />
-          </PublicRoute>
-        }
-      />
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <DashboardPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/events"
-        element={
-          <ProtectedRoute>
-            <EventsPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/events/:eventId"
-        element={
-          <ProtectedRoute>
-            <EventsPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/attackers"
-        element={
-          <ProtectedRoute>
-            <AttackersPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/attackers/:ip"
-        element={
-          <ProtectedRoute>
-            <AttackerDetailPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/analytics"
-        element={
-          <ProtectedRoute>
-            <AnalyticsPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/system"
-        element={
-          <ProtectedRoute>
-            <SystemPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route path="/" element={<RootRedirect />} />
-      <Route path="*" element={<RootRedirect />} />
-    </Routes>
-  );
-}
-
 export default function App() {
   return (
-    <EffectsProvider1>
-      <ToastProvider>
-        <BrowserRouter>
-          <AuthProvider>
-            <StarfieldParallax />
-            <AppRoutes />
-            <ToastStack />
-            <BootIntro />
-          </AuthProvider>
-        </BrowserRouter>
-      </ToastProvider>
-      </EffectsProvider1>
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/auth" element={<PublicOnly><AuthPage /></PublicOnly>} />
+          <Route path="/dashboard" element={<Protected><DashboardPage /></Protected>} />
+          <Route path="/live" element={<Protected><LiveMonitoringPage /></Protected>} />
+          <Route path="/events" element={<Protected><EventsPage /></Protected>} />
+          <Route path="/attackers" element={<Protected><AttackersPage /></Protected>} />
+          <Route path="/attackers/:ip" element={<Protected><AttackerDetailPage /></Protected>} />
+          <Route path="/analytics" element={<Protected><AnalyticsPage /></Protected>} />
+          <Route path="/system" element={<Protected><SystemPage /></Protected>} />
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }

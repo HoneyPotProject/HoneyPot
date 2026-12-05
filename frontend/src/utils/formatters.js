@@ -1,79 +1,64 @@
-// ── formatters.js ─────────────────────────────────────────
-// Pure formatting/display helpers.
+// Safe text formatting & display helpers (plain text only, never injects HTML).
 
-/**
- * Format an ISO date string as a human-readable relative time.
- * @param {string} isoString
- * @returns {string}
- */
-export function formatRelativeTime(isoString) {
-  const date = new Date(isoString);
-  const now = new Date();
-  const diffMs = now - date;
-  const diffSec = Math.floor(diffMs / 1000);
-  const diffMin = Math.floor(diffSec / 60);
-  const diffHr  = Math.floor(diffMin / 60);
-  const diffDay = Math.floor(diffHr  / 24);
-
-  if (diffSec < 60)   return 'just now';
-  if (diffMin < 60)   return `${diffMin}m ago`;
-  if (diffHr  < 24)   return `${diffHr}h ago`;
-  if (diffDay < 7)    return `${diffDay}d ago`;
-  if (diffDay < 30)   return `${Math.floor(diffDay / 7)}w ago`;
-  if (diffDay < 365)  return `${Math.floor(diffDay / 30)}mo ago`;
-  return `${Math.floor(diffDay / 365)}y ago`;
+export function truncate(value, maxLen = 80) {
+  if (value === null || value === undefined) return '';
+  const str = String(value);
+  if (str.length <= maxLen) return str;
+  return `${str.slice(0, Math.max(0, maxLen - 1))}…`;
 }
 
-/**
- * Format an ISO date string as "Nov 25, 2026".
- * @param {string} isoString
- * @returns {string}
- */
-export function formatDate(isoString) {
-  return new Date(isoString).toLocaleDateString('en-US', {
-    month: 'short', day: 'numeric', year: 'numeric',
+export function formatCategory(cat) {
+  if (!cat) return 'Unknown';
+  return String(cat)
+    .split('_')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+export function formatTimestamp(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return String(ts);
+  return d.toLocaleString(undefined, {
+    month: 'short',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
   });
 }
 
-/**
- * Truncate text to `maxLen` chars with an ellipsis.
- * @param {string} text
- * @param {number} [maxLen=120]
- * @returns {string}
- */
-export function truncate(text, maxLen = 120) {
-  if (!text) return '';
-  return text.length <= maxLen ? text : `${text.slice(0, maxLen).trimEnd()}…`;
+export function formatRelativeTime(ts) {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return String(ts);
+  const diffSec = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (diffSec < 5) return 'just now';
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return `${Math.floor(diffHr / 24)}d ago`;
 }
 
-/**
- * Convert a string to Title Case.
- * @param {string} str
- * @returns {string}
- */
-export function toTitleCase(str) {
-  return str.replace(/\b\w/g, c => c.toUpperCase());
+export function formatDuration(seconds) {
+  const s = Math.max(0, Math.floor(Number(seconds) || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const rem = s % 60;
+  if (h > 0) return `${h}h ${m}m ${rem}s`;
+  if (m > 0) return `${m}m ${rem}s`;
+  return `${rem}s`;
 }
 
-/**
- * Get initials from a name (up to 2 chars).
- * @param {string} name
- * @returns {string}
- */
-export function getInitials(name = '') {
-  return name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map(w => w[0]?.toUpperCase() || '')
-    .join('');
-}
+export const SEVERITY_ORDER = ['critical', 'high', 'medium', 'low', 'info'];
 
-/**
- * Format a number with compact notation (1.2K, 3.5M).
- * @param {number} n
- * @returns {string}
- */
-export function formatCompact(n) {
-  return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
-}
+export const SEVERITY_COLORS = {
+  critical: '#ef4444',
+  high: '#f97316',
+  medium: '#f59e0b',
+  low: '#94a3b8',
+  info: '#60a5fa',
+};

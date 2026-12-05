@@ -1,25 +1,25 @@
-// ── useEventStream.js ─────────────────────────────────────
-// React hook that subscribes to /ws/events with auto-reconnect.
-
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getEventsWebSocketUrl } from '../services/websocket';
 
-const MAX_RECONNECT_DELAY_MS = 15000;
+const MAX_BUFFER = 200;
 
-/**
- * Subscribe to real-time security events over WebSocket.
- *
- * @param {object} options
- * @param {boolean} [options.enabled=true] Whether the live stream should stay connected
- * @param {(eventData: object) => void} [options.onEvent] Called whenever a security_event arrives
- * @param {() => void} [options.onReconnect] Called after reconnecting following a drop
- */
 export function useEventStream({ enabled = true, onEvent, onReconnect } = {}) {
-  const [connectionState, setConnectionState] = useState('connecting');
-  const [lastEventAt, setLastEventAt] = useState(null);
+  const [status, setStatus] = useState('connecting');
+  const [paused, setPaused] = useState(false);
+  const [events, setEvents] = useState([]);
+  const [reconnectCount, setReconnectCount] = useState(0);
 
+  const wsRef = useRef(null);
+  const timerRef = useRef(null);
+  const attemptRef = useRef(0);
+  const hadConnectionRef = useRef(false);
+  const pausedRef = useRef(paused);
   const onEventRef = useRef(onEvent);
   const onReconnectRef = useRef(onReconnect);
+
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
 
   useEffect(() => {
     onEventRef.current = onEvent;
@@ -30,105 +30,79 @@ export function useEventStream({ enabled = true, onEvent, onReconnect } = {}) {
   }, [onReconnect]);
 
   useEffect(() => {
-    if (!enabled) {
-      return undefined;
-    }
+    if (!enabled) return undefined;
 
-    let disposed = false;
-    let socket = null;
-    let reconnectTimer = null;
-    let attempt = 0;
-    let hasConnectedBefore = false;
+    let cancelled = false;
 
-    const updateState = (next) => {
-      if (!disposed) {
-        setConnectionState(next);
-      }
-    };
+    function connect() {
+      if (cancelled) return;
+      const url = getEventsWebSocketUrl();
+      const ws = new WebSocket(url);
+      wsRef.current = ws;
 
-    const connect = () => {
-      if (disposed) return;
-
-      Promise.resolve().then(() => {
-        updateState(attempt > 0 ? 'reconnecting' : 'connecting');
-      });
-
-      try {
-        socket = new WebSocket(getEventsWebSocketUrl());
-      } catch {
-        scheduleReconnect();
-        return;
-      }
-
-      socket.onopen = () => {
-        if (disposed) {
-          socket.close();
-          return;
-        }
-        const reconnected = hasConnectedBefore;
-        hasConnectedBefore = true;
-        attempt = 0;
-        updateState('connected');
-        if (reconnected) {
-          onReconnectRef.current?.();
+      ws.onopen = () => {
+        if (cancelled) return;
+        const wasReconnect = hadConnectionRef.current;
+        hadConnectionRef.current = true;
+        attemptRef.current = 0;
+        setStatus('live');
+        if (wasReconnect && onReconnectRef.current) {
+          onReconnectRef.current();
         }
       };
 
-      socket.onmessage = (msgEvent) => {
-        if (disposed) return;
+      ws.onmessage = (msg) => {
+        if (cancelled) return;
         try {
-          const payload = JSON.parse(msgEvent.data);
+          const payload = JSON.parse(msg.data);
           if (payload?.type === 'security_event' && payload.data) {
-            setLastEventAt(Date.now());
-            onEventRef.current?.(payload.data);
-          } else if (payload?.type === 'ping' && socket?.readyState === WebSocket.OPEN) {
-            socket.send('pong');
+            if (!pausedRef.current) {
+              setEvents((prev) => {
+                const seen = new Set(prev.map((e) => e.event_id));
+                if (seen.has(payload.data.event_id)) return prev;
+                return [payload.data, ...prev].slice(0, MAX_BUFFER);
+              });
+            }
+            if (onEventRef.current) {
+              onEventRef.current(payload.data);
+            }
           }
         } catch {
-          // Ignore malformed frames so the stream remains resilient.
+          // Ignore malformed frame
         }
       };
 
-      socket.onerror = () => {
-        // onclose handles reconnect transitions consistently.
+      ws.onclose = () => {
+        if (cancelled) return;
+        attemptRef.current += 1;
+        setReconnectCount((c) => c + 1);
+        setStatus('reconnecting');
+        const delay = Math.min(15000, 1000 * 2 ** Math.min(attemptRef.current - 1, 4));
+        timerRef.current = window.setTimeout(connect, delay);
       };
 
-      socket.onclose = (closeEvent) => {
-        if (disposed) return;
-        if (closeEvent.code === 4001) {
-          updateState('unauthorized');
-          return;
-        }
-        scheduleReconnect();
+      ws.onerror = () => {
+        ws.close();
       };
-    };
-
-    const scheduleReconnect = () => {
-      if (disposed) return;
-      updateState('reconnecting');
-      const delay = Math.min(1000 * 2 ** attempt, MAX_RECONNECT_DELAY_MS);
-      attempt += 1;
-      reconnectTimer = window.setTimeout(connect, delay);
-    };
+    }
 
     connect();
 
     return () => {
-      disposed = true;
-      if (reconnectTimer !== null) {
-        window.clearTimeout(reconnectTimer);
-      }
-      if (
-        socket &&
-        (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)
-      ) {
-        socket.close(1000, 'Client unmounted');
-      }
+      cancelled = true;
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (wsRef.current) wsRef.current.close();
     };
   }, [enabled]);
 
+  const clearEvents = useCallback(() => setEvents([]), []);
+
   return {
-    status: enabled ? connectionState : 'disconnected',
-    lastEventAt,
+    status: enabled ? status : 'offline',
+    paused,
+    setPaused,
+    events,
+    reconnectCount,
+    clearEvents,
   };
 }

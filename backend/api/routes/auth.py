@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.exc import IntegrityError
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 from backend.api.dependencies import get_db, require_auth
@@ -28,8 +27,19 @@ class SignupIn(BaseModel):
 
 
 class LoginIn(BaseModel):
-    email: str = Field(min_length=1, max_length=100)
+    email: str | None = Field(default=None, min_length=1, max_length=100)
+    username: str | None = Field(default=None, min_length=1, max_length=100)
     password: str = Field(min_length=1, max_length=200)
+
+    @model_validator(mode="after")
+    def _ensure_identifier(self):
+        if not (self.email or self.username):
+            raise ValueError("email or username is required")
+        return self
+
+    @property
+    def identifier(self) -> str:
+        return (self.email or self.username or "").strip()
 
 
 def set_session_cookie(response: Response, username: str):
@@ -112,9 +122,10 @@ async def login(
     response: Response,
     db: AsyncSession = Depends(get_db),
 ):
+    identifier = payload.identifier
     user = await UserRepository.get_by_email(
         db,
-        payload.email.strip().lower(),
+        identifier.lower(),
     )
 
     authenticated = False
@@ -127,14 +138,14 @@ async def login(
     else:
         # Preserve configured administrator credentials.
         authenticated = authenticate_credentials(
-            payload.email,
+            identifier,
             payload.password,
         )
 
     if not authenticated:
         await SourceRepository.write_audit(
             db,
-            actor=payload.email,
+            actor=identifier,
             action="login_failed",
             source_ip=request.client.host if request.client else None,
         )

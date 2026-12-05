@@ -1,5 +1,8 @@
-"""Strict HTTP/1.1 request parser -> collector -> engine -> event processor -> simulator."""
+"""Strict HTTP/1.1 request parser -> collector -> engine -> analyzers -> processor -> simulator."""
 
+from engine.analyzers.automation import AutomationAnalyzer
+from engine.analyzers.behavior import BehaviorAnalyzer
+from engine.analyzers.session_analyzer import SessionAnalyzer
 from engine.collectors.request_collector import build_context
 from engine.core.config import EngineConfig
 from engine.core.engine import DetectionEngine
@@ -38,11 +41,17 @@ class RequestHandler:
         processor: EventProcessor,
         simulator: ResponseSimulator | None = None,
         config: EngineConfig | None = None,
+        behavior_analyzer: BehaviorAnalyzer | None = None,
+        automation_analyzer: AutomationAnalyzer | None = None,
+        session_analyzer: SessionAnalyzer | None = None,
     ) -> None:
         self._engine = engine
         self._processor = processor
         self._simulator = simulator or ResponseSimulator()
         self._config = config or _DEFAULT_CONFIG
+        self._behavior_analyzer = behavior_analyzer or BehaviorAnalyzer(self._config)
+        self._automation_analyzer = automation_analyzer or AutomationAnalyzer(self._config)
+        self._session_analyzer = session_analyzer or SessionAnalyzer(self._config)
 
     async def handle(self, raw: bytes, source_ip: str) -> bytes:
         method, target, headers, body = _parse_raw_http(raw, self._config)
@@ -55,5 +64,13 @@ class RequestHandler:
             config=self._config,
         )
         results = self._engine.analyze(ctx)
-        await self._processor.process(ctx, results)
+        behavior_score = self._behavior_analyzer.record(ctx, results)
+        automation_score = self._automation_analyzer.score(ctx)
+        session = self._session_analyzer.record(ctx.source_ip, ctx.timestamp.timestamp())
+        metadata = {
+            "behavior_score": behavior_score,
+            "automation_score": automation_score,
+            "session_request_count": session.request_count,
+        }
+        await self._processor.process(ctx, results, metadata=metadata)
         return self._simulator.build_response(ctx.method, ctx.path).to_bytes()

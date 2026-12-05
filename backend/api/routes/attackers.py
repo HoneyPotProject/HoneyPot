@@ -1,5 +1,6 @@
 # GET /api/attackers, GET /api/attackers/{ip}, GET /api/attackers/{ip}/events.
 
+import ipaddress
 import json
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -8,6 +9,13 @@ from backend.api.dependencies import get_db, require_auth
 from backend.database.repository import SourceRepository, EventRepository
 
 router = APIRouter()
+
+
+def _validate_ip(source_ip: str) -> str:
+    try:
+        return str(ipaddress.ip_address(source_ip))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid IP address format") from exc
 
 
 def _decode_source(row) -> dict:
@@ -46,7 +54,8 @@ async def get_attacker(
     _auth=Depends(require_auth),
 ):
     """Get aggregated stats for a specific source IP."""
-    row = await SourceRepository.get_by_ip(db, source_ip)
+    ip = _validate_ip(source_ip)
+    row = await SourceRepository.get_by_ip(db, ip)
     if not row:
         raise HTTPException(status_code=404, detail="Source IP not found")
     return _decode_source(row)
@@ -61,8 +70,9 @@ async def get_attacker_events(
     _auth=Depends(require_auth),
 ):
     """List all events from a specific source IP."""
+    ip = _validate_ip(source_ip)
     rows, total = await EventRepository.list_events(
-        db, page=page, page_size=page_size, source_ip=source_ip
+        db, page=page, page_size=page_size, source_ip=ip
     )
     events = []
     for r in rows:
@@ -86,8 +96,9 @@ async def get_attacker_timeline(
     db: AsyncSession = Depends(get_db),
     _auth=Depends(require_auth),
 ):
-    row = await SourceRepository.get_by_ip(db, source_ip)
+    ip = _validate_ip(source_ip)
+    row = await SourceRepository.get_by_ip(db, ip)
     if not row:
         raise HTTPException(status_code=404, detail="Source IP not found")
-    data = await EventRepository.timeline(db, hours=hours, source_ip=source_ip)
-    return {"source_ip": source_ip, "timeline": data}
+    data = await EventRepository.timeline(db, hours=hours, source_ip=ip)
+    return {"source_ip": ip, "timeline": data}

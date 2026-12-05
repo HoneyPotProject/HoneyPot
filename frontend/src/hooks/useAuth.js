@@ -1,4 +1,8 @@
-// ── useAuth ───────────────────────────────────────────────
-// Convenience re-export of the auth context hook.
+import { useContext } from 'react';
+import { AuthContext } from '../context/authContextValue';
 
-export { useAuthContext as useAuth } from '../context/AuthContext';
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
+}

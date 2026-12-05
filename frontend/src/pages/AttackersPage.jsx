@@ -1,24 +1,33 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Info } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Info, RefreshCw, Search } from 'lucide-react';
 import { attackersApi } from '../services/api';
+import { useToast } from '../hooks/useToast';
 import { formatCategory, formatRelativeTime, formatTimestamp, getBehaviorBand } from '../utils/formatters';
 import { CategoryBadge } from '../components/common/CategoryBadge';
 import { EmptyView, ErrorView, LoadingPanel } from '../components/common/StateViews';
 
 export function AttackersPage() {
+  const navigate = useNavigate();
+  const { pushToast } = useToast();
   const [page, setPage] = useState(1);
+  const [ipQuery, setIpQuery] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
   const [state, setState] = useState({ sources: [], total: 0, loading: true, error: '' });
 
-  function reload(targetPage = page) {
+  function reload(targetPage = page, notify = false) {
+    setRefreshing(true);
     attackersApi
       .list({ page: targetPage, page_size: 25 })
-      .then((res) =>
-        setState({ sources: res.sources || [], total: res.total || 0, loading: false, error: '' })
-      )
-      .catch((err) =>
-        setState((prev) => ({ ...prev, loading: false, error: err.message || 'Failed to load sources' }))
-      );
+      .then((res) => {
+        setState({ sources: res.sources || [], total: res.total || 0, loading: false, error: '' });
+        if (notify) pushToast({ type: 'success', title: 'Observed sources refreshed' });
+      })
+      .catch((err) => {
+        setState((prev) => ({ ...prev, loading: false, error: err.message || 'Failed to load sources' }));
+        if (notify) pushToast({ type: 'error', title: 'Refresh failed', message: err.message });
+      })
+      .finally(() => setRefreshing(false));
   }
 
   useEffect(() => {
@@ -39,29 +48,49 @@ export function AttackersPage() {
   }, [page]);
 
   const totalPages = Math.max(1, Math.ceil((state.total || 0) / 25));
+  const filtered = ipQuery.trim()
+    ? state.sources.filter((s) => s.source_ip.toLowerCase().includes(ipQuery.trim().toLowerCase()))
+    : state.sources;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-      <div>
-        <div className="hud-tag">SOURCE CORRELATION</div>
-        <h1 style={{ fontSize: '1.45rem', fontWeight: 700 }}>Observed Source IPs</h1>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div>
+          <div className="hud-tag">SOURCE CORRELATION</div>
+          <h1 style={{ fontSize: '1.45rem', fontWeight: 700 }}>Observed Source IPs</h1>
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <div style={{ position: 'relative' }}>
+            <Search size={14} style={{ position: 'absolute', left: 10, top: 11, color: 'var(--text-muted)' }} />
+            <input
+              className="field mono"
+              style={{ paddingLeft: 30, width: 190 }}
+              placeholder="Filter IP..."
+              value={ipQuery}
+              onChange={(e) => setIpQuery(e.target.value)}
+            />
+          </div>
+          <button type="button" className="btn btn-sm" onClick={() => reload(page, true)} disabled={refreshing}>
+            <RefreshCw size={14} className={refreshing ? 'spin' : ''} /> Refresh
+          </button>
+        </div>
       </div>
 
       <div className="notice-banner">
-        <Info size={17} style={{ color: 'var(--accent-cyan)', flexShrink: 0, marginTop: 2 }} />
+        <Info size={17} style={{ color: 'var(--accent-primary)', flexShrink: 0, marginTop: 2 }} />
         <span>
           <strong>Observed source IP is not identity.</strong> Proxies, VPNs, shared NAT, and spoofing mean an IP address only shows where traffic appeared to come from — never treat it as proof of the same actor.
         </span>
       </div>
 
-      {state.error && <ErrorView message={state.error} onRetry={() => reload(page)} />}
+      {state.error && <ErrorView message={state.error} onRetry={() => reload(page, true)} />}
       {state.loading && <LoadingPanel rows={6} />}
 
       {!state.loading && !state.error && (
         <div className="panel">
-          {state.sources.length === 0 ? (
+          {filtered.length === 0 ? (
             <EmptyView
-              title="No observed source IPs yet"
+              title="No observed source IPs match"
               subtitle="Source summaries are created automatically whenever the engine persists an event."
             />
           ) : (
@@ -81,7 +110,7 @@ export function AttackersPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {state.sources.map((src) => {
+                    {filtered.map((src) => {
                       const cats = Object.keys(src.category_counts || {});
                       const band = getBehaviorBand(src.latest_behavior_score);
                       const autoPct =
@@ -89,11 +118,13 @@ export function AttackersPage() {
                           ? `${Math.round(src.latest_automation_score * 100)}%`
                           : '—';
                       return (
-                        <tr key={src.source_ip}>
-                          <td className="mono">
-                            <Link to={`/attackers/${encodeURIComponent(src.source_ip)}`}>
-                              {src.source_ip}
-                            </Link>
+                        <tr
+                          key={src.source_ip}
+                          className="clickable"
+                          onClick={() => navigate(`/attackers/${encodeURIComponent(src.source_ip)}`)}
+                        >
+                          <td className="mono" style={{ fontWeight: 600, color: 'var(--accent-primary)' }}>
+                            {src.source_ip}
                           </td>
                           <td className="mono" style={{ fontWeight: 700 }}>{src.total_events}</td>
                           <td className="mono" style={{ color: band.color, fontWeight: 600 }}>
@@ -101,7 +132,7 @@ export function AttackersPage() {
                               ? `${src.latest_behavior_score}/100 (${band.label})`
                               : '—'}
                           </td>
-                          <td className="mono" style={{ color: 'var(--accent-cyan)' }}>{autoPct}</td>
+                          <td className="mono" style={{ color: 'var(--accent-primary)' }}>{autoPct}</td>
                           <td>
                             {src.last_category ? (
                               <CategoryBadge category={src.last_category} />

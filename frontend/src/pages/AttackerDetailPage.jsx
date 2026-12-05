@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Info } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Info, RefreshCw } from 'lucide-react';
 import { attackersApi } from '../services/api';
+import { useToast } from '../hooks/useToast';
 import { formatTimestamp, getBehaviorBand, truncate } from '../utils/formatters';
 import { CategoryBadge } from '../components/common/CategoryBadge';
 import { SeverityBadge } from '../components/common/SeverityBadge';
@@ -11,7 +12,10 @@ import { EventDetailDrawer } from '../components/events/EventDetailDrawer';
 
 export function AttackerDetailPage() {
   const { ip } = useParams();
+  const navigate = useNavigate();
+  const { pushToast } = useToast();
   const decodedIp = decodeURIComponent(ip || '');
+  const [refreshing, setRefreshing] = useState(false);
   const [state, setState] = useState({
     id: null,
     summary: null,
@@ -20,6 +24,40 @@ export function AttackerDetailPage() {
     error: '',
   });
   const [selectedId, setSelectedId] = useState(null);
+
+  const reload = useCallback(
+    (notify = false) => {
+      if (!decodedIp) return;
+      setRefreshing(true);
+      Promise.all([
+        attackersApi.get(decodedIp),
+        attackersApi.events(decodedIp, { page: 1, page_size: 25 }),
+        attackersApi.timeline(decodedIp, 48),
+      ])
+        .then(([summary, evts, tl]) => {
+          setState({
+            id: decodedIp,
+            summary,
+            events: evts?.events || [],
+            timeline: tl?.timeline || [],
+            error: '',
+          });
+          if (notify) pushToast({ type: 'success', title: `Refreshed ${decodedIp}` });
+        })
+        .catch((err) => {
+          setState({
+            id: decodedIp,
+            summary: null,
+            events: [],
+            timeline: [],
+            error: err.message || 'Unable to load source IP profile',
+          });
+          if (notify) pushToast({ type: 'error', title: 'Refresh failed', message: err.message });
+        })
+        .finally(() => setRefreshing(false));
+    },
+    [decodedIp, pushToast]
+  );
 
   useEffect(() => {
     if (!decodedIp) return undefined;
@@ -64,27 +102,32 @@ export function AttackerDetailPage() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        <Link to="/attackers" className="btn btn-sm">
-          <ArrowLeft size={14} /> Back
-        </Link>
-        <div>
-          <div className="hud-tag">OBSERVED SOURCE IP</div>
-          <h1 className="mono" style={{ fontSize: '1.4rem', fontWeight: 700 }}>
-            {decodedIp}
-          </h1>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <Link to="/attackers" className="btn btn-sm">
+            <ArrowLeft size={14} /> Back
+          </Link>
+          <div>
+            <div className="hud-tag">OBSERVED SOURCE IP</div>
+            <h1 className="mono" style={{ fontSize: '1.4rem', fontWeight: 700 }}>
+              {decodedIp}
+            </h1>
+          </div>
         </div>
+        <button type="button" className="btn btn-sm" onClick={() => reload(true)} disabled={refreshing}>
+          <RefreshCw size={14} className={refreshing ? 'spin' : ''} /> Refresh
+        </button>
       </div>
 
       <div className="notice-banner">
-        <Info size={16} style={{ color: 'var(--accent-cyan)', flexShrink: 0, marginTop: 2 }} />
+        <Info size={16} style={{ color: 'var(--accent-primary)', flexShrink: 0, marginTop: 2 }} />
         <span>
           Events below were observed together from this source IP and correlated by time — not proven to be a single person.
         </span>
       </div>
 
       {loading && <LoadingPanel rows={6} />}
-      {!loading && state.error && <ErrorView message={state.error} />}
+      {!loading && state.error && <ErrorView message={state.error} onRetry={() => reload(true)} />}
 
       {!loading && !state.error && state.summary && (
         <>
@@ -106,7 +149,7 @@ export function AttackerDetailPage() {
             </div>
             <div className="panel panel-body">
               <div className="hud-tag">Automation Likelihood</div>
-              <div className="mono" style={{ fontSize: '1.35rem', fontWeight: 700, marginTop: 6, color: 'var(--accent-cyan)' }}>
+              <div className="mono" style={{ fontSize: '1.35rem', fontWeight: 700, marginTop: 6, color: 'var(--accent-primary)' }}>
                 {autoPct}
               </div>
             </div>
@@ -139,7 +182,11 @@ export function AttackerDetailPage() {
                 <span className="panel-title">Categories Triggered</span>
               </div>
               <div className="panel-body">
-                <DistributionBarList items={state.summary.category_counts} color="var(--accent-amber)" />
+                <DistributionBarList
+                  items={state.summary.category_counts}
+                  color="var(--accent-primary)"
+                  onSelect={(cat) => navigate(`/events?source_ip=${encodeURIComponent(decodedIp)}&category=${encodeURIComponent(cat)}`)}
+                />
               </div>
             </div>
             <div className="panel">
@@ -188,6 +235,7 @@ export function AttackerDetailPage() {
         eventId={selectedId}
         onClose={() => setSelectedId(null)}
         onSelectEvent={(id) => setSelectedId(id)}
+        onAnnotated={() => reload(false)}
       />
     </div>
   );

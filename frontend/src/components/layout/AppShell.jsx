@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   Activity,
@@ -5,18 +6,21 @@ import {
   Cpu,
   LayoutDashboard,
   LogOut,
+  Menu,
   Radio,
   Search,
   ShieldAlert,
   Users,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { useEventStream } from '../../hooks/useEventStream';
+import { useStream } from '../../hooks/useStream';
+import { useToast } from '../../hooks/useToast';
 import { HexLogo } from '../common/HexLogo';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-  { to: '/live', label: 'Live Feed', icon: Radio },
+  { to: '/live', label: 'Live Feed', icon: Radio, showLiveCount: true },
   { to: '/events', label: 'Events Explorer', icon: Search },
   { to: '/attackers', label: 'Observed Sources', icon: Users },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
@@ -25,91 +29,130 @@ const NAV_ITEMS = [
 
 export function AppShell({ children }) {
   const { user, logout } = useAuth();
-  const { status } = useEventStream({ enabled: true });
+  const { status, events, reconnectNow } = useStream();
+  const { pushToast } = useToast();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const statusLabel =
     status === 'live' ? 'WS LIVE' : status === 'reconnecting' ? 'RECONNECTING' : 'CONNECTING';
   const dotClass =
     status === 'live' ? 'live' : status === 'reconnecting' ? 'reconnecting' : 'offline';
 
+  async function handleLogout() {
+    await logout();
+    pushToast({ type: 'info', title: 'Signed out' });
+  }
+
+  function handleReconnect() {
+    reconnectNow();
+    pushToast({ type: 'info', title: 'Reconnecting WebSocket stream...' });
+  }
+
   return (
-    <div style={{ display: 'flex', minHeight: '100dvh' }}>
-      <aside
-        style={{
-          width: 244,
-          flexShrink: 0,
-          background: 'rgba(7, 11, 20, 0.92)',
-          borderRight: '1px solid var(--border-subtle)',
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '1.1rem 0.85rem',
-          gap: '1.25rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', padding: '0.25rem 0.4rem' }}>
-          <HexLogo size={32} />
-          <div>
-            <div style={{ fontWeight: 700, fontSize: '1.02rem', letterSpacing: '0.02em' }}>
-              HoneyGrid
-            </div>
-            <div className="hud-tag" style={{ color: 'var(--accent-amber)' }}>
-              DECOY TELEMETRY
+    <div className="app-layout">
+      <div
+        className={`sidebar-backdrop ${sidebarOpen ? 'open' : ''}`}
+        onClick={() => setSidebarOpen(false)}
+      />
+
+      <aside className={`app-sidebar ${sidebarOpen ? 'open' : ''}`}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.2rem 0.4rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <HexLogo size={32} />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '1.04rem', letterSpacing: '0.01em', color: 'var(--text-primary)' }}>
+                HoneyGrid
+              </div>
+              <div className="hud-tag" style={{ color: 'var(--accent-primary)' }}>
+                ARCTIC SOC
+              </div>
             </div>
           </div>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost mobile-menu-btn"
+            onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation"
+          >
+            <X size={16} />
+          </button>
         </div>
 
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem', flex: 1 }}>
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', flex: 1 }}>
+          {NAV_ITEMS.map(({ to, label, icon: Icon, showLiveCount }) => (
             <NavLink
               key={to}
               to={to}
+              onClick={() => setSidebarOpen(false)}
               style={({ isActive }) => ({
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'space-between',
                 gap: '0.65rem',
                 padding: '0.62rem 0.78rem',
                 borderRadius: '8px',
                 fontSize: '0.88rem',
                 fontWeight: isActive ? 600 : 500,
                 textDecoration: 'none',
-                color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                background: isActive ? 'var(--accent-amber-soft)' : 'transparent',
-                border: isActive
-                  ? '1px solid var(--border-amber)'
-                  : '1px solid transparent',
+                color: isActive ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                background: isActive ? 'var(--accent-primary-soft)' : 'transparent',
+                border: isActive ? '1px solid #bae6fd' : '1px solid transparent',
               })}
             >
-              <Icon size={17} />
-              <span>{label}</span>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <Icon size={17} />
+                <span>{label}</span>
+              </span>
+              {showLiveCount && events.length > 0 && (
+                <span className="badge mono" style={{ background: '#ffffff', border: '1px solid #bae6fd', color: 'var(--accent-primary)', fontSize: '0.68rem' }}>
+                  {events.length}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
 
         <div
           style={{
-            padding: '0.78rem',
+            padding: '0.82rem',
             borderRadius: '10px',
-            background: 'var(--bg-panel)',
+            background: 'var(--bg-panel-elevated)',
             border: '1px solid var(--border-subtle)',
             display: 'flex',
             flexDirection: 'column',
             gap: '0.55rem',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
             <span className="hud-tag">OPERATOR</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.72rem' }} className="mono">
+            <button
+              type="button"
+              onClick={handleReconnect}
+              title="Click to reconnect live stream"
+              className="mono"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                fontSize: '0.7rem',
+                border: '1px solid var(--border-subtle)',
+                background: '#ffffff',
+                padding: '0.15rem 0.45rem',
+                borderRadius: 999,
+                color: 'var(--text-secondary)',
+              }}
+            >
               <span className={`pulse-dot ${dotClass}`} />
               {statusLabel}
-            </span>
+            </button>
           </div>
-          <div style={{ fontSize: '0.84rem', fontWeight: 600 }}>
+          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
             {user?.username || 'Analyst'}
           </div>
           <button
             type="button"
             className="btn btn-sm"
-            onClick={logout}
+            onClick={handleLogout}
             style={{ width: '100%' }}
           >
             <LogOut size={14} /> Sign out
@@ -121,9 +164,9 @@ export function AppShell({ children }) {
         <header
           style={{
             height: 56,
-            padding: '0 1.5rem',
+            padding: '0 1.35rem',
             borderBottom: '1px solid var(--border-subtle)',
-            background: 'rgba(11, 18, 32, 0.78)',
+            background: 'rgba(255, 255, 255, 0.88)',
             backdropFilter: 'blur(8px)',
             display: 'flex',
             alignItems: 'center',
@@ -134,17 +177,25 @@ export function AppShell({ children }) {
             zIndex: 20,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-            <ShieldAlert size={16} style={{ color: 'var(--accent-amber)' }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+            <button
+              type="button"
+              className="btn btn-sm mobile-menu-btn"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu size={16} />
+            </button>
+            <ShieldAlert size={16} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
             <span>Low-Interaction Honeypot Monitor — Pattern Evidence Only</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.78rem', color: 'var(--text-muted)' }} className="mono">
-            <Activity size={14} style={{ color: 'var(--accent-cyan)' }} />
-            <span>LOCAL-FIRST SOC</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.76rem', color: 'var(--text-muted)' }} className="mono">
+            <Activity size={14} style={{ color: 'var(--accent-emerald)' }} />
+            <span>COLD-WHITE SOC</span>
           </div>
         </header>
 
-        <main style={{ padding: '1.4rem 1.5rem 2.2rem', maxWidth: 1420, width: '100%', margin: '0 auto' }}>
+        <main style={{ padding: '1.35rem 1.45rem 2.2rem', maxWidth: 1420, width: '100%', margin: '0 auto' }}>
           {children}
         </main>
       </div>

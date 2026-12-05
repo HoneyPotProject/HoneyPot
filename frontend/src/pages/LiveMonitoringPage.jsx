@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Pause, Play, Radio, Trash2 } from 'lucide-react';
-import { useEventStream } from '../hooks/useEventStream';
+import { Pause, Play, Radio, RefreshCw, Trash2 } from 'lucide-react';
+import { useStream } from '../hooks/useStream';
+import { useToast } from '../hooks/useToast';
 import { ALL_ATTACK_CATEGORIES, formatCategory, formatTimestamp, getBehaviorBand, truncate } from '../utils/formatters';
 import { CategoryBadge } from '../components/common/CategoryBadge';
 import { LabProbeRunner } from '../components/common/LabProbeRunner';
@@ -9,18 +10,37 @@ import { EmptyView } from '../components/common/StateViews';
 import { EventDetailDrawer } from '../components/events/EventDetailDrawer';
 
 export function LiveMonitoringPage() {
-  const { status, paused, setPaused, events, reconnectCount, clearEvents } = useEventStream({
-    enabled: true,
-  });
+  const { status, paused, setPaused, events, reconnectCount, clearEvents, reconnectNow } = useStream();
+  const { pushToast } = useToast();
   const [severityFilter, setSeverityFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [searchFilter, setSearchFilter] = useState('');
   const [selectedId, setSelectedId] = useState(null);
 
   const visible = events.filter((e) => {
     const sevOk = severityFilter === 'all' || (e.severity || '').toLowerCase() === severityFilter;
     const catOk = categoryFilter === 'all' || (e.attack_category || '').toLowerCase() === categoryFilter;
-    return sevOk && catOk;
+    const q = searchFilter.trim().toLowerCase();
+    const txtOk =
+      !q ||
+      (e.source_ip || '').toLowerCase().includes(q) ||
+      (e.target || e.path || '').toLowerCase().includes(q) ||
+      (e.detection_reasons || []).join(' ').toLowerCase().includes(q);
+    return sevOk && catOk && txtOk;
   });
+
+  function handleTogglePause() {
+    setPaused((p) => {
+      const next = !p;
+      pushToast({ type: 'info', title: next ? 'Live stream paused' : 'Live stream resumed' });
+      return next;
+    });
+  }
+
+  function handleClear() {
+    clearEvents();
+    pushToast({ type: 'info', title: 'Live buffer cleared' });
+  }
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
@@ -28,15 +48,30 @@ export function LiveMonitoringPage() {
         <div>
           <div className="hud-tag">WEBSOCKET /WS/EVENTS</div>
           <h1 style={{ fontSize: '1.45rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
-            <Radio size={20} style={{ color: status === 'live' ? 'var(--accent-emerald)' : 'var(--accent-amber)' }} />
+            <Radio size={20} style={{ color: status === 'live' ? 'var(--accent-emerald)' : 'var(--accent-primary)' }} />
             Live Attack Stream
           </h1>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
-          <span className="badge" style={{ background: 'var(--bg-panel)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
-            Status: {status} (reconnects: {reconnectCount})
-          </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              reconnectNow();
+              pushToast({ type: 'info', title: 'Reconnecting WebSocket...' });
+            }}
+            title="Reconnect WebSocket"
+          >
+            <RefreshCw size={13} /> {status} ({reconnectCount})
+          </button>
+          <input
+            className="field"
+            style={{ width: 170 }}
+            placeholder="Filter IP or path..."
+            value={searchFilter}
+            onChange={(e) => setSearchFilter(e.target.value)}
+          />
           <select className="field" value={severityFilter} onChange={(e) => setSeverityFilter(e.target.value)}>
             <option value="all">All Severities</option>
             <option value="critical">Critical</option>
@@ -52,10 +87,10 @@ export function LiveMonitoringPage() {
               </option>
             ))}
           </select>
-          <button type="button" className="btn btn-sm" onClick={() => setPaused((p) => !p)}>
+          <button type="button" className="btn btn-sm" onClick={handleTogglePause}>
             {paused ? <><Play size={14} /> Resume</> : <><Pause size={14} /> Pause</>}
           </button>
-          <button type="button" className="btn btn-sm" onClick={clearEvents}>
+          <button type="button" className="btn btn-sm" onClick={handleClear} disabled={events.length === 0}>
             <Trash2 size={14} /> Clear ({events.length}/200)
           </button>
         </div>
@@ -67,7 +102,7 @@ export function LiveMonitoringPage() {
         {visible.length === 0 ? (
           <EmptyView
             title={paused ? 'Stream paused' : 'Listening for incoming probes...'}
-            subtitle="New requests hitting the honeypot decoy port or decoy TCP ports stream here in real time. Buffer is capped at 200 recent events."
+            subtitle="Execute a scenario above or send requests to the honeypot port to watch detections stream here in real time."
           />
         ) : (
           <div className="table-wrap">
@@ -95,7 +130,7 @@ export function LiveMonitoringPage() {
                       <td className="mono">{evt.source_ip}</td>
                       <td><CategoryBadge category={evt.attack_category} /></td>
                       <td><SeverityBadge severity={evt.severity} /></td>
-                      <td className="mono" style={{ color: band.color }}>
+                      <td className="mono" style={{ color: band.color, fontWeight: 600 }}>
                         {bScore !== undefined ? `${bScore}/100` : '—'}
                       </td>
                       <td className="mono">{evt.method} {truncate(evt.target || evt.path, 36)}</td>

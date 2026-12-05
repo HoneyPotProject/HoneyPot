@@ -24,18 +24,18 @@ export function EmptyView({ title = 'No telemetry recorded yet', subtitle, actio
     >
       <div
         style={{
-          width: 44,
-          height: 44,
+          width: 46,
+          height: 46,
           borderRadius: '50%',
           display: 'grid',
           placeItems: 'center',
-          background: 'var(--accent-amber-soft)',
-          color: 'var(--accent-amber)',
+          background: 'var(--accent-primary-soft)',
+          color: 'var(--accent-primary)',
         }}
       >
         <Inbox size={20} />
       </div>
-      <div style={{ fontWeight: 600, fontSize: '0.96rem' }}>{title}</div>
+      <div style={{ fontWeight: 600, fontSize: '0.96rem', color: 'var(--text-primary)' }}>{title}</div>
       {subtitle && (
         <div style={{ color: 'var(--text-secondary)', fontSize: '0.84rem', maxWidth: 460 }}>
           {subtitle}
@@ -55,8 +55,8 @@ export function ErrorView({ message, onRetry }) {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '1rem',
-        borderColor: 'rgba(239, 68, 68, 0.4)',
-        background: 'rgba(239, 68, 68, 0.08)',
+        borderColor: 'var(--sev-critical-border)',
+        background: 'var(--sev-critical-bg)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>

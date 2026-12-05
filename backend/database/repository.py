@@ -32,6 +32,19 @@ class UserRepository:
         return result.scalar_one_or_none()
 
     @staticmethod
+    async def get_by_identifier(
+        session: AsyncSession,
+        identifier: str,
+    ) -> Optional[UserModel]:
+        norm = identifier.strip().lower()
+        result = await session.execute(
+            select(UserModel).where(
+                (func.lower(UserModel.email) == norm) | (func.lower(UserModel.username) == norm)
+            )
+        )
+        return result.scalar_one_or_none()
+
+    @staticmethod
     async def count_users(session: AsyncSession) -> int:
 
         result = await session.execute(select(func.count(UserModel.id)))

@@ -123,9 +123,9 @@ async def login(
     db: AsyncSession = Depends(get_db),
 ):
     identifier = payload.identifier
-    user = await UserRepository.get_by_email(
+    user = await UserRepository.get_by_identifier(
         db,
-        identifier.lower(),
+        identifier,
     )
 
     authenticated = False
@@ -200,7 +200,7 @@ async def me(
     user: str = Depends(require_auth),
     db: AsyncSession = Depends(get_db),
 ):
-    account = await UserRepository.get_by_email(db, user)
+    account = await UserRepository.get_by_identifier(db, user)
 
     return {
         "username": user,

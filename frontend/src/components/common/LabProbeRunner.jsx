@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Play, Terminal } from 'lucide-react';
 import { systemApi } from '../../services/api';
+import { useToast } from '../../hooks/useToast';
 
 const SCENARIO_OPTIONS = [
   { value: 'all', label: 'All 9 Categories + Normal Traffic' },
@@ -16,6 +17,7 @@ const SCENARIO_OPTIONS = [
 ];
 
 export function LabProbeRunner({ onExecuted, compact = false }) {
+  const { pushToast } = useToast();
   const [scenario, setScenario] = useState('all');
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState(null);
@@ -28,11 +30,18 @@ export function LabProbeRunner({ onExecuted, compact = false }) {
     try {
       const res = await systemApi.simulate(scenario);
       setResult(res);
+      pushToast({
+        type: 'success',
+        title: `Executed "${res.scenario}"`,
+        message: `${res.requests_sent} HTTP probe(s), ${res.decoy_ports_connected}/${res.decoy_ports_probed} decoy port(s)`,
+      });
       if (onExecuted) {
         window.setTimeout(() => onExecuted(res), 350);
       }
     } catch (err) {
-      setError(err.message || 'Simulation failed');
+      const msg = err.message || 'Simulation endpoint unavailable (restart server if outdated).';
+      setError(msg);
+      pushToast({ type: 'error', title: 'Probe run failed', message: msg });
     } finally {
       setRunning(false);
     }
@@ -45,18 +54,32 @@ export function LabProbeRunner({ onExecuted, compact = false }) {
         display: 'flex',
         flexDirection: 'column',
         gap: '0.65rem',
-        borderColor: 'var(--border-amber)',
+        borderColor: 'var(--border-accent)',
+        background: 'linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.65rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <Terminal size={16} style={{ color: 'var(--accent-amber)' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+          <span
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 8,
+              background: 'var(--accent-primary-soft)',
+              color: 'var(--accent-primary)',
+              display: 'grid',
+              placeItems: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Terminal size={15} />
+          </span>
           <div>
-            <div style={{ fontWeight: 600, fontSize: '0.88rem' }}>
+            <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
               Local Lab Probe Runner (127.0.0.1 Only)
             </div>
             {!compact && (
-              <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+              <div style={{ fontSize: '0.77rem', color: 'var(--text-secondary)' }}>
                 Executes harmless scenarios from scripts/simulate_attacks.py against your local decoy listener.
               </div>
             )}
@@ -64,7 +87,12 @@ export function LabProbeRunner({ onExecuted, compact = false }) {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <select className="field" value={scenario} onChange={(e) => setScenario(e.target.value)}>
+          <select
+            className="field"
+            value={scenario}
+            onChange={(e) => setScenario(e.target.value)}
+            aria-label="Probe scenario"
+          >
             {SCENARIO_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
@@ -78,13 +106,13 @@ export function LabProbeRunner({ onExecuted, compact = false }) {
       </div>
 
       {result && (
-        <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--accent-emerald)' }}>
+        <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--accent-emerald)', fontWeight: 600 }}>
           Executed &quot;{result.scenario}&quot;: {result.requests_sent} HTTP probe(s) sent,{' '}
           {result.decoy_ports_connected}/{result.decoy_ports_probed} decoy TCP port(s) connected.
         </div>
       )}
       {error && (
-        <div style={{ fontSize: '0.8rem', color: 'var(--sev-critical)' }}>{error}</div>
+        <div style={{ fontSize: '0.8rem', color: 'var(--sev-critical)', fontWeight: 500 }}>{error}</div>
       )}
     </div>
   );

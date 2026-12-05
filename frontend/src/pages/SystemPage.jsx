@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CheckCircle2, Cpu, Database, Lock, Network, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
 import { systemApi } from '../services/api';
+import { useToast } from '../hooks/useToast';
 import { formatCategory, formatDuration, formatTimestamp } from '../utils/formatters';
-import { StatCard } from '../components/common/StatCard';
 import { LabProbeRunner } from '../components/common/LabProbeRunner';
+import { StatCard } from '../components/common/StatCard';
 import { ErrorView, LoadingPanel } from '../components/common/StateViews';
 
 export function SystemPage() {
+  const navigate = useNavigate();
+  const { pushToast } = useToast();
+  const [refreshing, setRefreshing] = useState(false);
   const [state, setState] = useState({
     status: null,
     detectors: [],
@@ -15,7 +20,8 @@ export function SystemPage() {
     error: '',
   });
 
-  function refresh() {
+  function refresh(notify = false) {
+    setRefreshing(true);
     Promise.all([systemApi.metrics(), systemApi.detectors(), systemApi.audit(30)])
       .then(([status, detRes, auditRes]) => {
         setState({
@@ -25,6 +31,7 @@ export function SystemPage() {
           loading: false,
           error: '',
         });
+        if (notify) pushToast({ type: 'success', title: 'System telemetry refreshed' });
       })
       .catch((err) => {
         setState((prev) => ({
@@ -32,7 +39,9 @@ export function SystemPage() {
           loading: false,
           error: err.message || 'Unable to load system status',
         }));
-      });
+        if (notify) pushToast({ type: 'error', title: 'Refresh failed', message: err.message });
+      })
+      .finally(() => setRefreshing(false));
   }
 
   useEffect(() => {
@@ -71,17 +80,17 @@ export function SystemPage() {
           <div className="hud-tag">RUNTIME HEALTH, HARDENING &amp; AUDIT</div>
           <h1 style={{ fontSize: '1.45rem', fontWeight: 700 }}>System &amp; Detectors</h1>
         </div>
-        <button type="button" className="btn btn-sm" onClick={refresh}>
-          <RefreshCw size={14} /> Refresh
+        <button type="button" className="btn btn-sm" onClick={() => refresh(true)} disabled={refreshing}>
+          <RefreshCw size={14} className={refreshing ? 'spin' : ''} /> {refreshing ? 'Refreshing...' : 'Refresh'}
         </button>
       </div>
 
-      {state.error && <ErrorView message={state.error} onRetry={refresh} />}
+      {state.error && <ErrorView message={state.error} onRetry={() => refresh(true)} />}
       {state.loading && <LoadingPanel rows={5} />}
 
       {!state.loading && !state.error && st && (
         <>
-          <LabProbeRunner compact onExecuted={refresh} />
+          <LabProbeRunner compact onExecuted={() => refresh(false)} />
 
           <div className="kpi-grid">
             <StatCard
@@ -93,10 +102,10 @@ export function SystemPage() {
             />
             <StatCard
               label="HTTP Listener"
-              value={st.honeypot_running ? `:${st.honeypot_port}` : 'EXTERNAL'}
-              hint={st.honeypot_running ? 'Embedded HTTP decoy active' : 'Two-process standalone mode'}
+              value={st.honeypot_running ? `:${st.honeypot_port}` : 'OFFLINE'}
+              hint={st.honeypot_running ? 'Low-interaction decoy active' : 'Listener not detected'}
               icon={Cpu}
-              accent={st.honeypot_running ? 'emerald' : 'amber'}
+              accent={st.honeypot_running ? 'emerald' : 'critical'}
             />
             <StatCard
               label="Decoy TCP Ports"
@@ -115,13 +124,13 @@ export function SystemPage() {
               label="Processed"
               value={st.processed_events}
               hint={`WS clients: ${st.ws_connections} | Up ${formatDuration(st.uptime_seconds)}`}
-              accent="amber"
+              accent="primary"
             />
           </div>
 
           <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600, fontSize: '0.92rem' }}>
-              <Lock size={16} style={{ color: 'var(--accent-amber)' }} />
+              <Lock size={16} style={{ color: 'var(--accent-primary)' }} />
               Engine Isolation &amp; Hardening Limits (Active)
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.6rem' }}>
@@ -135,7 +144,7 @@ export function SystemPage() {
                 ['Brute Force Cap', `${limits.brute_force_attempts ?? 5} tries`],
                 ['Port Scan Cap', `${limits.port_scan_distinct_ports ?? 5} ports`],
               ].map(([label, val]) => (
-                <div key={label} style={{ padding: '0.55rem 0.7rem', borderRadius: 8, background: 'var(--bg-void)', border: '1px solid var(--border-subtle)' }}>
+                <div key={label} style={{ padding: '0.55rem 0.75rem', borderRadius: 8, background: 'var(--bg-panel-elevated)', border: '1px solid var(--border-subtle)' }}>
                   <div className="hud-tag">{label}</div>
                   <div className="mono" style={{ fontSize: '0.92rem', fontWeight: 600, marginTop: 3 }}>{val}</div>
                 </div>
@@ -161,13 +170,17 @@ export function SystemPage() {
                 </thead>
                 <tbody>
                   {state.detectors.map((det) => (
-                    <tr key={det.name}>
-                      <td className="mono" style={{ fontWeight: 600 }}>{det.name}</td>
+                    <tr
+                      key={det.name}
+                      className="clickable"
+                      onClick={() => navigate(`/events?category=${encodeURIComponent(det.category)}`)}
+                    >
+                      <td className="mono" style={{ fontWeight: 600, color: 'var(--accent-primary)' }}>{det.name}</td>
                       <td>{formatCategory(det.category)}</td>
                       <td className="mono">{det.rule_count || 'Stateful'}</td>
                       <td>
                         {det.enabled ? (
-                          <span style={{ color: 'var(--accent-emerald)', display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.8rem' }}>
+                          <span style={{ color: 'var(--accent-emerald)', display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.8rem', fontWeight: 500 }}>
                             <CheckCircle2 size={14} /> Enabled
                           </span>
                         ) : (
@@ -176,7 +189,7 @@ export function SystemPage() {
                           </span>
                         )}
                       </td>
-                      <td className="mono">{det.detection_count}</td>
+                      <td className="mono" style={{ fontWeight: 600 }}>{det.detection_count}</td>
                       <td style={{ color: 'var(--text-secondary)' }}>{det.description || '—'}</td>
                     </tr>
                   ))}
@@ -188,7 +201,7 @@ export function SystemPage() {
           <div className="panel">
             <div className="panel-header">
               <span className="panel-title">
-                <ShieldCheck size={16} style={{ color: 'var(--accent-cyan)' }} />
+                <ShieldCheck size={16} style={{ color: 'var(--accent-primary)' }} />
                 Management Audit Log ({state.audit.length})
               </span>
             </div>
@@ -216,7 +229,7 @@ export function SystemPage() {
                         </td>
                         <td className="mono">{entry.actor}</td>
                         <td>
-                          <span className="badge" style={{ background: 'var(--bg-void)', border: '1px solid var(--border-subtle)', color: 'var(--accent-cyan)', textTransform: 'none' }}>
+                          <span className="badge" style={{ background: 'var(--accent-primary-soft)', border: '1px solid #bae6fd', color: 'var(--accent-primary)', textTransform: 'none' }}>
                             {entry.action}
                           </span>
                         </td>

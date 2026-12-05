@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, Search } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Download, RotateCcw, Search } from 'lucide-react';
 import { eventsApi } from '../services/api';
 import { useDebounce } from '../hooks/useDebounce';
+import { useToast } from '../hooks/useToast';
 import {
   ALL_ATTACK_CATEGORIES,
   formatCategory,
@@ -16,16 +18,20 @@ import { EmptyView, ErrorView, LoadingPanel } from '../components/common/StateVi
 import { EventDetailDrawer } from '../components/events/EventDetailDrawer';
 
 export function EventsPage() {
-  const [search, setSearch] = useState('');
-  const [severity, setSeverity] = useState('');
-  const [category, setCategory] = useState('');
-  const [sourceIp, setSourceIp] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { pushToast } = useToast();
+
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
+  const [severity, setSeverity] = useState(() => searchParams.get('severity') || '');
+  const [category, setCategory] = useState(() => searchParams.get('category') || '');
+  const [sourceIp, setSourceIp] = useState(() => searchParams.get('source_ip') || '');
+  const [sortDir, setSortDir] = useState('desc');
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState(null);
   const [exporting, setExporting] = useState(false);
 
-  const debouncedSearch = useDebounce(search, 280);
-  const debouncedIp = useDebounce(sourceIp, 280);
+  const debouncedSearch = useDebounce(search, 250);
+  const debouncedIp = useDebounce(sourceIp, 250);
 
   const [state, setState] = useState({
     events: [],
@@ -44,6 +50,8 @@ export function EventsPage() {
         attack_category: category,
         source_ip: debouncedIp,
         search: debouncedSearch,
+        sort_by: 'timestamp',
+        sort_dir: sortDir,
       })
       .then((res) => {
         setState({
@@ -61,7 +69,7 @@ export function EventsPage() {
           error: err.message || 'Could not query events',
         }));
       });
-  }, [page, severity, category, debouncedIp, debouncedSearch]);
+  }, [page, severity, category, debouncedIp, debouncedSearch, sortDir]);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +81,8 @@ export function EventsPage() {
         attack_category: category,
         source_ip: debouncedIp,
         search: debouncedSearch,
+        sort_by: 'timestamp',
+        sort_dir: sortDir,
       })
       .then((res) => {
         if (!active) return;
@@ -95,7 +105,18 @@ export function EventsPage() {
     return () => {
       active = false;
     };
-  }, [page, severity, category, debouncedIp, debouncedSearch]);
+  }, [page, severity, category, debouncedIp, debouncedSearch, sortDir]);
+
+  function handleResetFilters() {
+    setSearch('');
+    setSeverity('');
+    setCategory('');
+    setSourceIp('');
+    setSortDir('desc');
+    setPage(1);
+    setSearchParams({});
+    pushToast({ type: 'info', title: 'Filters cleared' });
+  }
 
   async function handleExportCsv() {
     setExporting(true);
@@ -113,10 +134,15 @@ export function EventsPage() {
       a.download = 'honeypot-events.csv';
       a.click();
       URL.revokeObjectURL(url);
+      pushToast({ type: 'success', title: 'Exported CSV', message: 'Downloaded honeypot-events.csv' });
+    } catch (err) {
+      pushToast({ type: 'error', title: 'CSV export failed', message: err.message });
     } finally {
       setExporting(false);
     }
   }
+
+  const hasFilters = Boolean(search || severity || category || sourceIp || sortDir !== 'desc');
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
@@ -125,12 +151,19 @@ export function EventsPage() {
           <div className="hud-tag">FORENSIC LOG</div>
           <h1 style={{ fontSize: '1.45rem', fontWeight: 700 }}>Events Explorer</h1>
         </div>
-        <button type="button" className="btn btn-sm" onClick={handleExportCsv} disabled={exporting}>
-          <Download size={14} /> {exporting ? 'Exporting...' : 'Export CSV'}
-        </button>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          {hasFilters && (
+            <button type="button" className="btn btn-sm" onClick={handleResetFilters}>
+              <RotateCcw size={14} /> Reset Filters
+            </button>
+          )}
+          <button type="button" className="btn btn-primary btn-sm" onClick={handleExportCsv} disabled={exporting}>
+            <Download size={14} /> {exporting ? 'Exporting...' : 'Export CSV'}
+          </button>
+        </div>
       </div>
 
-      <div className="panel panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.7rem' }}>
+      <div className="panel panel-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(165px, 1fr))', gap: '0.7rem' }}>
         <div style={{ position: 'relative' }}>
           <Search size={14} style={{ position: 'absolute', left: 10, top: 12, color: 'var(--text-muted)' }} />
           <input
@@ -182,6 +215,17 @@ export function EventsPage() {
             </option>
           ))}
         </select>
+        <select
+          className="field"
+          value={sortDir}
+          onChange={(e) => {
+            setSortDir(e.target.value);
+            setPage(1);
+          }}
+        >
+          <option value="desc">Newest First</option>
+          <option value="asc">Oldest First</option>
+        </select>
       </div>
 
       {state.error && <ErrorView message={state.error} onRetry={fetchEvents} />}
@@ -192,7 +236,14 @@ export function EventsPage() {
           {state.events.length === 0 ? (
             <EmptyView
               title="No matching events"
-              subtitle="Adjust filters or generate local traffic against the decoy port."
+              subtitle="Adjust filters or run a local lab scenario to populate events."
+              action={
+                hasFilters && (
+                  <button type="button" className="btn btn-sm" onClick={handleResetFilters}>
+                    Reset Filters
+                  </button>
+                )
+              }
             />
           ) : (
             <>
@@ -222,7 +273,7 @@ export function EventsPage() {
                           <td className="mono">{evt.source_ip}</td>
                           <td><CategoryBadge category={evt.attack_category} /></td>
                           <td><SeverityBadge severity={evt.severity} /></td>
-                          <td className="mono" style={{ color: band.color }}>
+                          <td className="mono" style={{ color: band.color, fontWeight: 600 }}>
                             {bScore !== undefined ? `${bScore}/100` : '—'}
                           </td>
                           <td style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>

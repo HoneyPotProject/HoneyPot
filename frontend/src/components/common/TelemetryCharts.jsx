@@ -33,9 +33,9 @@ export function TimelineAreaChart({ points = [], height = 190 }) {
     <div style={{ position: 'relative' }}>
       <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
         <defs>
-          <linearGradient id="amberPulseFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#F59E0B" stopOpacity="0.38" />
-            <stop offset="100%" stopColor="#F59E0B" stopOpacity="0.02" />
+          <linearGradient id="arcticPulseFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#0284C7" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#0EA5E9" stopOpacity="0.02" />
           </linearGradient>
         </defs>
 
@@ -43,7 +43,7 @@ export function TimelineAreaChart({ points = [], height = 190 }) {
           const y = padY + innerH * (1 - frac);
           return (
             <g key={frac}>
-              <line x1={padX} y1={y} x2={width - padX} y2={y} stroke="rgba(44,67,110,0.45)" strokeDasharray="3 4" />
+              <line x1={padX} y1={y} x2={width - padX} y2={y} stroke="#dbe4f0" strokeDasharray="3 4" />
               <text x={4} y={y + 4} fill="#64748b" fontSize="10" fontFamily="Space Mono, monospace">
                 {Math.round(maxVal * frac)}
               </text>
@@ -51,18 +51,18 @@ export function TimelineAreaChart({ points = [], height = 190 }) {
           );
         })}
 
-        <path d={areaPath} fill="url(#amberPulseFill)" />
-        <path d={linePath} fill="none" stroke="#F59E0B" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={areaPath} fill="url(#arcticPulseFill)" />
+        <path d={linePath} fill="none" stroke="#0284C7" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
 
         {coords.map((c, idx) => (
           <g key={c.time + idx}>
             <circle
               cx={c.x}
               cy={c.y}
-              r={hoverIdx === idx ? 5.5 : 3.2}
-              fill={hoverIdx === idx ? '#38BDF8' : '#F59E0B'}
-              stroke="#070B14"
-              strokeWidth="1.5"
+              r={hoverIdx === idx ? 5.5 : 3.4}
+              fill={hoverIdx === idx ? '#4F46E5' : '#0284C7'}
+              stroke="#ffffff"
+              strokeWidth="1.6"
             />
             <rect
               x={c.x - 14}
@@ -89,7 +89,7 @@ export function TimelineAreaChart({ points = [], height = 190 }) {
       >
         <span>{points[0]?.time ? new Date(points[0].time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
         {active ? (
-          <span style={{ color: 'var(--accent-cyan)' }}>
+          <span style={{ color: 'var(--accent-primary)', fontWeight: 600 }}>
             {new Date(active.time).toLocaleString()} — {active.count} event(s)
           </span>
         ) : (
@@ -105,7 +105,7 @@ export function TimelineAreaChart({ points = [], height = 190 }) {
   );
 }
 
-export function DistributionBarList({ items = [], color = 'var(--accent-cyan)', formatLabel = formatCategory }) {
+export function DistributionBarList({ items = [], color = 'var(--accent-primary)', formatLabel = formatCategory, onSelect }) {
   const entries = Object.entries(items).sort((a, b) => b[1] - a[1]);
   if (!entries.length) {
     return <div style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>No category hits yet.</div>;
@@ -113,16 +113,31 @@ export function DistributionBarList({ items = [], color = 'var(--accent-cyan)', 
   const max = Math.max(1, ...entries.map(([, v]) => v));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
       {entries.map(([key, count]) => (
-        <div key={key} style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem' }}>
-            <span style={{ color: 'var(--text-primary)' }}>{formatLabel(key)}</span>
-            <span className="mono" style={{ color: 'var(--text-secondary)' }}>
+        <button
+          key={key}
+          type="button"
+          onClick={() => onSelect && onSelect(key)}
+          className="tile-btn"
+          style={{
+            background: 'transparent',
+            border: '1px solid transparent',
+            borderRadius: 8,
+            padding: '0.25rem 0.35rem',
+            cursor: onSelect ? 'pointer' : 'default',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.28rem',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', width: '100%' }}>
+            <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{formatLabel(key)}</span>
+            <span className="mono" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
               {count}
             </span>
           </div>
-          <div style={{ height: 7, borderRadius: 999, background: 'rgba(30,46,77,0.65)', overflow: 'hidden' }}>
+          <div style={{ height: 7, width: '100%', borderRadius: 999, background: '#e2eaf4', overflow: 'hidden' }}>
             <div
               style={{
                 height: '100%',
@@ -132,7 +147,7 @@ export function DistributionBarList({ items = [], color = 'var(--accent-cyan)', 
               }}
             />
           </div>
-        </div>
+        </button>
       ))}
     </div>
   );
@@ -162,7 +177,7 @@ export function SeverityRing({ distribution = {} }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
       <svg width="136" height="136" viewBox="0 0 136 136">
-        <circle cx="68" cy="68" r={radius} fill="none" stroke="rgba(30,46,77,0.55)" strokeWidth="14" />
+        <circle cx="68" cy="68" r={radius} fill="none" stroke="#e2eaf4" strokeWidth="14" />
         <g transform="rotate(-90 68 68)">
           {segments.map((seg) => (
             <circle
@@ -178,7 +193,7 @@ export function SeverityRing({ distribution = {} }) {
             />
           ))}
         </g>
-        <text x="68" y="65" textAnchor="middle" fill="#f1f5f9" fontSize="20" fontWeight="700" fontFamily="Space Mono, monospace">
+        <text x="68" y="65" textAnchor="middle" fill="#0f172a" fontSize="20" fontWeight="700" fontFamily="Space Mono, monospace">
           {total}
         </text>
         <text x="68" y="82" textAnchor="middle" fill="#64748b" fontSize="10" fontFamily="Space Grotesk, sans-serif">
@@ -191,11 +206,11 @@ export function SeverityRing({ distribution = {} }) {
           const val = distribution[sev] || 0;
           return (
             <div key={sev} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.82rem' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textTransform: 'capitalize' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', textTransform: 'capitalize', color: 'var(--text-primary)' }}>
                 <span style={{ width: 9, height: 9, borderRadius: 2, background: SEVERITY_COLORS[sev], display: 'inline-block' }} />
                 {sev}
               </span>
-              <span className="mono" style={{ color: 'var(--text-secondary)' }}>
+              <span className="mono" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
                 {val}
               </span>
             </div>
@@ -207,40 +222,55 @@ export function SeverityRing({ distribution = {} }) {
 }
 
 export function HourlyPulseBars({ hours = [] }) {
+  const [hovered, setHovered] = useState(null);
   const max = Math.max(1, ...hours.map((h) => h.count || 0));
+
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 140, paddingTop: '1rem' }}>
-      {hours.map((h) => {
-        const pct = Math.max(4, Math.round(((h.count || 0) / max) * 100));
-        return (
-          <div
-            key={h.hour}
-            title={`${String(h.hour).padStart(2, '0')}:00 UTC — ${h.count} events`}
-            style={{
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 5,
-              height: '100%',
-              justifyContent: 'flex-end',
-            }}
-          >
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 4, height: 140, paddingTop: '1rem' }}>
+        {hours.map((h) => {
+          const pct = Math.max(5, Math.round(((h.count || 0) / max) * 100));
+          return (
             <div
+              key={h.hour}
+              onMouseEnter={() => setHovered(h)}
+              onMouseLeave={() => setHovered(null)}
               style={{
-                width: '100%',
-                height: `${pct}%`,
-                minHeight: 3,
-                borderRadius: '4px 4px 1px 1px',
-                background: h.count > 0 ? 'linear-gradient(180deg, #F59E0B 0%, #38BDF8 100%)' : 'rgba(30,46,77,0.5)',
+                flex: 1,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 5,
+                height: '100%',
+                justifyContent: 'flex-end',
+                cursor: 'pointer',
               }}
-            />
-            <span className="mono" style={{ fontSize: '0.62rem', color: 'var(--text-muted)' }}>
-              {h.hour % 4 === 0 ? String(h.hour).padStart(2, '0') : ''}
-            </span>
-          </div>
-        );
-      })}
+            >
+              <div
+                style={{
+                  width: '100%',
+                  height: `${pct}%`,
+                  minHeight: 4,
+                  borderRadius: '4px 4px 1px 1px',
+                  background:
+                    h.count > 0
+                      ? 'linear-gradient(180deg, #0284C7 0%, #38BDF8 100%)'
+                      : '#e2eaf4',
+                  opacity: hovered && hovered.hour !== h.hour ? 0.65 : 1,
+                }}
+              />
+              <span className="mono" style={{ fontSize: '0.62rem', color: 'var(--text-muted)' }}>
+                {h.hour % 4 === 0 ? String(h.hour).padStart(2, '0') : ''}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mono" style={{ fontSize: '0.73rem', color: hovered ? 'var(--accent-primary)' : 'var(--text-muted)', textAlign: 'right' }}>
+        {hovered
+          ? `${String(hovered.hour).padStart(2, '0')}:00 UTC — ${hovered.count} event(s)`
+          : 'Hover bar to inspect UTC hour'}
+      </div>
     </div>
   );
 }

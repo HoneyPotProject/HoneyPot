@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Activity, Cpu, Link2, MessageSquarePlus, Shield, X } from 'lucide-react';
 import { eventsApi } from '../../services/api';
+import { useToast } from '../../hooks/useToast';
 import { formatTimestamp, getBehaviorBand, truncate } from '../../utils/formatters';
 import { CategoryBadge } from '../common/CategoryBadge';
 import { SeverityBadge } from '../common/SeverityBadge';
@@ -9,11 +10,11 @@ import { SeverityBadge } from '../common/SeverityBadge';
 const STATUS_OPTIONS = ['new', 'under_review', 'reviewed', 'false_positive'];
 
 export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated }) {
+  const { pushToast } = useToast();
   const [state, setState] = useState({ id: null, detail: null, error: '' });
   const [status, setStatus] = useState('under_review');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
-  const [saveMsg, setSaveMsg] = useState('');
 
   useEffect(() => {
     if (!eventId) return undefined;
@@ -24,7 +25,6 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
         if (!active) return;
         setState({ id: eventId, detail: res, error: '' });
         setStatus(res.investigation_status || 'new');
-        setSaveMsg('');
       })
       .catch((err) => {
         if (!active) return;
@@ -50,16 +50,15 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
   async function handleSaveAnnotation(e) {
     e.preventDefault();
     setSaving(true);
-    setSaveMsg('');
     try {
       await eventsApi.annotate(eventId, { status, notes: notes.trim() || null });
       const refreshed = await eventsApi.get(eventId);
       setState({ id: eventId, detail: refreshed, error: '' });
       setNotes('');
-      setSaveMsg('Annotation saved.');
+      pushToast({ type: 'success', title: 'Review saved', message: `Status set to ${status}` });
       if (onAnnotated) onAnnotated();
     } catch (err) {
-      setSaveMsg(err.message || 'Failed to save annotation.');
+      pushToast({ type: 'error', title: 'Failed to save review', message: err.message });
     } finally {
       setSaving(false);
     }
@@ -70,8 +69,9 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
       style={{
         position: 'fixed',
         inset: 0,
-        zIndex: 50,
-        background: 'rgba(2, 6, 18, 0.72)',
+        zIndex: 60,
+        background: 'rgba(15, 23, 42, 0.42)',
+        backdropFilter: 'blur(2px)',
         display: 'flex',
         justifyContent: 'flex-end',
       }}
@@ -81,8 +81,9 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
         style={{
           width: 'min(580px, 100vw)',
           height: '100%',
-          background: 'var(--bg-canvas)',
+          background: '#ffffff',
           borderLeft: '1px solid var(--border-strong)',
+          boxShadow: '-12px 0 36px rgba(15, 23, 42, 0.14)',
           overflowY: 'auto',
           padding: '1.25rem 1.4rem',
           display: 'flex',
@@ -111,18 +112,18 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
               <SeverityBadge severity={detail.severity} />
               <CategoryBadge category={detail.attack_category} />
-              <span className="badge" style={{ background: 'var(--bg-panel-elevated)', color: 'var(--text-secondary)' }}>
+              <span className="badge" style={{ background: 'var(--bg-panel-elevated)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
                 Confidence {Math.round((detail.confidence || 0) * 100)}%
               </span>
-              <span className="badge" style={{ background: 'var(--accent-amber-soft)', color: 'var(--accent-amber)' }}>
+              <span className="badge" style={{ background: 'var(--accent-primary-soft)', color: 'var(--accent-primary)', border: '1px solid #bae6fd' }}>
                 Triage: {(detail.investigation_status || 'new').replace('_', ' ')}
               </span>
             </div>
 
-            <div className="panel panel-body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.84rem' }}>
+            <div className="panel panel-body" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.84rem', background: 'var(--bg-panel-elevated)' }}>
               <div>
                 <div className="hud-tag">Observed Source IP</div>
-                <Link to={`/attackers/${encodeURIComponent(detail.source_ip)}`} className="mono">
+                <Link to={`/attackers/${encodeURIComponent(detail.source_ip)}`} className="mono" onClick={onClose}>
                   {detail.source_ip}
                 </Link>
               </div>
@@ -141,7 +142,7 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                   <div className="hud-tag" style={{ marginBottom: 4 }}>Detectors Fired</div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
                     {detail.detector_names.map((d) => (
-                      <span key={d} className="badge" style={{ background: 'var(--bg-void)', border: '1px solid var(--border-subtle)', color: 'var(--accent-cyan)', textTransform: 'none' }}>
+                      <span key={d} className="badge" style={{ background: '#ffffff', border: '1px solid var(--border-subtle)', color: 'var(--accent-primary)', textTransform: 'none' }}>
                         <Cpu size={11} /> {d}
                       </span>
                     ))}
@@ -153,7 +154,7 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
             {(hasBehavior || autoPct !== null || meta.session_request_count !== undefined) && (
               <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.86rem', fontWeight: 600 }}>
-                  <Activity size={15} style={{ color: 'var(--accent-cyan)' }} />
+                  <Activity size={15} style={{ color: 'var(--accent-primary)' }} />
                   Behavioural &amp; Automation Analysis
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.65rem' }}>
@@ -166,7 +167,7 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                   </div>
                   <div>
                     <div className="hud-tag">Automation Hint</div>
-                    <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--accent-cyan)' }}>
+                    <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--accent-primary)' }}>
                       {autoPct !== null ? `${autoPct}%` : '—'}
                     </div>
                     <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Timing/rate heuristic</div>
@@ -193,12 +194,12 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                     style={{
                       padding: '0.55rem 0.75rem',
                       borderRadius: 8,
-                      background: 'var(--bg-panel)',
+                      background: 'var(--bg-panel-elevated)',
                       border: '1px solid var(--border-subtle)',
                       fontSize: '0.83rem',
                     }}
                   >
-                    <Shield size={13} style={{ display: 'inline', marginRight: 6, color: 'var(--accent-amber)' }} />
+                    <Shield size={13} style={{ display: 'inline', marginRight: 6, color: 'var(--accent-primary)' }} />
                     {reason}
                   </div>
                 ))}
@@ -214,12 +215,12 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                 style={{
                   padding: '0.75rem',
                   borderRadius: 8,
-                  background: '#050811',
+                  background: '#f1f5f9',
                   border: '1px solid var(--border-subtle)',
                   fontSize: '0.76rem',
                   whiteSpace: 'pre-wrap',
                   wordBreak: 'break-word',
-                  color: '#cbd5e1',
+                  color: '#0f172a',
                 }}
               >
                 {JSON.stringify(detail.evidence || {}, null, 2)}
@@ -242,25 +243,22 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                         justifyContent: 'space-between',
                         textAlign: 'left',
                         width: '100%',
-                        background: 'var(--bg-panel)',
                       }}
                     >
                       <span className="mono" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                        <Link2 size={12} style={{ color: 'var(--accent-cyan)' }} />
+                        <Link2 size={12} style={{ color: 'var(--accent-primary)' }} />
                         {truncate(rel.path, 32)}
                       </span>
-                      <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-                        <SeverityBadge severity={rel.severity} />
-                      </span>
+                      <SeverityBadge severity={rel.severity} />
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            <form onSubmit={handleSaveAnnotation} className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            <form onSubmit={handleSaveAnnotation} className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', background: 'var(--bg-panel-elevated)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 600, fontSize: '0.88rem' }}>
-                <MessageSquarePlus size={16} style={{ color: 'var(--accent-amber)' }} />
+                <MessageSquarePlus size={16} style={{ color: 'var(--accent-primary)' }} />
                 Analyst Review &amp; Notes
               </div>
               <select className="field" value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -277,8 +275,7 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
-                <span style={{ fontSize: '0.78rem', color: 'var(--accent-emerald)' }}>{saveMsg}</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '0.5rem' }}>
                 <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
                   {saving ? 'Saving...' : 'Save Review'}
                 </button>

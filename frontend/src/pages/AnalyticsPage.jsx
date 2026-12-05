@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
 import { statisticsApi } from '../services/api';
+import { useToast } from '../hooks/useToast';
 import { truncate } from '../utils/formatters';
 import { ErrorView, LoadingPanel } from '../components/common/StateViews';
 import {
@@ -10,7 +12,10 @@ import {
 } from '../components/common/TelemetryCharts';
 
 export function AnalyticsPage() {
+  const navigate = useNavigate();
+  const { pushToast } = useToast();
   const [hours, setHours] = useState(24);
+  const [refreshing, setRefreshing] = useState(false);
   const [state, setState] = useState({
     loadedHours: null,
     summary: null,
@@ -21,7 +26,8 @@ export function AnalyticsPage() {
     error: '',
   });
 
-  function loadAll(targetHours) {
+  function loadAll(targetHours, notify = false) {
+    setRefreshing(true);
     Promise.all([
       statisticsApi.summary(),
       statisticsApi.timeline(targetHours),
@@ -39,6 +45,7 @@ export function AnalyticsPage() {
           sources: sources?.top_sources || [],
           error: '',
         });
+        if (notify) pushToast({ type: 'success', title: `Analytics updated (${targetHours}h)` });
       })
       .catch((err) => {
         setState((prev) => ({
@@ -46,7 +53,9 @@ export function AnalyticsPage() {
           loadedHours: targetHours,
           error: err.message || 'Unable to load analytics',
         }));
-      });
+        if (notify) pushToast({ type: 'error', title: 'Analytics refresh failed', message: err.message });
+      })
+      .finally(() => setRefreshing(false));
   }
 
   useEffect(() => {
@@ -103,10 +112,13 @@ export function AnalyticsPage() {
               {h === 168 ? '7d' : `${h}h`}
             </button>
           ))}
+          <button type="button" className="btn btn-sm" onClick={() => loadAll(hours, true)} disabled={refreshing}>
+            <RefreshCw size={14} className={refreshing ? 'spin' : ''} /> Refresh
+          </button>
         </div>
       </div>
 
-      {!loading && state.error && <ErrorView message={state.error} onRetry={() => loadAll(hours)} />}
+      {!loading && state.error && <ErrorView message={state.error} onRetry={() => loadAll(hours, true)} />}
       {loading && <LoadingPanel rows={6} />}
 
       {!loading && !state.error && (
@@ -142,10 +154,24 @@ export function AnalyticsPage() {
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     {state.targets.map((row) => (
-                      <div key={row.path} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.45rem 0.65rem', background: 'var(--bg-void)', borderRadius: 8, border: '1px solid var(--border-subtle)' }}>
-                        <span className="mono" style={{ fontSize: '0.8rem' }}>{truncate(row.path, 48)}</span>
-                        <span className="mono" style={{ color: 'var(--accent-amber)', fontWeight: 700 }}>{row.count}</span>
-                      </div>
+                      <button
+                        key={row.path}
+                        type="button"
+                        onClick={() => navigate(`/events?search=${encodeURIComponent(row.path)}`)}
+                        className="tile-btn"
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: '0.5rem 0.7rem',
+                          background: 'var(--bg-panel-elevated)',
+                          borderRadius: 8,
+                          border: '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        <span className="mono" style={{ fontSize: '0.8rem', color: 'var(--text-primary)' }}>{truncate(row.path, 48)}</span>
+                        <span className="mono" style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>{row.count}</span>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -162,12 +188,26 @@ export function AnalyticsPage() {
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     {state.sources.map((row) => (
-                      <div key={row.source_ip} style={{ display: 'flex', justifyContent: 'space-between', padding: '0.45rem 0.65rem', background: 'var(--bg-void)', borderRadius: 8, border: '1px solid var(--border-subtle)' }}>
-                        <Link to={`/attackers/${encodeURIComponent(row.source_ip)}`} className="mono" style={{ fontSize: '0.82rem' }}>
+                      <button
+                        key={row.source_ip}
+                        type="button"
+                        onClick={() => navigate(`/attackers/${encodeURIComponent(row.source_ip)}`)}
+                        className="tile-btn"
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: '0.5rem 0.7rem',
+                          background: 'var(--bg-panel-elevated)',
+                          borderRadius: 8,
+                          border: '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        <span className="mono" style={{ fontSize: '0.82rem', color: 'var(--accent-primary)', fontWeight: 600 }}>
                           {row.source_ip}
-                        </Link>
-                        <span className="mono" style={{ color: 'var(--accent-cyan)', fontWeight: 700 }}>{row.count}</span>
-                      </div>
+                        </span>
+                        <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{row.count}</span>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -180,7 +220,11 @@ export function AnalyticsPage() {
               <span className="panel-title">Overall Category Breakdown</span>
             </div>
             <div className="panel-body">
-              <DistributionBarList items={state.summary?.category_distribution || {}} color="var(--accent-cyan)" />
+              <DistributionBarList
+                items={state.summary?.category_distribution || {}}
+                color="var(--accent-primary)"
+                onSelect={(cat) => navigate(`/events?category=${encodeURIComponent(cat)}`)}
+              />
             </div>
           </div>
         </>

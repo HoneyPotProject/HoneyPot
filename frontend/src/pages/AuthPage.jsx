@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { KeyRound, Lock, ShieldCheck, UserPlus } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../hooks/useToast';
 import { HexLogo } from '../components/common/HexLogo';
 
 export function AuthPage() {
   const { login, signup, loginWithApiKey } = useAuth();
+  const { pushToast } = useToast();
   const [mode, setMode] = useState('login'); // login | signup | apikey
   const [identifier, setIdentifier] = useState('');
   const [username, setUsername] = useState('');
@@ -21,10 +23,13 @@ export function AuthPage() {
     try {
       if (mode === 'login') {
         await login(identifier, password);
+        pushToast({ type: 'success', title: 'Signed in to HoneyGrid' });
       } else if (mode === 'signup') {
         await signup(username, email, password);
+        pushToast({ type: 'success', title: 'Admin account created' });
       } else {
         await loginWithApiKey(apiKey);
+        pushToast({ type: 'success', title: 'Authenticated with API Key' });
       }
     } catch (err) {
       setError(err.message || 'Authentication failed');
@@ -46,7 +51,7 @@ export function AuthPage() {
         className="panel"
         style={{
           width: 'min(440px, 100%)',
-          padding: '1.75rem',
+          padding: '1.85rem',
           display: 'flex',
           flexDirection: 'column',
           gap: '1.25rem',
@@ -56,14 +61,26 @@ export function AuthPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
           <HexLogo size={38} />
           <div>
-            <h1 style={{ fontSize: '1.25rem', fontWeight: 700 }}>HoneyGrid SOC</h1>
+            <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+              HoneyGrid SOC
+            </h1>
             <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              Management Console — Loopback Protected
+              Arctic Telemetry Console — Loopback Protected
             </p>
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem', background: 'var(--bg-void)', padding: '0.3rem', borderRadius: 8, border: '1px solid var(--border-subtle)' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, 1fr)',
+            gap: '0.35rem',
+            background: 'var(--bg-void)',
+            padding: '0.3rem',
+            borderRadius: 9,
+            border: '1px solid var(--border-subtle)',
+          }}
+        >
           {[
             { id: 'login', label: 'Sign In', icon: Lock },
             { id: 'apikey', label: 'API Key', icon: KeyRound },
@@ -78,9 +95,10 @@ export function AuthPage() {
               }}
               className="btn btn-sm"
               style={{
-                border: 'none',
-                background: mode === id ? 'var(--accent-amber-soft)' : 'transparent',
-                color: mode === id ? 'var(--accent-amber)' : 'var(--text-secondary)',
+                border: mode === id ? '1px solid #bae6fd' : '1px solid transparent',
+                background: mode === id ? '#ffffff' : 'transparent',
+                color: mode === id ? 'var(--accent-primary)' : 'var(--text-secondary)',
+                boxShadow: mode === id ? '0 1px 4px rgba(15,23,42,0.06)' : 'none',
               }}
             >
               <Icon size={13} /> {label}
@@ -92,7 +110,7 @@ export function AuthPage() {
           {mode === 'login' && (
             <>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: '0.82rem' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Username or Email</span>
+                <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Username or Email</span>
                 <input
                   className="field"
                   type="text"
@@ -104,7 +122,7 @@ export function AuthPage() {
                 />
               </label>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: '0.82rem' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Password</span>
+                <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Password</span>
                 <input
                   className="field"
                   type="password"
@@ -120,7 +138,7 @@ export function AuthPage() {
 
           {mode === 'apikey' && (
             <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: '0.82rem' }}>
-              <span style={{ color: 'var(--text-secondary)' }}>Management API Key</span>
+              <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Management API Key</span>
               <input
                 className="field mono"
                 type="password"
@@ -135,7 +153,7 @@ export function AuthPage() {
           {mode === 'signup' && (
             <>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: '0.82rem' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Administrator Username</span>
+                <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Administrator Username</span>
                 <input
                   className="field"
                   type="text"
@@ -147,7 +165,7 @@ export function AuthPage() {
                 />
               </label>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: '0.82rem' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Email</span>
+                <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Email</span>
                 <input
                   className="field"
                   type="email"
@@ -158,7 +176,7 @@ export function AuthPage() {
                 />
               </label>
               <label style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: '0.82rem' }}>
-                <span style={{ color: 'var(--text-secondary)' }}>Password (min 12 chars)</span>
+                <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>Password (min 12 chars)</span>
                 <input
                   className="field"
                   type="password"
@@ -172,7 +190,7 @@ export function AuthPage() {
           )}
 
           {error && (
-            <div style={{ fontSize: '0.82rem', color: 'var(--sev-critical)', padding: '0.5rem 0.7rem', background: 'var(--sev-critical-bg)', borderRadius: 6 }}>
+            <div style={{ fontSize: '0.82rem', color: 'var(--sev-critical)', padding: '0.55rem 0.75rem', background: 'var(--sev-critical-bg)', border: '1px solid var(--sev-critical-border)', borderRadius: 7 }}>
               {error}
             </div>
           )}

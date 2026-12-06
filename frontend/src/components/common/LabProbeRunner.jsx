@@ -4,7 +4,8 @@ import { systemApi } from '../../services/api';
 import { useToast } from '../../hooks/useToast';
 
 const SCENARIO_OPTIONS = [
-  { value: 'all', label: 'All Attack Suites + SSRF/SSTI/API + Canary Bait + TCP Banners' },
+  { value: 'all', label: 'All Attack Suites + VPN Evasion + SSRF/SSTI/API + Canary + TCP' },
+  { value: 'vpn_evasion', label: 'VPN / Proxy Evasion, IP Leaks & Cross-IP Fingerprint (3 probes)' },
   { value: 'ssrf', label: 'SSRF & Cloud Metadata IMDS (5 vectors)' },
   { value: 'ssti', label: 'SSTI Template & Log4j JNDI RCE (4 vectors)' },
   { value: 'api_abuse', label: 'API Auth Bypass, JWT None, GraphQL & __proto__ (4 vectors)' },

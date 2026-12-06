@@ -27,9 +27,31 @@ _PHPMYADMIN_HTML = (
 )
 
 _HOME_HTML = (
-    "<!doctype html><html><head><title>Service Portal</title></head>"
-    "<body><h1>Internal Service Portal v2.4</h1>"
-    "<p>System operational. Sign in at <a href=\"/login\">/login</a>.</p></body></html>"
+    "<!doctype html><html><head><title>Enterprise Core Gateway // Staging</title></head>"
+    "<body><h1>Internal Service Gateway v2.4.1</h1>"
+    "<p>Environment: staging-eu-west | Node: gw-edge-01.internal.local | Build: 2026.12</p>"
+    "<ul>"
+    '<li><a href="/login">Operator Sign In Portal</a></li>'
+    '<li><a href="/console">Web Ops Diagnostics Console</a></li>'
+    '<li><a href="/api/status">Gateway Status API (/api/status)</a></li>'
+    '<li><a href="/api/v1/users">Service Directory (/api/v1/users)</a></li>'
+    '<li><a href="/robots.txt">Crawler Directives (/robots.txt)</a></li>'
+    "</ul></body></html>"
+)
+
+_CONSOLE_HTML = (
+    "<!doctype html><html><head><title>Ops Diagnostics Console</title></head>"
+    "<body><h1>Gateway Diagnostics Terminal</h1>"
+    "<p>Restricted to internal engineering. Session cookie logged.</p>"
+    '<form method="post" action="/console">'
+    '<input name="cmd" type="text" placeholder="ping / status / id"/>'
+    '<button type="submit">Run Diagnostic</button></form></body></html>'
+)
+
+_FAKE_CONSOLE_OUTPUT = (
+    '{"status":"ok","node":"gw-edge-01.internal.local",'
+    '"uid":"uid=1001(svc_portal) gid=1001(svc_portal)",'
+    '"uname":"Linux gw-edge-01 6.1.0-18-amd64 #1 SMP","env_hint":"staging-decoy"}'
 )
 
 _ADMIN_HTML = (
@@ -132,6 +154,12 @@ class ResponseSimulator:
             return SimulatedResponse(200, "OK", _ROBOTS_TXT, "text/plain; charset=utf-8", lure_name="robots_lure")
         if clean_path == "/sitemap.xml":
             return SimulatedResponse(200, "OK", _SITEMAP_XML, "application/xml; charset=utf-8", lure_name="sitemap_lure")
+        if clean_path in ("/console", "/terminal"):
+            if method.upper() == "POST":
+                return SimulatedResponse(200, "OK", _FAKE_CONSOLE_OUTPUT, "application/json", lure_name="ops_console_decoy")
+            return SimulatedResponse(200, "OK", _CONSOLE_HTML, lure_name="ops_console_decoy", extra_headers=(trap_cookie,))
+        if clean_path == "/api/tools":
+            return SimulatedResponse(200, "OK", _FAKE_CONSOLE_OUTPUT, "application/json", lure_name="ops_tools_decoy")
         if clean_path == "/api/status":
             return SimulatedResponse(200, "OK", _FAKE_API_STATUS, "application/json", lure_name="api_status_stub")
         if clean_path in ("/api/users", "/api/v1/users"):

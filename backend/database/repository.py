@@ -378,6 +378,11 @@ class EventRepository:
         risk_grade_counts: dict[str, int] = {}
         ioc_tag_counts: dict[str, int] = {}
         decoy_services: dict[int, dict] = {}
+        vpn_indicator_counts: dict[str, int] = {}
+        private_ip_leaks: dict[str, int] = {}
+        actor_clusters: dict[str, dict] = {}
+        vpn_evasion_events = 0
+        ip_rotation_events = 0
         risk_scores: list[int] = []
         proc_times: list[float] = []
         multi_vector_count = 0
@@ -423,6 +428,40 @@ class EventRepository:
 
             for tag in meta.get("ioc_tags") or []:
                 ioc_tag_counts[tag] = ioc_tag_counts.get(tag, 0) + 1
+
+            vpn_likes = meta.get("vpn_proxy_likelihood", "LOW")
+            vpn_inds = meta.get("vpn_masking_indicators") or []
+            if vpn_likes in ("HIGH", "MEDIUM") or vpn_inds:
+                vpn_evasion_events += 1
+            if meta.get("ip_rotation_detected"):
+                ip_rotation_events += 1
+            for ind in vpn_inds:
+                vpn_indicator_counts[ind] = vpn_indicator_counts.get(ind, 0) + 1
+            for leaked in meta.get("header_leaked_ips") or []:
+                private_ip_leaks[leaked] = private_ip_leaks.get(leaked, 0) + 1
+
+            fp = meta.get("actor_fingerprint")
+            if fp:
+                cl = actor_clusters.setdefault(
+                    fp,
+                    {
+                        "actor_fingerprint": fp,
+                        "event_count": 0,
+                        "ips": set(),
+                        "tools": set(),
+                        "highest_risk": 0,
+                        "vpn_likelihood": "LOW",
+                    },
+                )
+                cl["event_count"] += 1
+                cl["ips"].add(sip)
+                if meta.get("client_tool_hint"):
+                    cl["tools"].add(meta["client_tool_hint"])
+                rs_val = meta.get("risk_score")
+                if isinstance(rs_val, (int, float)) and int(rs_val) > cl["highest_risk"]:
+                    cl["highest_risk"] = int(rs_val)
+                if vpn_likes == "HIGH" or (vpn_likes == "MEDIUM" and cl["vpn_likelihood"] == "LOW"):
+                    cl["vpn_likelihood"] = vpn_likes
 
             decoy_port = meta.get("decoy_port")
             if isinstance(decoy_port, int):
@@ -534,11 +573,32 @@ class EventRepository:
             for k, v in sorted(username_counts.items(), key=lambda x: x[1], reverse=True)[:10]
         ]
         mitre_list = sorted(mitre_counts.values(), key=lambda x: x["count"], reverse=True)
+        cluster_list = [
+            {
+                "actor_fingerprint": c["actor_fingerprint"],
+                "event_count": c["event_count"],
+                "distinct_ips": len(c["ips"]),
+                "ips": sorted(c["ips"])[:8],
+                "tools": sorted(c["tools"])[:5],
+                "highest_risk": c["highest_risk"],
+                "vpn_likelihood": c["vpn_likelihood"],
+            }
+            for c in sorted(actor_clusters.values(), key=lambda x: (len(x["ips"]), x["event_count"]), reverse=True)[:10]
+        ]
+        leaked_list = [
+            {"ip": k, "count": v}
+            for k, v in sorted(private_ip_leaks.items(), key=lambda x: x[1], reverse=True)[:10]
+        ]
         return {
             "sampled_events": len(rows),
             "multi_vector_events": multi_vector_count,
             "trap_cookie_reused_events": trap_cookie_count,
             "canary_triggered_events": canary_triggered_count,
+            "vpn_evasion_events": vpn_evasion_events,
+            "ip_rotation_events": ip_rotation_events,
+            "vpn_indicator_distribution": vpn_indicator_counts,
+            "private_ip_leaks": leaked_list,
+            "actor_clusters": cluster_list,
             "avg_risk_score": round(sum(risk_scores) / len(risk_scores), 1) if risk_scores else 0.0,
             "avg_processing_ms": round(sum(proc_times) / len(proc_times), 2) if proc_times else 0.0,
             "kill_chain_distribution": kill_chain_counts,
@@ -763,6 +823,10 @@ class SourceRepository:
         paths: dict[str, int] = {}
         kill_chain_stages: dict[str, int] = {}
         decoy_services_touched: dict[str, int] = {}
+        actor_fingerprints: dict[str, int] = {}
+        vpn_indicators: dict[str, int] = {}
+        header_leaked_ips: set[str] = set()
+        linked_vpn_ips: set[str] = set()
         max_risk_score = 0
         forwarded_claims: set[str] = set()
         ports_seen: list[int] = []
@@ -813,6 +877,16 @@ class SourceRepository:
             dsvc = meta.get("decoy_service")
             if dsvc:
                 decoy_services_touched[dsvc] = decoy_services_touched.get(dsvc, 0) + 1
+            fp = meta.get("actor_fingerprint")
+            if fp:
+                actor_fingerprints[fp] = actor_fingerprints.get(fp, 0) + 1
+            for ind in meta.get("vpn_masking_indicators") or []:
+                vpn_indicators[ind] = vpn_indicators.get(ind, 0) + 1
+            for lip in meta.get("header_leaked_ips") or []:
+                header_leaked_ips.add(lip)
+            for lnk in meta.get("linked_ips") or []:
+                if lnk != source_ip:
+                    linked_vpn_ips.add(lnk)
 
             mitre = meta.get("mitre") or get_mitre_info(cat)
             tid = mitre.get("technique_id", "T1595")
@@ -845,6 +919,13 @@ class SourceRepository:
             "kill_chain_stages": kill_chain_stages,
             "max_risk_score": max_risk_score,
             "decoy_services_touched": decoy_services_touched,
+            "actor_fingerprints": [
+                {"fingerprint": k, "count": v}
+                for k, v in sorted(actor_fingerprints.items(), key=lambda x: x[1], reverse=True)[:8]
+            ],
+            "vpn_masking_indicators": vpn_indicators,
+            "header_leaked_ips": sorted(header_leaked_ips)[:10],
+            "linked_vpn_ips": sorted(linked_vpn_ips)[:10],
             "mitre_techniques": sorted(mitre_map.values(), key=lambda x: x["count"], reverse=True),
             "top_paths": [
                 {"path": k, "count": v}

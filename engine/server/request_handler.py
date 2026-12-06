@@ -8,9 +8,10 @@ from engine.analyzers.behavior import BehaviorAnalyzer
 from engine.analyzers.client_profiler import profile_client
 from engine.analyzers.session_analyzer import SessionAnalyzer
 from engine.analyzers.threat_intel import assess_threat_intel
+from engine.analyzers.vpn_evasion import CrossIpCorrelator, analyze_vpn_and_proxy
 from engine.collectors.request_collector import build_context
 from engine.core.config import EngineConfig
-from engine.core.detection import Severity
+from engine.core.detection import AttackCategory, DetectionResult, Severity
 from engine.core.engine import DetectionEngine
 from engine.core.normalizer import normalize
 from engine.events.event_processor import EventProcessor
@@ -75,6 +76,7 @@ class RequestHandler:
         self._behavior_analyzer = behavior_analyzer or BehaviorAnalyzer(self._config)
         self._automation_analyzer = automation_analyzer or AutomationAnalyzer(self._config)
         self._session_analyzer = session_analyzer or SessionAnalyzer(self._config)
+        self._vpn_correlator = CrossIpCorrelator(self._config)
 
     async def handle(self, raw: bytes, source_ip: str, *, source_port: int | None = None) -> bytes:
         started = time.perf_counter()
@@ -94,6 +96,31 @@ class RequestHandler:
         session = self._session_analyzer.record(ctx.source_ip, ctx.timestamp.timestamp())
         sim_response = self._simulator.build_response(ctx.method, ctx.path)
         client_meta = profile_client(ctx, raw_target=target, automation_score=automation_score)
+        vpn_meta = analyze_vpn_and_proxy(
+            ctx,
+            raw_headers=headers,
+            header_order=client_meta.get("header_order") or [],
+            http_version=http_version,
+            client_tool_hint=client_meta.get("client_tool_hint") or "",
+            correlator=self._vpn_correlator,
+        )
+        if vpn_meta.get("ip_rotation_detected"):
+            results.append(
+                DetectionResult(
+                    detector="vpn_evasion_correlator",
+                    category=AttackCategory.SUSPICIOUS_REQUEST,
+                    severity=Severity.HIGH,
+                    confidence=0.88,
+                    reason=(
+                        "Actor fingerprint or trap cookie rotated across "
+                        f"{len(vpn_meta.get('linked_ips') or [])} distinct source IP(s)"
+                    ),
+                    evidence=(
+                        f"fp={vpn_meta.get('actor_fingerprint')}; "
+                        f"linked={','.join((vpn_meta.get('linked_ips') or [])[:5])}"
+                    ),
+                )
+            )
         elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
         ip_scope = (
             "loopback"
@@ -121,6 +148,9 @@ class RequestHandler:
             obfuscation_techniques=client_meta.get("obfuscation_techniques") or [],
             trap_cookie_reused=trap_cookie_reused,
             decoy_lure=sim_response.lure_name,
+            ip_rotation_detected=bool(vpn_meta.get("ip_rotation_detected")),
+            vpn_likelihood=str(vpn_meta.get("vpn_proxy_likelihood") or "LOW"),
+            header_leaked_ips=vpn_meta.get("header_leaked_ips") or [],
         )
 
         metadata = {
@@ -169,6 +199,7 @@ class RequestHandler:
                 for r in results
             ],
             **client_meta,
+            **vpn_meta,
         }
         await self._processor.process(ctx, results, metadata=metadata)
         return sim_response.to_bytes()

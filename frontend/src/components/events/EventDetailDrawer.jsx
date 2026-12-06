@@ -257,6 +257,38 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                   <div className="mono" style={{ color: 'var(--accent-cyan)' }}>{meta.forwarded_for}</div>
                 </div>
               )}
+              {meta.actor_fingerprint && (
+                <div>
+                  <div className="hud-tag">Non-IP Actor Fingerprint</div>
+                  <div className="mono" style={{ color: 'var(--accent-emerald)', fontWeight: 700 }}>
+                    {meta.actor_fingerprint}
+                  </div>
+                </div>
+              )}
+              {(meta.vpn_proxy_likelihood && meta.vpn_proxy_likelihood !== 'LOW') || (meta.vpn_masking_indicators || []).length > 0 ? (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <div className="hud-tag" style={{ color: 'var(--sev-high)', marginBottom: 4 }}>
+                    VPN / Proxy Masking Signals ({meta.vpn_proxy_likelihood || 'MEDIUM'})
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                    {(meta.vpn_masking_indicators || []).map((ind) => (
+                      <span key={ind} className="badge mono" style={{ background: 'var(--sev-high-bg)', color: 'var(--sev-high)', border: '1px solid var(--sev-high-border)', textTransform: 'none' }}>
+                        {ind.replace(/_/g, ' ')}
+                      </span>
+                    ))}
+                    {(meta.header_leaked_ips || []).map((lip) => (
+                      <span key={lip} className="badge mono" style={{ background: 'var(--sev-critical-bg)', color: '#fecdd3', border: '1px solid var(--sev-critical-border)', textTransform: 'none' }}>
+                        header_leak: {lip}
+                      </span>
+                    ))}
+                    {(meta.linked_ips || []).length > 1 && (
+                      <span className="badge mono" style={{ background: 'var(--accent-cyan-soft)', color: 'var(--accent-cyan)', border: '1px solid rgba(56,189,248,0.35)', textTransform: 'none' }}>
+                        linked IPs: {meta.linked_ips.join(', ')}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ) : null}
               {meta.payload_sha256 && (
                 <div>
                   <div className="hud-tag">Payload SHA-256</div>

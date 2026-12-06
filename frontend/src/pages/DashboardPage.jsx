@@ -1,18 +1,16 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Activity,
-  AlertOctagon,
-  ChevronDown,
   ChevronRight,
-  Cpu,
   Eye,
   Flame,
-  Layers,
+  Globe,
   Network,
   Plus,
   RefreshCw,
   ShieldAlert,
+  ShieldCheck,
   Target,
   Terminal,
   Users,
@@ -20,21 +18,14 @@ import {
 import { eventsApi, honeyportsApi, statisticsApi, systemApi } from '../services/api';
 import { useStream } from '../hooks/useStream';
 import { useToast } from '../hooks/useToast';
-import {
-  ALL_ATTACK_CATEGORIES,
-  formatCategory,
-  formatRelativeTime,
-  formatTriageLabel,
-  getBehaviorBand,
-  truncate,
-} from '../utils/formatters';
+import { formatRelativeTime, truncate } from '../utils/formatters';
 import { CategoryBadge } from '../components/common/CategoryBadge';
 import { LabProbeRunner } from '../components/common/LabProbeRunner';
 import { SeverityBadge } from '../components/common/SeverityBadge';
 import { SolarThreatRadar } from '../components/common/SolarThreatRadar';
 import { StatCard } from '../components/common/StatCard';
 import { EmptyView, ErrorView, LoadingPanel } from '../components/common/StateViews';
-import { DistributionBarList, SeverityRing, TimelineAreaChart } from '../components/common/TelemetryCharts';
+import { SeverityRing, TimelineAreaChart } from '../components/common/TelemetryCharts';
 import { EventDetailDrawer } from '../components/events/EventDetailDrawer';
 
 export function DashboardPage() {
@@ -48,26 +39,26 @@ export function DashboardPage() {
     forensics: null,
     honeyports: [],
     timeline: [],
-    topTargets: [],
     recent: [],
     loading: true,
     error: '',
   });
   const [refreshing, setRefreshing] = useState(false);
+  const [showLab, setShowLab] = useState(false);
+  const [chartTab, setChartTab] = useState('radar'); // radar | severity
+  const [intelTab, setIntelTab] = useState('hacker'); // hacker | vpn
   const [selectedId, setSelectedId] = useState(null);
-  const [expandedRowId, setExpandedRowId] = useState(null);
 
   const loadDashboard = useCallback(
     async (notify = false) => {
       try {
-        const [stats, sys, forensics, hpRes, tl, targets, evts] = await Promise.all([
+        const [stats, sys, forensics, hpRes, tl, evts] = await Promise.all([
           statisticsApi.summary(),
           systemApi.status().catch(() => null),
           statisticsApi.forensics(250).catch(() => null),
           honeyportsApi.list().catch(() => ({ honeyports: [] })),
           statisticsApi.timeline(24),
-          statisticsApi.topTargets(6),
-          eventsApi.list({ page: 1, page_size: 12, sort_by: 'timestamp', sort_dir: 'desc' }),
+          eventsApi.list({ page: 1, page_size: 10, sort_by: 'timestamp', sort_dir: 'desc' }),
         ]);
         setData({
           stats,
@@ -75,7 +66,6 @@ export function DashboardPage() {
           forensics,
           honeyports: hpRes?.honeyports || [],
           timeline: tl?.timeline || [],
-          topTargets: targets?.top_targets || [],
           recent: evts?.events || [],
           loading: false,
           error: '',
@@ -83,7 +73,7 @@ export function DashboardPage() {
         if (notify) {
           pushToast({
             type: 'success',
-            title: 'Onyx telemetry synced',
+            title: 'Telemetry synced',
             message: `${stats?.total_events ?? 0} total events indexed`,
           });
         }
@@ -106,10 +96,9 @@ export function DashboardPage() {
       statisticsApi.forensics(250).catch(() => null),
       honeyportsApi.list().catch(() => ({ honeyports: [] })),
       statisticsApi.timeline(24),
-      statisticsApi.topTargets(6),
-      eventsApi.list({ page: 1, page_size: 12, sort_by: 'timestamp', sort_dir: 'desc' }),
+      eventsApi.list({ page: 1, page_size: 10, sort_by: 'timestamp', sort_dir: 'desc' }),
     ])
-      .then(([stats, sys, forensics, hpRes, tl, targets, evts]) => {
+      .then(([stats, sys, forensics, hpRes, tl, evts]) => {
         if (!active) return;
         setData({
           stats,
@@ -117,7 +106,6 @@ export function DashboardPage() {
           forensics,
           honeyports: hpRes?.honeyports || [],
           timeline: tl?.timeline || [],
-          topTargets: targets?.top_targets || [],
           recent: evts?.events || [],
           loading: false,
           error: '',
@@ -151,8 +139,6 @@ export function DashboardPage() {
           catDist[liveEvent.attack_category] = (catDist[liveEvent.attack_category] || 0) + 1;
           const sevDist = { ...(prev.stats.severity_distribution || {}) };
           sevDist[liveEvent.severity] = (sevDist[liveEvent.severity] || 0) + 1;
-          const triage = { ...(prev.stats.triage_distribution || {}) };
-          triage.new = (triage.new || 0) + 1;
           return {
             ...prev,
             stats: {
@@ -165,9 +151,8 @@ export function DashboardPage() {
                 (prev.stats.high_severity_events || 0) + (liveEvent.severity === 'high' ? 1 : 0),
               category_distribution: catDist,
               severity_distribution: sevDist,
-              triage_distribution: triage,
             },
-            recent: [liveEvent, ...prev.recent].slice(0, 12),
+            recent: [liveEvent, ...prev.recent].slice(0, 10),
           };
         });
       }
@@ -179,38 +164,32 @@ export function DashboardPage() {
     loadDashboard(true);
   }
 
-  const triage = data.stats?.triage_distribution || {};
   const catMap = data.stats?.category_distribution || {};
   const forensics = data.forensics;
   const activeHpCount = data.honeyports.filter((h) => h.listening).length;
+  const clusterCount = (forensics?.actor_clusters || []).length;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }} className="stagger-in">
-      {/* Command Header */}
+      {/* Executive SOC Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
-          <div className="hud-tag" style={{ color: 'var(--accent-emerald)' }}>ONYX SENTINEL // COMMAND DECK</div>
-          <h1 style={{ fontSize: '1.52rem', fontWeight: 700 }}>Honeypot Operations &amp; Threat Telemetry</h1>
+          <div className="hud-tag" style={{ color: 'var(--accent-emerald)' }}>
+            EXECUTIVE OVERVIEW // {data.sys?.open_entry_mode || 'HONEYPOT SOC'}
+          </div>
+          <h1 style={{ fontSize: '1.52rem', fontWeight: 700 }}>Security Operations Overview</h1>
         </div>
+
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-          {data.sys && (
-            <Link
-              to="/honeyports"
-              className="btn btn-sm"
-              style={{
-                borderColor: data.sys.honeypot_running ? 'rgba(16,185,129,0.42)' : 'var(--border-subtle)',
-                color: data.sys.honeypot_running ? 'var(--accent-emerald)' : 'var(--text-secondary)',
-              }}
-            >
-              <Network size={13} />
-              HTTP :{data.sys.honeypot_port} · {activeHpCount}/{data.honeyports.length || 8} HoneyPorts
-            </Link>
-          )}
+          <button
+            type="button"
+            className={`btn btn-sm ${showLab ? 'btn-primary' : ''}`}
+            onClick={() => setShowLab((v) => !v)}
+          >
+            <Terminal size={13} /> {showLab ? 'Hide Attack Lab' : 'Simulate / Lab'}
+          </button>
           <Link to="/honeyports" className="btn btn-sm">
-            <Plus size={13} /> Add HoneyPort
-          </Link>
-          <Link to="/defense" className="btn btn-sm btn-danger">
-            Active Defense
+            <Plus size={13} /> HoneyPorts ({activeHpCount})
           </Link>
           <button type="button" className="btn btn-primary btn-sm" onClick={handleRefresh} disabled={refreshing}>
             <RefreshCw size={14} className={refreshing ? 'spin' : ''} /> {refreshing ? 'Syncing...' : 'Sync'}
@@ -218,49 +197,58 @@ export function DashboardPage() {
         </div>
       </div>
 
+      {showLab && <LabProbeRunner onExecuted={() => loadDashboard(false)} />}
+
       {data.error && <ErrorView message={data.error} onRetry={handleRefresh} />}
       {data.loading && <LoadingPanel rows={6} />}
 
       {!data.loading && !data.error && data.stats && (
         <>
-          {/* Compact KPI Strip */}
+          {/* 4-Card Clean KPI Row */}
           <div className="kpi-grid">
-            <StatCard label="Total Events" value={data.stats.total_events} hint={`${data.stats.events_last_24h} in 24h · Avg risk ${forensics?.avg_risk_score ?? 0}/100`} icon={Activity} accent="primary" />
-            <StatCard label="Observed Sources" value={data.stats.unique_sources} hint="IP address only (not identity)" icon={Users} accent="cyan" />
-            <StatCard label="Multi-Vector / Canary" value={`${forensics?.multi_vector_events ?? 0} / ${forensics?.canary_triggered_events ?? 0}`} hint="Multi-detector & honeytokens" icon={Layers} accent="amber" />
-            <StatCard label="High / Critical" value={(data.stats.high_severity_events || 0) + (data.stats.critical_events || 0)} hint={`${data.stats.critical_events} critical`} icon={AlertOctagon} accent="critical" />
-            <StatCard label="Sensors & HoneyPorts" value={`${data.stats.enabled_detectors} + ${data.honeyports.length || 8}`} hint="HTTP rules + TCP HoneyPorts" icon={Cpu} accent="emerald" />
+            <StatCard
+              label="Total Captures"
+              value={data.stats.total_events}
+              hint={`${data.stats.events_last_24h} last 24h · Avg Risk ${forensics?.avg_risk_score ?? 0}/100`}
+              icon={Activity}
+              accent="primary"
+            />
+            <StatCard
+              label="Sources & Actor Clusters"
+              value={`${data.stats.unique_sources} / ${clusterCount}`}
+              hint="IP addresses vs non-IP fingerprints"
+              icon={Users}
+              accent="cyan"
+            />
+            <StatCard
+              label="VPN Evasion & Canaries"
+              value={`${forensics?.vpn_evasion_events ?? 0} / ${forensics?.canary_triggered_events ?? 0}`}
+              hint={`${forensics?.ip_rotation_events ?? 0} cross-IP rotation hits`}
+              icon={ShieldAlert}
+              accent="critical"
+            />
+            <StatCard
+              label="Open Entry Port"
+              value={data.sys?.honeypot_running ? `:${data.sys.honeypot_port}` : 'OFFLINE'}
+              hint={`${data.sys?.honeypot_host || '127.0.0.1'} · ${activeHpCount} TCP HoneyPort(s)`}
+              icon={Network}
+              accent={data.sys?.honeypot_running ? 'emerald' : 'amber'}
+            />
           </div>
 
-          {/* Asymmetric Bento Hero: Left Radar+KillChain | Right Threat Pulse+Lab */}
+          {/* Unified Analytics Bento Grid: Left Activity + Kill-Chain | Right Radar / Severity Toggle */}
           <div className="bento-hero">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div className="panel hud-card">
-                <div className="panel-header">
-                  <span className="panel-title"><Flame size={15} style={{ color: 'var(--accent-primary)' }} /> 24-Hour Threat Pulse</span>
-                  <span className="hud-tag">UTC STREAM</span>
-                </div>
-                <div className="panel-body">
-                  <TimelineAreaChart points={data.timeline} height={195} />
-                </div>
-              </div>
-
-              <LabProbeRunner onExecuted={() => loadDashboard(false)} />
-            </div>
-
             <div className="panel hud-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
               <div className="panel-header">
-                <span className="panel-title">Tactical Vector Radar &amp; Kill-Chain</span>
-                <span className="hud-tag">9 CATEGORIES</span>
+                <span className="panel-title">
+                  <Flame size={15} style={{ color: 'var(--accent-primary)' }} /> 24-Hour Threat Activity &amp; Kill-Chain Progression
+                </span>
+                <span className="hud-tag">UTC STREAM</span>
               </div>
-              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
-                <SolarThreatRadar
-                  categoryDistribution={catMap}
-                  totalEvents={data.stats.total_events}
-                  onSelectCategory={(cat) => navigate(`/events?category=${encodeURIComponent(cat)}`)}
-                />
+              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <TimelineAreaChart points={data.timeline} height={190} />
 
-                <div style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.45rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(112px, 1fr))', gap: '0.45rem' }}>
                   {['Reconnaissance', 'Exploit Probe', 'Credential Access', 'Cloud & Pivot', 'Execution', 'Canary Triggered'].map((stage) => {
                     const cnt = forensics?.kill_chain_distribution?.[stage] || 0;
                     const isCanary = stage === 'Canary Triggered';
@@ -268,7 +256,7 @@ export function DashboardPage() {
                       <div
                         key={stage}
                         style={{
-                          padding: '0.46rem 0.56rem',
+                          padding: '0.45rem 0.58rem',
                           borderRadius: 7,
                           background: cnt > 0 ? (isCanary ? 'var(--sev-critical-bg)' : 'rgba(255,255,255,0.05)') : '#070709',
                           border: cnt > 0 ? (isCanary ? '1px solid var(--sev-critical-border)' : '1px solid var(--border-strong)') : '1px solid var(--border-subtle)',
@@ -286,435 +274,290 @@ export function DashboardPage() {
                 </div>
               </div>
             </div>
-          </div>
 
-          {/* Live Enterprise HoneyPorts Surface Strip */}
-          <div className="panel hud-card panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <span style={{ fontWeight: 600, fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                <Network size={15} style={{ color: 'var(--accent-cyan)' }} />
-                Active HoneyPorts Matrix ({data.honeyports.length})
-              </span>
-              <Link to="/honeyports" className="btn btn-sm">
-                Open HoneyPorts Studio →
-              </Link>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.5rem' }}>
-              {data.honeyports.map((hp) => {
-                const probed = (forensics?.decoy_services_probed || []).find((d) => d.port === hp.port);
-                const hits = Math.max(hp.probe_count || 0, probed?.hits || 0);
-                const sni = hp.last_sni || (probed?.tls_snis || [])[0] || '';
-                const bannerSeen = hp.last_client_banner || (probed?.client_banners || [])[0] || '';
-                return (
-                  <button
-                    key={hp.port}
-                    type="button"
-                    onClick={() => navigate('/honeyports')}
-                    className="tile-btn"
-                    style={{
-                      padding: '0.58rem 0.72rem',
-                      borderRadius: 8,
-                      background: hits > 0 ? 'rgba(56, 189, 248, 0.08)' : '#070709',
-                      border: hits > 0 ? '1px solid rgba(56, 189, 248, 0.36)' : '1px solid var(--border-subtle)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.2rem',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
-                      <span className="mono" style={{ fontSize: '0.82rem', fontWeight: 700, color: hits > 0 ? 'var(--accent-cyan)' : 'var(--text-primary)' }}>
-                        :{hp.port} {hp.protocol_preset.toUpperCase()}
-                      </span>
-                      <span
-                        className="mono"
-                        style={{
-                          fontSize: '0.67rem',
-                          color: hp.listening ? 'var(--accent-emerald)' : 'var(--text-muted)',
-                        }}
-                      >
-                        {hp.listening ? 'LIVE' : 'IDLE'} · {hits}x
-                      </span>
-                    </div>
-                    <div className="mono" style={{ fontSize: '0.71rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }}>
-                      {sni ? `SNI: ${sni}` : bannerSeen || hp.service_name}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 9 Category Tiles */}
-          <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <span style={{ fontWeight: 600, fontSize: '0.92rem' }}>
-                Detection Vectors <span style={{ fontSize: '0.77rem', color: 'var(--text-muted)', fontWeight: 400 }}>(click to filter)</span>
-              </span>
-              <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.76rem' }}>
-                {['new', 'under_review', 'reviewed', 'false_positive'].map((st) => (
-                  <span key={st} className="badge" style={{ background: '#070709', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', textTransform: 'none' }}>
-                    {formatTriageLabel(st)}: <strong className="mono" style={{ color: 'var(--text-primary)' }}>{triage[st] || 0}</strong>
-                  </span>
-                ))}
-              </div>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: '0.5rem' }}>
-              {ALL_ATTACK_CATEGORIES.map((cat) => {
-                const count = catMap[cat] || 0;
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => navigate(`/events?category=${encodeURIComponent(cat)}`)}
-                    className="tile-btn"
-                    style={{
-                      padding: '0.58rem 0.76rem',
-                      borderRadius: 8,
-                      background: count > 0 ? 'rgba(255, 255, 255, 0.06)' : '#070709',
-                      border: count > 0 ? '1px solid var(--border-strong)' : '1px solid var(--border-subtle)',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '0.4rem',
-                    }}
-                  >
-                    <span style={{ fontSize: '0.78rem', fontWeight: 500, color: count > 0 ? 'var(--text-primary)' : 'var(--text-muted)' }}>
-                      {formatCategory(cat)}
-                    </span>
-                    <span className="mono" style={{ fontSize: '0.84rem', fontWeight: 700, color: count > 0 ? 'var(--accent-primary)' : 'var(--text-muted)' }}>
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* MITRE ATT&CK & Decoy Lures */}
-          {(forensics?.mitre_techniques || []).length > 0 && (
-            <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                <span style={{ fontWeight: 600, fontSize: '0.92rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <Target size={16} style={{ color: 'var(--sev-critical)' }} />
-                  MITRE ATT&amp;CK Techniques Observed
-                </span>
-                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                  {Object.entries(forensics?.lure_distribution || {}).slice(0, 6).map(([lure, cnt]) => (
-                    <span key={lure} className="badge mono" style={{ background: 'var(--accent-emerald-soft)', color: 'var(--accent-emerald)', border: '1px solid rgba(16,185,129,0.35)', textTransform: 'none' }}>
-                      lure:{lure} ({cnt})
-                    </span>
+            <div className="panel hud-card" style={{ display: 'flex', flexDirection: 'column' }}>
+              <div className="panel-header">
+                <span className="panel-title">Threat Breakdown</span>
+                <div style={{ display: 'flex', gap: '0.3rem' }}>
+                  {[
+                    { id: 'radar', label: 'Vector Radar' },
+                    { id: 'severity', label: 'Severity Ring' },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`btn btn-sm ${chartTab === t.id ? 'btn-primary' : ''}`}
+                      style={{ minHeight: 28, padding: '0.2rem 0.58rem', fontSize: '0.73rem' }}
+                      onClick={() => setChartTab(t.id)}
+                    >
+                      {t.label}
+                    </button>
                   ))}
-                  {(forensics?.trap_cookie_reused_events || 0) > 0 && (
-                    <span className="badge" style={{ background: 'var(--sev-critical-bg)', color: 'var(--sev-critical)', border: '1px solid var(--sev-critical-border)' }}>
-                      Trap Cookie Reused: {forensics.trap_cookie_reused_events}
-                    </span>
-                  )}
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.5rem' }}>
-                {forensics.mitre_techniques.map((m) => (
-                  <div
-                    key={m.technique_id}
-                    style={{
-                      padding: '0.6rem 0.76rem',
-                      borderRadius: 8,
-                      background: '#070709',
-                      border: '1px solid var(--border-subtle)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '0.24rem',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span className="mono" style={{ color: '#fda4af', fontWeight: 700, fontSize: '0.8rem' }}>
-                        {m.technique_id}
-                      </span>
-                      <span className="badge" style={{ background: 'rgba(255,46,76,0.14)', color: '#fda4af', fontSize: '0.66rem' }}>
-                        {m.tactic} · {m.count}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-primary)', fontWeight: 500 }}>
-                      {m.technique_name}
-                    </div>
+              <div className="panel-body" style={{ flex: 1, display: 'grid', placeItems: 'center' }}>
+                {chartTab === 'radar' ? (
+                  <SolarThreatRadar
+                    categoryDistribution={catMap}
+                    totalEvents={data.stats.total_events}
+                    onSelectCategory={(cat) => navigate(`/events?category=${encodeURIComponent(cat)}`)}
+                  />
+                ) : (
+                  <div style={{ width: '100%' }}>
+                    <SeverityRing distribution={data.stats.severity_distribution} />
                   </div>
-                ))}
+                )}
               </div>
             </div>
-          )}
+          </div>
 
-          {/* Hidden Attacking Details Section */}
+          {/* Two Clean Actionable Panels: Open Entry Surface + Attacker & VPN Intel */}
           <div className="two-col">
-            <div className="panel">
+            <div className="panel hud-card">
               <div className="panel-header">
-                <span className="panel-title"><Terminal size={15} style={{ color: 'var(--accent-cyan)' }} /> Attacker Fingerprints, Usernames &amp; Obfuscation</span>
+                <span className="panel-title">
+                  <Globe size={15} style={{ color: 'var(--accent-emerald)' }} /> Attacker Entry Port &amp; Protocol Decoys
+                </span>
+                <Link to="/honeyports" className="btn btn-sm btn-ghost">
+                  Configure →
+                </Link>
               </div>
               <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.38rem' }}>
-                  {Object.entries(forensics?.method_distribution || {}).map(([m, cnt]) => (
-                    <span key={m} className="badge mono" style={{ background: 'var(--accent-cyan-soft)', color: 'var(--accent-cyan)', border: '1px solid rgba(56,189,248,0.3)' }}>
-                      {m}: {cnt}
+                <div
+                  style={{
+                    padding: '0.68rem 0.85rem',
+                    borderRadius: 9,
+                    background: '#070709',
+                    border: '1px solid rgba(16, 185, 129, 0.32)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.25rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <span className="mono" style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--accent-emerald)' }}>
+                      PRIMARY OPEN ENTRY // {data.sys?.honeypot_host || '127.0.0.1'}:{data.sys?.honeypot_port || 8080}
                     </span>
-                  ))}
-                  {Object.entries(forensics?.ip_scope_distribution || {}).map(([scope, cnt]) => (
-                    <span key={scope} className="badge mono" style={{ background: '#111116', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}>
-                      scope:{scope}: {cnt}
+                    <span className="hud-tag">
+                      {data.sys?.honeypot_host === '0.0.0.0' ? 'PUBLIC / LAN EXPOSED' : 'USE --PUBLIC FOR LAN'}
                     </span>
-                  ))}
-                  {Object.entries(forensics?.obfuscation_distribution || {}).map(([obf, cnt]) => (
-                    <span key={obf} className="badge mono" style={{ background: 'var(--accent-primary-soft)', color: 'var(--accent-primary)', border: '1px solid var(--border-strong)', textTransform: 'none' }}>
-                      {obf.replace(/_/g, ' ')}: {cnt}
-                    </span>
-                  ))}
+                  </div>
+                  <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                    Exposes interactive gateway <code className="mono">/</code>, <code className="mono">/console</code>, <code className="mono">/login</code>, <code className="mono">/api/v1/users</code>, and <code className="mono">/.aws/credentials</code> while locking the SOC Dashboard strictly on localhost.
+                  </div>
                 </div>
 
-                {(forensics?.usernames_tried || []).length > 0 && (
-                  <div>
-                    <div className="hud-tag" style={{ marginBottom: 4, color: 'var(--sev-critical)' }}>
-                      Attempted Usernames Across HTTP / Telnet / FTP (Secrets Redacted)
-                    </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-                      {forensics.usernames_tried.map((u) => (
-                        <span key={u.username} className="badge mono" style={{ background: 'var(--sev-critical-bg)', color: '#fecdd3', border: '1px solid var(--sev-critical-border)', textTransform: 'none' }}>
-                          {u.username} ({u.count})
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(145px, 1fr))', gap: '0.45rem' }}>
+                  {data.honeyports.slice(0, 8).map((hp) => {
+                    const probed = (forensics?.decoy_services_probed || []).find((d) => d.port === hp.port);
+                    const hits = Math.max(hp.probe_count || 0, probed?.hits || 0);
+                    return (
+                      <button
+                        key={hp.port}
+                        type="button"
+                        onClick={() => navigate('/honeyports')}
+                        className="tile-btn"
+                        style={{
+                          padding: '0.48rem 0.65rem',
+                          borderRadius: 7,
+                          background: hits > 0 ? 'rgba(56,189,248,0.08)' : '#070709',
+                          border: hits > 0 ? '1px solid rgba(56,189,248,0.34)' : '1px solid var(--border-subtle)',
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <span className="mono" style={{ fontSize: '0.76rem', fontWeight: 700, color: hits > 0 ? 'var(--accent-cyan)' : 'var(--text-primary)' }}>
+                          :{hp.port} {hp.protocol_preset.toUpperCase()}
+                        </span>
+                        <span className="mono" style={{ fontSize: '0.72rem', color: hp.listening ? 'var(--accent-emerald)' : 'var(--text-muted)' }}>
+                          {hits}x
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div className="panel hud-card">
+              <div className="panel-header">
+                <span className="panel-title">
+                  <Target size={15} style={{ color: 'var(--sev-critical)' }} /> Hacker Forensics &amp; VPN Shield
+                </span>
+                <div style={{ display: 'flex', gap: '0.3rem' }}>
+                  {[
+                    { id: 'hacker', label: 'Hacker Intel' },
+                    { id: 'vpn', label: 'VPN / Proxy Shield' },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`btn btn-sm ${intelTab === t.id ? 'btn-primary' : ''}`}
+                      style={{ minHeight: 28, padding: '0.2rem 0.58rem', fontSize: '0.73rem' }}
+                      onClick={() => setIntelTab(t.id)}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {intelTab === 'hacker' ? (
+                  <>
+                    {(forensics?.usernames_tried || []).length > 0 && (
+                      <div>
+                        <div className="hud-tag" style={{ marginBottom: 4, color: 'var(--sev-critical)' }}>
+                          Attempted Login Usernames (Passwords Redacted)
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.32rem' }}>
+                          {forensics.usernames_tried.slice(0, 8).map((u) => (
+                            <span key={u.username} className="badge mono" style={{ background: 'var(--sev-critical-bg)', color: '#fecdd3', border: '1px solid var(--sev-critical-border)', textTransform: 'none' }}>
+                              {u.username} ({u.count})
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.32rem' }}>
+                      {Object.entries(forensics?.obfuscation_distribution || {}).map(([obf, cnt]) => (
+                        <span key={obf} className="badge mono" style={{ background: 'rgba(255,255,255,0.07)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', textTransform: 'none' }}>
+                          {obf.replace(/_/g, ' ')}: {cnt}
+                        </span>
+                      ))}
+                      {(forensics?.mitre_techniques || []).slice(0, 5).map((m) => (
+                        <span key={m.technique_id} className="badge mono" style={{ background: 'rgba(255,46,76,0.12)', color: '#fda4af', border: '1px solid rgba(255,46,76,0.34)', textTransform: 'none' }}>
+                          {m.technique_id} · {m.count}
                         </span>
                       ))}
                     </div>
-                  </div>
-                )}
 
-                {(forensics?.top_user_agents || []).length === 0 ? (
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>No header fingerprints captured yet.</div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.42rem' }}>
-                    {forensics.top_user_agents.slice(0, 6).map((row) => (
-                      <div
-                        key={row.user_agent}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '0.65rem',
-                          padding: '0.44rem 0.68rem',
-                          borderRadius: 7,
-                          background: '#070709',
-                          border: '1px solid var(--border-subtle)',
-                        }}
-                      >
-                        <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
-                          {truncate(row.user_agent, 56)}
-                        </span>
-                        <span className="mono" style={{ color: 'var(--accent-primary)', fontWeight: 700, fontSize: '0.78rem' }}>
-                          {row.count}
-                        </span>
+                    {(forensics?.top_user_agents || []).length > 0 && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                        <div className="hud-tag">Top Scanner Tools &amp; User-Agents</div>
+                        {forensics.top_user_agents.slice(0, 4).map((ua) => (
+                          <div key={ua.user_agent} className="mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.74rem', padding: '0.36rem 0.6rem', background: '#070709', borderRadius: 6, border: '1px solid var(--border-subtle)' }}>
+                            <span style={{ color: 'var(--accent-cyan)' }}>{truncate(ua.user_agent, 50)}</span>
+                            <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{ua.count}x</span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            <div className="panel">
-              <div className="panel-header">
-                <span className="panel-title"><ShieldAlert size={15} style={{ color: 'var(--accent-flare)' }} /> Captured Hidden Payload &amp; Evidence Fragments</span>
-              </div>
-              <div className="panel-body">
-                {(forensics?.payload_samples || []).length === 0 ? (
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>No payload evidence fragments yet.</div>
+                    )}
+                  </>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: 310, overflowY: 'auto' }}>
-                    {forensics.payload_samples.slice(0, 6).map((sample) => (
-                      <button
-                        key={sample.event_id}
-                        type="button"
-                        onClick={() => setSelectedId(sample.event_id)}
-                        className="tile-btn"
-                        style={{
-                          padding: '0.56rem 0.72rem',
-                          borderRadius: 8,
-                          background: '#070709',
-                          border: '1px solid var(--border-subtle)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '0.28rem',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
-                          <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--accent-cyan)' }}>
-                            {sample.method} {truncate(sample.path, 38)}
-                          </span>
-                          <SeverityBadge severity={sample.severity} />
-                        </div>
-                        <div className="mono" style={{ fontSize: '0.72rem', color: '#fde68a', wordBreak: 'break-all' }}>
-                          {truncate(JSON.stringify(sample.evidence), 110)}
-                        </div>
-                      </button>
-                    ))}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                    <div style={{ padding: '0.6rem 0.75rem', borderRadius: 8, background: '#070709', border: '1px solid var(--border-subtle)', fontSize: '0.77rem', color: 'var(--text-secondary)' }}>
+                      <strong style={{ color: 'var(--text-primary)' }}>
+                        <ShieldCheck size={13} style={{ display: 'inline', marginRight: 5, color: 'var(--accent-cyan)' }} />
+                        If the hacker uses a VPN / Proxy:
+                      </strong>{' '}
+                      The raw socket sees only the VPN exit IP — not their ISP IP. HoneyGrid defends by generating an <strong>IP-independent stack fingerprint (<code className="mono">fp:...</code>)</strong>, tracking <strong>decoy trap cookies across VPN IP rotations</strong>, and flagging <strong>RFC1918 proxy header leaks</strong>.
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                      {Object.entries(forensics?.vpn_indicator_distribution || {}).map(([ind, cnt]) => (
+                        <span key={ind} className="badge mono" style={{ background: 'rgba(56,189,248,0.12)', color: 'var(--accent-cyan)', border: '1px solid rgba(56,189,248,0.34)', textTransform: 'none' }}>
+                          {ind.replace(/_/g, ' ')}: {cnt}
+                        </span>
+                      ))}
+                      {(forensics?.private_ip_leaks || []).map((leak) => (
+                        <span key={leak.ip} className="badge mono" style={{ background: 'var(--sev-critical-bg)', color: '#fecdd3', border: '1px solid var(--sev-critical-border)', textTransform: 'none' }}>
+                          Header Leak: {leak.ip} ({leak.count}x)
+                        </span>
+                      ))}
+                    </div>
+
+                    {(forensics?.actor_clusters || []).length > 0 && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                        <div className="hud-tag">Top Correlated Actor Clusters (Non-IP Stack Signatures)</div>
+                        {forensics.actor_clusters.slice(0, 4).map((cl) => (
+                          <div key={cl.actor_fingerprint} className="mono" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.73rem', padding: '0.36rem 0.6rem', background: '#070709', borderRadius: 6, border: '1px solid var(--border-subtle)' }}>
+                            <span style={{ color: 'var(--text-primary)' }}>
+                              {cl.actor_fingerprint} · {cl.tools.join(', ') || 'client'}
+                            </span>
+                            <span style={{ color: cl.distinct_ips > 1 ? 'var(--sev-critical)' : 'var(--accent-cyan)' }}>
+                              {cl.distinct_ips} IP(s) · {cl.event_count} hits
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="two-col">
-            <div className="panel">
-              <div className="panel-header">
-                <span className="panel-title">Severity &amp; Category Distribution</span>
-              </div>
-              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
-                <SeverityRing distribution={data.stats.severity_distribution} />
-                <DistributionBarList
-                  items={data.stats.category_distribution}
-                  onSelect={(cat) => navigate(`/events?category=${encodeURIComponent(cat)}`)}
-                />
-              </div>
-            </div>
-
-            <div className="panel">
-              <div className="panel-header">
-                <span className="panel-title">Top Targeted Endpoints</span>
-              </div>
-              <div className="panel-body">
-                {data.topTargets.length === 0 ? (
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>No decoy targets probed yet.</div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                    {data.topTargets.map((t) => (
-                      <button
-                        key={t.path}
-                        type="button"
-                        onClick={() => navigate(`/events?search=${encodeURIComponent(t.path)}`)}
-                        className="tile-btn"
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '0.75rem',
-                          padding: '0.5rem 0.72rem',
-                          borderRadius: 8,
-                          background: '#070709',
-                          border: '1px solid var(--border-subtle)',
-                        }}
-                      >
-                        <span className="mono" style={{ fontSize: '0.8rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>
-                          {truncate(t.path, 54)}
-                        </span>
-                        <span className="badge" style={{ background: 'var(--accent-primary-soft)', color: 'var(--accent-primary)', border: '1px solid var(--border-strong)' }}>
-                          {t.count}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Recent Pattern Matches */}
+          {/* Clean Live Incidents Table (No Duplicate Accordion) */}
           <div className="panel">
             <div className="panel-header">
-              <span className="panel-title">Recent Pattern Matches (Expand Row for Hidden Forensics)</span>
+              <span className="panel-title">Recent Detections</span>
               <Link to="/events" className="btn btn-sm btn-ghost">
-                View all →
+                All Events <ChevronRight size={14} />
               </Link>
             </div>
             {data.recent.length === 0 ? (
               <EmptyView
-                title="No security events yet"
-                subtitle="Execute scenarios above or probe any HoneyPort to watch telemetry appear."
+                title="No security events captured yet"
+                subtitle="Click Simulate / Lab above or connect to the open HoneyPort to record live telemetry."
               />
             ) : (
               <div className="table-wrap">
                 <table className="data-table">
                   <thead>
                     <tr>
-                      <th style={{ width: 34 }}></th>
                       <th>Time</th>
-                      <th>Observed Source IP</th>
+                      <th>Observed IP</th>
+                      <th>Fingerprint / Tool</th>
                       <th>Category</th>
                       <th>Severity</th>
-                      <th>Detectors</th>
-                      <th>Behaviour</th>
+                      <th>Risk</th>
                       <th>Target</th>
-                      <th>Inspect</th>
+                      <th>Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {data.recent.map((evt) => {
-                      const bScore = evt.metadata?.behavior_score;
-                      const band = getBehaviorBand(bScore);
-                      const isExpanded = expandedRowId === evt.event_id;
-                      const detNames = evt.detector_names || [];
+                      const meta = evt.metadata || {};
+                      const risk = meta.risk_score;
+                      const vpnHigh = meta.vpn_proxy_likelihood === 'HIGH';
                       return (
-                        <Fragment key={evt.event_id}>
-                          <tr className="clickable" onClick={() => setExpandedRowId(isExpanded ? null : evt.event_id)}>
-                            <td>
-                              {isExpanded ? <ChevronDown size={15} style={{ color: 'var(--accent-primary)' }} /> : <ChevronRight size={15} style={{ color: 'var(--text-muted)' }} />}
-                            </td>
-                            <td className="mono" style={{ whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
-                              {formatRelativeTime(evt.timestamp)}
-                            </td>
-                            <td className="mono">{evt.source_ip}</td>
-                            <td><CategoryBadge category={evt.attack_category} /></td>
-                            <td><SeverityBadge severity={evt.severity} /></td>
-                            <td className="mono" style={{ color: detNames.length > 1 ? 'var(--accent-primary)' : 'var(--text-secondary)' }}>
-                              {detNames.length || 1} rule{detNames.length > 1 ? 's' : ''}
-                            </td>
-                            <td className="mono" style={{ color: band.color, fontWeight: 600 }}>
-                              {bScore !== undefined ? `${bScore}/100` : '—'}
-                            </td>
-                            <td className="mono">{evt.method} {truncate(evt.path || evt.target, 32)}</td>
-                            <td>
-                              <button
-                                type="button"
-                                className="btn btn-sm"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setSelectedId(evt.event_id);
-                                }}
-                              >
-                                <Eye size={13} /> Deep View
-                              </button>
-                            </td>
-                          </tr>
-                          {isExpanded && (
-                            <tr className="row-expand" style={{ background: 'rgba(255, 255, 255, 0.03)' }}>
-                              <td colSpan={9} style={{ padding: '0.85rem 1.25rem' }}>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.75rem', fontSize: '0.78rem' }}>
-                                  <div>
-                                    <div className="hud-tag">Client / Protocol &amp; Port</div>
-                                    <div className="mono" style={{ color: 'var(--accent-cyan)', wordBreak: 'break-all' }}>
-                                      {evt.metadata?.decoy_service || evt.metadata?.client_class || 'Unknown'}
-                                      {evt.metadata?.source_port ? ` · :${evt.metadata.source_port}` : ''}
-                                      {evt.metadata?.tls_sni ? ` · SNI=${evt.metadata.tls_sni}` : ''}
-                                      {evt.metadata?.client_banner ? ` · ${evt.metadata.client_banner}` : ''}
-                                      {evt.metadata?.user_agent ? ` · ${evt.metadata.user_agent}` : ''}
-                                    </div>
-                                  </div>
-                                  <div>
-                                    <div className="hud-tag">Kill-Chain, Detectors &amp; MITRE</div>
-                                    <div className="mono" style={{ color: 'var(--text-primary)' }}>
-                                      {evt.metadata?.kill_chain_stage || 'Reconnaissance'} · {detNames.join(', ') || evt.attack_category}
-                                      {evt.metadata?.mitre?.technique_id ? ` [${evt.metadata.mitre.technique_id}]` : ''}
-                                    </div>
-                                  </div>
-                                  <div>
-                                    <div className="hud-tag">Obfuscation &amp; Username</div>
-                                    <div className="mono" style={{ color: 'var(--accent-primary)' }}>
-                                      {(evt.metadata?.obfuscation_techniques || []).join(', ') || 'none'}
-                                      {evt.metadata?.attempted_username ? ` · user=${evt.metadata.attempted_username}` : ''}
-                                    </div>
-                                  </div>
-                                  <div>
-                                    <div className="hud-tag">Evidence Snapshot</div>
-                                    <div className="mono" style={{ color: '#fde68a', wordBreak: 'break-all' }}>
-                                      {truncate(JSON.stringify(evt.evidence || {}), 140)}
-                                    </div>
-                                  </div>
-                                </div>
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
+                        <tr key={evt.event_id} className="clickable" onClick={() => setSelectedId(evt.event_id)}>
+                          <td className="mono" style={{ whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>
+                            {formatRelativeTime(evt.timestamp)}
+                          </td>
+                          <td className="mono">
+                            {evt.source_ip}
+                            {vpnHigh && (
+                              <span className="badge mono" style={{ marginLeft: 6, background: 'var(--sev-high-bg)', color: 'var(--sev-high)', border: '1px solid var(--sev-high-border)', fontSize: '0.62rem' }}>
+                                VPN/PROXY
+                              </span>
+                            )}
+                          </td>
+                          <td className="mono" style={{ fontSize: '0.75rem', color: 'var(--accent-cyan)' }}>
+                            {meta.actor_fingerprint || meta.client_tool_hint || '—'}
+                          </td>
+                          <td><CategoryBadge category={evt.attack_category} /></td>
+                          <td><SeverityBadge severity={evt.severity} /></td>
+                          <td className="mono" style={{ fontWeight: 700, color: risk >= 80 ? 'var(--sev-critical)' : 'var(--text-primary)' }}>
+                            {risk !== undefined ? `${risk}/100` : '—'}
+                          </td>
+                          <td className="mono">{evt.method} {truncate(evt.path || evt.target, 34)}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className="btn btn-sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setSelectedId(evt.event_id);
+                              }}
+                            >
+                              <Eye size={13} /> Inspect
+                            </button>
+                          </td>
+                        </tr>
                       );
                     })}
                   </tbody>

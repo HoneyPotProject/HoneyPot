@@ -95,6 +95,12 @@ _DETECTOR_MITRE_OVERRIDES: dict[str, MitreTechnique] = {
         tactic="Credential Access",
         summary="Attacker interacted with or replayed planted decoy canary bait",
     ),
+    "vpn_evasion_correlator": MitreTechnique(
+        technique_id="T1090",
+        technique_name="Proxy / Multi-Hop VPN Evasion",
+        tactic="Command and Control",
+        summary="Matching client fingerprint or decoy trap cookie replayed across rotating IPs",
+    ),
 }
 
 

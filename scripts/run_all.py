@@ -44,17 +44,31 @@ def _free_ports_windows(ports: list[int]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Start HoneyPot listener + Galaxy Solar dashboard/API")
+    parser = argparse.ArgumentParser(description="Start HoneyPot listener + Onyx dashboard/API")
     parser.add_argument(
         "--replace",
         action="store_true",
         help="Stop any existing local process listening on the HoneyPot/API ports before starting",
+    )
+    parser.add_argument(
+        "--public",
+        action="store_true",
+        help="Bind the attacker-facing HoneyPort on 0.0.0.0 so LAN/external callers can enter (Dashboard stays 127.0.0.1)",
+    )
+    parser.add_argument(
+        "--single-port",
+        action="store_true",
+        help="Open strictly 1 attacker entry HoneyPort (HTTP :8080) and disable secondary TCP decoy ports",
     )
     args = parser.parse_args()
 
     env = os.environ.copy()
     existing_pp = env.get("PYTHONPATH", "")
     env["PYTHONPATH"] = f"{ROOT}{os.pathsep}{existing_pp}" if existing_pp else str(ROOT)
+    if args.public:
+        env["HONEYPOT_HOST"] = "0.0.0.0"
+    if args.single_port:
+        env["ENABLE_DECOY_PORTS"] = "false"
 
     mgmt_host = env.get("MANAGEMENT_HOST", settings.MANAGEMENT_HOST)
     mgmt_port = int(env.get("MANAGEMENT_PORT", str(settings.MANAGEMENT_PORT)))
@@ -113,8 +127,15 @@ def main() -> None:
     )
 
     print("HoneyGrid running:")
-    print(f"  Dashboard & API : http://{mgmt_host}:{mgmt_port}")
-    print(f"  Honeypot HTTP   : http://{hp_host}:{hp_port}")
+    print(f"  Dashboard & API : http://{mgmt_host}:{mgmt_port} (Protected)")
+    if hp_host == "0.0.0.0":
+        try:
+            lan_ip = socket.gethostbyname(socket.gethostname())
+        except OSError:
+            lan_ip = "0.0.0.0"
+        print(f"  Open HoneyPort  : http://0.0.0.0:{hp_port} (LAN Entry: http://{lan_ip}:{hp_port})")
+    else:
+        print(f"  Open HoneyPort  : http://{hp_host}:{hp_port}")
     if decoy_enabled:
         print(f"  HoneyPorts TCP  : {', '.join(str(p) for p in decoy_ports)}")
 

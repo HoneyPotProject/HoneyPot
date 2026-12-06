@@ -49,6 +49,7 @@ class SimulateIn(BaseModel):
         "ssrf",
         "ssti",
         "api_abuse",
+        "vpn_evasion",
         "injection",
         "traversal",
         "command",
@@ -149,6 +150,8 @@ async def _collect_status(db: AsyncSession | None = None) -> dict:
 
     if embedded_running:
         honeypot_running = True
+        honeypot_host = settings.HONEYPOT_HOST
+        honeypot_port = settings.HONEYPOT_PORT
         decoy_monitor_running = bool(_connection_monitor is not None and _connection_monitor.running)
         active_decoy_ports = _connection_monitor.active_ports if _connection_monitor is not None else list(DECOY_PORTS)
         queue_depth = engine_adapter.queue_depth
@@ -160,6 +163,8 @@ async def _collect_status(db: AsyncSession | None = None) -> dict:
         uptime_seconds = engine_adapter.uptime_seconds
     elif external is not None:
         honeypot_running = True
+        honeypot_host = str(external.get("honeypot_host") or settings.HONEYPOT_HOST)
+        honeypot_port = int(external.get("honeypot_port") or settings.HONEYPOT_PORT)
         decoy_monitor_running = bool(external.get("decoy_monitor_running", False))
         active_decoy_ports = external.get("decoy_ports") or list(DECOY_PORTS)
         queue_depth = int(external.get("queue_depth", 0))
@@ -171,6 +176,8 @@ async def _collect_status(db: AsyncSession | None = None) -> dict:
         uptime_seconds = float(external.get("uptime_seconds", engine_adapter.uptime_seconds))
     else:
         honeypot_running = False
+        honeypot_host = settings.HONEYPOT_HOST
+        honeypot_port = settings.HONEYPOT_PORT
         decoy_monitor_running = False
         active_decoy_ports = list(DECOY_PORTS)
         queue_depth = engine_adapter.queue_depth
@@ -185,6 +192,8 @@ async def _collect_status(db: AsyncSession | None = None) -> dict:
         "backend_status": "healthy",
         "engine_running": engine_running and honeypot_running,
         "honeypot_running": honeypot_running,
+        "honeypot_host": honeypot_host,
+        "open_entry_mode": "Public / LAN (0.0.0.0)" if honeypot_host == "0.0.0.0" else "Localhost Lab (127.0.0.1)",
         "decoy_ports_enabled": bool(settings.ENABLE_DECOY_PORTS),
         "decoy_monitor_running": decoy_monitor_running,
         "decoy_ports": active_decoy_ports,
@@ -197,7 +206,7 @@ async def _collect_status(db: AsyncSession | None = None) -> dict:
         "last_processed_event": last_processed_event,
         "ws_connections": ws_manager.connection_count,
         "uptime_seconds": uptime_seconds,
-        "honeypot_port": settings.HONEYPOT_PORT,
+        "honeypot_port": honeypot_port,
         "engine_limits": {
             "max_body_bytes": _engine_config.max_body_bytes,
             "max_header_bytes": _engine_config.max_header_bytes,

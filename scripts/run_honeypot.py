@@ -54,6 +54,8 @@ def _write_status(
             "updated_at": time.time(),
             "pid": os.getpid(),
             "honeypot_running": running and server.running,
+            "honeypot_host": os.getenv("HONEYPOT_HOST", settings.HONEYPOT_HOST),
+            "honeypot_port": int(os.getenv("HONEYPOT_PORT", str(settings.HONEYPOT_PORT))),
             "decoy_monitor_running": bool(running and monitor is not None and monitor.running),
             "decoy_ports": monitor.active_ports if monitor is not None else list(DECOY_PORTS),
             "honeyports": monitor.port_states if monitor is not None else [],

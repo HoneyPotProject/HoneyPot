@@ -70,6 +70,9 @@ def assess_threat_intel(
     obfuscation_techniques: list[str],
     trap_cookie_reused: bool = False,
     decoy_lure: str = "",
+    ip_rotation_detected: bool = False,
+    vpn_likelihood: str = "LOW",
+    header_leaked_ips: list[str] | None = None,
 ) -> dict:
     """Compute composite 0-100 risk score, grade, kill-chain stage, and defensive IOC tags."""
     max_sev_weight = max((_SEVERITY_WEIGHTS.get(r.severity, 12) for r in results), default=8)
@@ -79,10 +82,11 @@ def assess_threat_intel(
     behavior_contrib = round(min(max(behavior_score, 0), 100) * 0.2)
     auto_contrib = round(min(max(automation_score, 0.0), 1.0) * 10)
     canary_bonus = 18 if (trap_cookie_reused or any(r.detector == "honeytoken_canary" for r in results)) else 0
+    vpn_bonus = (12 if ip_rotation_detected else 0) + (5 if vpn_likelihood == "HIGH" else 0)
 
     risk_score = min(
         100,
-        max_sev_weight + multi_vector_bonus + obf_bonus + behavior_contrib + auto_contrib + canary_bonus,
+        max_sev_weight + multi_vector_bonus + obf_bonus + behavior_contrib + auto_contrib + canary_bonus + vpn_bonus,
     )
     if risk_score >= 85:
         risk_grade = "CRITICAL"
@@ -106,6 +110,12 @@ def assess_threat_intel(
         ioc_tags.append("evasion_encoding")
     if trap_cookie_reused:
         ioc_tags.append("trap_cookie_replay")
+    if ip_rotation_detected:
+        ioc_tags.append("vpn_ip_rotation")
+    if vpn_likelihood in ("HIGH", "MEDIUM"):
+        ioc_tags.append(f"proxy_mask:{vpn_likelihood.lower()}")
+    if header_leaked_ips:
+        ioc_tags.append("internal_ip_leak")
     if any(r.detector == "honeytoken_canary" for r in results):
         ioc_tags.append("canary_bait_touched")
     if any(r.detector == "ssrf_cloud_metadata" for r in results):

@@ -80,6 +80,8 @@ async def get_defense_overview(
                 "kill_chain_stage": meta.get("kill_chain_stage") or "Reconnaissance",
                 "behavior_score": meta.get("behavior_score"),
                 "client_tool_hint": meta.get("client_tool_hint", ""),
+                "actor_fingerprint": meta.get("actor_fingerprint", ""),
+                "vpn_likelihood": meta.get("vpn_proxy_likelihood", "LOW"),
                 "watchlist_flag": flag,
                 "watchlist_note": flag_info.get("note", ""),
                 "last_seen": row.last_seen,

@@ -1,6 +1,7 @@
 import asyncio
 
 from engine.analyzers.client_profiler import profile_client
+from engine.analyzers.vpn_evasion import CrossIpCorrelator, analyze_vpn_and_proxy
 from engine.collectors.request_collector import build_context
 from engine.core.config import EngineConfig
 from engine.core.detection import AttackCategory
@@ -180,3 +181,47 @@ def test_honeyport_tls_sni_and_protocol_extraction():
 
     spec = HoneyPortSpec(port=6380, service_name="redis-decoy", protocol_preset="redis", tarpit_ms=100)
     assert spec.port == 6380
+
+
+def test_vpn_evasion_cross_ip_rotation_and_private_leak():
+    correlator = CrossIpCorrelator()
+    hdrs1 = {
+        "host": "localhost",
+        "user-agent": "Mozilla/5.0 Firefox/120.0",
+        "accept-language": "en-US",
+        "via": "1.1 privoxy-exit",
+        "x-forwarded-for": "192.168.1.44, 198.51.100.88",
+        "cookie": "hp_decoy_sid=decoytrap999",
+    }
+    ctx1 = build_context(source_ip="198.51.100.10", method="GET", target="/", headers=hdrs1, body=b"")
+    meta1 = analyze_vpn_and_proxy(
+        ctx1,
+        raw_headers=hdrs1,
+        header_order=list(hdrs1.keys()),
+        http_version="HTTP/1.1",
+        client_tool_hint="browser-ua",
+        correlator=correlator,
+    )
+    assert meta1["actor_fingerprint"].startswith("fp:")
+    assert "192.168.1.44" in meta1["header_leaked_ips"]
+    assert meta1["ip_rotation_detected"] is False
+
+    # Same actor rotates to a second VPN exit IP while keeping fingerprint + trap cookie
+    hdrs2 = {
+        "host": "localhost",
+        "user-agent": "Mozilla/5.0 Firefox/120.0",
+        "accept-language": "en-US",
+        "cookie": "hp_decoy_sid=decoytrap999",
+    }
+    ctx2 = build_context(source_ip="203.0.113.55", method="GET", target="/console", headers=hdrs2, body=b"")
+    meta2 = analyze_vpn_and_proxy(
+        ctx2,
+        raw_headers=hdrs2,
+        header_order=list(hdrs1.keys()),
+        http_version="HTTP/1.1",
+        client_tool_hint="browser-ua",
+        correlator=correlator,
+    )
+    assert meta2["ip_rotation_detected"] is True
+    assert meta2["vpn_proxy_likelihood"] == "HIGH"
+    assert set(meta2["linked_ips"]) == {"198.51.100.10", "203.0.113.55"}

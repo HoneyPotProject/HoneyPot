@@ -57,6 +57,8 @@ def _decode_source(row, meta: dict | None = None, flag_info: dict | None = None)
         "latest_risk_score": meta.get("risk_score"),
         "latest_risk_grade": meta.get("risk_grade", ""),
         "latest_kill_chain_stage": meta.get("kill_chain_stage", ""),
+        "latest_actor_fingerprint": meta.get("actor_fingerprint", ""),
+        "latest_vpn_likelihood": meta.get("vpn_proxy_likelihood", "LOW"),
         "latest_client_class": meta.get("client_class", ""),
         "latest_tool_hint": meta.get("client_tool_hint", ""),
         "latest_source_port": meta.get("source_port"),

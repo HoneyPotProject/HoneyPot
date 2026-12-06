@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   Target,
 } from 'lucide-react';
-import { attackersApi, defenseApi } from '../services/api';
+import { attackersApi, defenseApi, statisticsApi } from '../services/api';
 import { useToast } from '../hooks/useToast';
 import { formatCategory, formatRelativeTime, truncate } from '../utils/formatters';
 import { StatCard } from '../components/common/StatCard';
@@ -29,7 +29,7 @@ const FLAG_STYLES = {
 export function DefensePage() {
   const { pushToast } = useToast();
   const [refreshing, setRefreshing] = useState(false);
-  const [state, setState] = useState({ overview: null, iocs: null, loading: true, error: '' });
+  const [state, setState] = useState({ overview: null, iocs: null, forensics: null, loading: true, error: '' });
   const [fwFormat, setFwFormat] = useState('iptables');
   const [fwText, setFwText] = useState('');
   const [minRisk, setMinRisk] = useState(70);
@@ -42,12 +42,13 @@ export function DefensePage() {
     async (notify = false, targetFmt = fwFormat) => {
       setRefreshing(true);
       try {
-        const [overview, iocs, fw] = await Promise.all([
+        const [overview, iocs, fw, forensics] = await Promise.all([
           defenseApi.overview(),
           defenseApi.iocs(300),
           defenseApi.firewallExport(targetFmt, true),
+          statisticsApi.forensics(250).catch(() => null),
         ]);
-        setState({ overview, iocs, loading: false, error: '' });
+        setState({ overview, iocs, forensics, loading: false, error: '' });
         setFwText(typeof fw === 'string' ? fw : JSON.stringify(fw, null, 2));
         if (notify) pushToast({ type: 'success', title: 'Defense & IOC feed refreshed' });
       } catch (err) {
@@ -67,10 +68,11 @@ export function DefensePage() {
       defenseApi.overview(),
       defenseApi.iocs(300),
       defenseApi.firewallExport('iptables', true),
+      statisticsApi.forensics(250).catch(() => null),
     ])
-      .then(([overview, iocs, fw]) => {
+      .then(([overview, iocs, fw, forensics]) => {
         if (!active) return;
-        setState({ overview, iocs, loading: false, error: '' });
+        setState({ overview, iocs, forensics, loading: false, error: '' });
         setFwText(typeof fw === 'string' ? fw : JSON.stringify(fw, null, 2));
       })
       .catch((err) => {
@@ -281,6 +283,7 @@ export function DefensePage() {
                       <th>Observed IP</th>
                       <th>Risk Score</th>
                       <th>Kill-Chain Stage</th>
+                      <th>Actor FP / VPN</th>
                       <th>Tool / Hint</th>
                       <th>Last Vector</th>
                       <th>Events</th>
@@ -305,6 +308,14 @@ export function DefensePage() {
                           </td>
                           <td className="mono" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                             {row.kill_chain_stage}
+                          </td>
+                          <td className="mono" style={{ fontSize: '0.74rem' }}>
+                            <span style={{ color: 'var(--accent-emerald)' }}>{row.actor_fingerprint || '—'}</span>
+                            {row.vpn_likelihood && row.vpn_likelihood !== 'LOW' && (
+                              <span className="badge mono" style={{ marginLeft: 5, background: 'var(--sev-high-bg)', color: 'var(--sev-high)', border: '1px solid var(--sev-high-border)', fontSize: '0.62rem' }}>
+                                {row.vpn_likelihood} VPN
+                              </span>
+                            )}
                           </td>
                           <td className="mono" style={{ fontSize: '0.78rem' }}>{truncate(row.client_tool_hint || '—', 22)}</td>
                           <td>{formatCategory(row.last_category)}</td>
@@ -338,6 +349,47 @@ export function DefensePage() {
               </div>
             )}
           </div>
+
+          {/* VPN / Proxy Evasion & Cross-IP Fingerprint Clusters */}
+          {state.forensics && (
+            <div className="panel">
+              <div className="panel-header">
+                <span className="panel-title">
+                  <ShieldCheck size={15} style={{ color: 'var(--accent-emerald)' }} /> VPN / Proxy Masking &amp; Cross-IP Fingerprint Clusters
+                </span>
+                <span className="hud-tag">
+                  VPN EVENTS: {state.forensics.vpn_evasion_events ?? 0} · IP ROTATIONS: {state.forensics.ip_rotation_events ?? 0}
+                </span>
+              </div>
+              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                  Because attackers behind VPNs or Tor appear with a masked exit IP, HoneyGrid correlates requests by <strong style={{ color: 'var(--text-primary)' }}>non-IP HTTP header stack fingerprints</strong>, tracks <strong style={{ color: 'var(--text-primary)' }}>decoy trap cookies across IP switches</strong>, and flags any leaked RFC1918 proxy headers.
+                </div>
+                {(state.forensics.actor_clusters || []).length === 0 ? (
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>No actor clusters sampled yet.</div>
+                ) : (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '0.55rem' }}>
+                    {state.forensics.actor_clusters.slice(0, 6).map((cl) => (
+                      <div key={cl.actor_fingerprint} style={{ padding: '0.58rem 0.72rem', borderRadius: 8, background: '#070709', border: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span className="mono" style={{ color: 'var(--accent-emerald)', fontWeight: 700, fontSize: '0.78rem' }}>{cl.actor_fingerprint}</span>
+                          <span className="badge mono" style={{ background: cl.distinct_ips > 1 ? 'var(--sev-critical-bg)' : '#111116', color: cl.distinct_ips > 1 ? 'var(--sev-critical)' : 'var(--text-secondary)', fontSize: '0.64rem' }}>
+                            {cl.distinct_ips} IP(s) · {cl.vpn_likelihood} VPN
+                          </span>
+                        </div>
+                        <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                          IPs: {(cl.ips || []).join(', ')}
+                        </div>
+                        <div className="mono" style={{ fontSize: '0.72rem', color: 'var(--accent-cyan)' }}>
+                          Tools: {(cl.tools || []).join(', ') || 'client'} · {cl.event_count} hits
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Deduplicated IOC Feed */}
           {iocs && (

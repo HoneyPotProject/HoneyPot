@@ -19,14 +19,14 @@ import { useToast } from '../../hooks/useToast';
 import { HexLogo } from '../common/HexLogo';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Command Deck', icon: LayoutDashboard },
-  { to: '/honeyports', label: 'HoneyPorts Studio', icon: Network },
-  { to: '/live', label: 'Live Feed', icon: Radio, showLiveCount: true },
-  { to: '/defense', label: 'Active Defense', icon: ShieldAlert },
+  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/honeyports', label: 'HoneyPorts', icon: Network },
+  { to: '/live', label: 'Live Stream', icon: Radio, showLiveCount: true },
+  { to: '/defense', label: 'Defense & VPN', icon: ShieldAlert },
   { to: '/events', label: 'Events', icon: Search },
-  { to: '/attackers', label: 'Sources', icon: Users },
+  { to: '/attackers', label: 'Attackers', icon: Users },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/system', label: 'Detectors', icon: Cpu },
+  { to: '/system', label: 'System', icon: Cpu },
 ];
 
 export function AppShell({ children }) {

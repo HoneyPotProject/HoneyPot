@@ -122,6 +122,30 @@ SCENARIOS: dict[str, list[bytes]] = {
             b"Content-Length: 47\r\n\r\nfile=..%2f..%2fetc/passwd&cmd=%3Bid%3Bwhoami"
         ),
     ],
+    "vpn_evasion": [
+        (
+            b"GET /console HTTP/1.1\r\nHost: localhost\r\n"
+            b"User-Agent: Mozilla/5.0 (Windows NT 10.0; rv:120.0) Gecko/20100101 Firefox/120.0\r\n"
+            b"Accept-Language: en-US,en;q=0.5\r\n"
+            b"Via: 1.1 privoxy-exit-04\r\n"
+            b"X-Forwarded-For: 192.168.1.44, 198.51.100.88\r\n\r\n"
+        ),
+        (
+            b"POST /console HTTP/1.1\r\nHost: localhost\r\n"
+            b"User-Agent: Mozilla/5.0 (Windows NT 10.0; rv:120.0) Gecko/20100101 Firefox/120.0\r\n"
+            b"Accept-Language: en-US,en;q=0.5\r\n"
+            b"Forwarded: for=10.8.0.14;proto=https;by=203.0.113.99\r\n"
+            b"Content-Type: application/x-www-form-urlencoded\r\nContent-Length: 14\r\n\r\ncmd=;id;whoami"
+        ),
+        (
+            b"GET /search?q=1'+OR+1%3D1-- HTTP/1.1\r\nHost: localhost\r\n"
+            b"User-Agent: Mozilla/5.0 (Windows NT 10.0; rv:120.0) Gecko/20100101 Firefox/120.0\r\n"
+            b"Accept-Language: en-US,en;q=0.5\r\n"
+            b"X-Real-IP: 185.220.101.42\r\n"
+            b"Via: 1.1 tor-relay-exit\r\n"
+            b"Cookie: hp_decoy_sid=vpn_rotated_session_01\r\n\r\n"
+        ),
+    ],
     "normal": [
         b"GET / HTTP/1.1\r\nHost: localhost\r\nUser-Agent: Mozilla/5.0\r\n\r\n",
         b"GET /search?q=select+a+laptop HTTP/1.1\r\nHost: localhost\r\nUser-Agent: Mozilla/5.0\r\n\r\n",
@@ -319,6 +343,7 @@ def run_scenario(
                 "endpoint",
                 "suspicious",
                 "multivector",
+                "vpn_evasion",
                 "normal",
             ]
         else:

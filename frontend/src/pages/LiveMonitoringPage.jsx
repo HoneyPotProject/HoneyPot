@@ -4,7 +4,6 @@ import { useStream } from '../hooks/useStream';
 import { useToast } from '../hooks/useToast';
 import { ALL_ATTACK_CATEGORIES, formatCategory, formatTimestamp, getBehaviorBand, truncate } from '../utils/formatters';
 import { CategoryBadge } from '../components/common/CategoryBadge';
-import { LabProbeRunner } from '../components/common/LabProbeRunner';
 import { SeverityBadge } from '../components/common/SeverityBadge';
 import { EmptyView } from '../components/common/StateViews';
 import { EventDetailDrawer } from '../components/events/EventDetailDrawer';
@@ -95,8 +94,6 @@ export function LiveMonitoringPage() {
           </button>
         </div>
       </div>
-
-      <LabProbeRunner compact />
 
       <div className="panel">
         {visible.length === 0 ? (

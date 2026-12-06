@@ -281,6 +281,30 @@ export function AttackerDetailPage() {
                     </div>
                   </div>
                 )}
+                {(state.summary.dossier.actor_fingerprints || []).length > 0 && (
+                  <div>
+                    <div className="hud-tag" style={{ marginBottom: 4, color: 'var(--accent-emerald)' }}>
+                      IP-Independent Actor Fingerprints &amp; VPN Correlation
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                      {state.summary.dossier.actor_fingerprints.map((fp) => (
+                        <span key={fp.fingerprint} className="badge mono" style={{ background: 'var(--accent-emerald-soft)', color: 'var(--accent-emerald)', border: '1px solid rgba(16,185,129,0.35)', textTransform: 'none' }}>
+                          {fp.fingerprint} ({fp.count}x)
+                        </span>
+                      ))}
+                      {(state.summary.dossier.header_leaked_ips || []).map((lip) => (
+                        <span key={lip} className="badge mono" style={{ background: 'var(--sev-critical-bg)', color: '#fecdd3', border: '1px solid var(--sev-critical-border)', textTransform: 'none' }}>
+                          leaked: {lip}
+                        </span>
+                      ))}
+                      {(state.summary.dossier.linked_vpn_ips || []).map((vip) => (
+                        <span key={vip} className="badge mono" style={{ background: 'var(--sev-high-bg)', color: 'var(--sev-high)', border: '1px solid var(--sev-high-border)', textTransform: 'none' }}>
+                          rotated_ip: {vip}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>

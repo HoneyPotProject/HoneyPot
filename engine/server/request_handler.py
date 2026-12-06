@@ -1,9 +1,11 @@
 """Strict HTTP/1.1 request parser -> collector -> engine -> analyzers -> processor -> simulator."""
 
 import html
+import time
 
 from engine.analyzers.automation import AutomationAnalyzer
 from engine.analyzers.behavior import BehaviorAnalyzer
+from engine.analyzers.client_profiler import profile_client
 from engine.analyzers.session_analyzer import SessionAnalyzer
 from engine.collectors.request_collector import build_context
 from engine.core.config import EngineConfig
@@ -46,6 +48,12 @@ def _parse_raw_http(raw: bytes, config: EngineConfig) -> tuple[str, str, dict[st
     return method, target, headers, body[: config.max_body_bytes]
 
 
+def _extract_http_version(raw: bytes) -> str:
+    head, _, _ = raw.partition(b"\r\n")
+    parts = head.decode("latin-1", errors="replace").strip().split(" ")
+    return parts[2][:20] if len(parts) >= 3 else "HTTP/0.9"
+
+
 class RequestHandler:
     """Handles a single raw HTTP request safely end-to-end."""
 
@@ -67,8 +75,10 @@ class RequestHandler:
         self._automation_analyzer = automation_analyzer or AutomationAnalyzer(self._config)
         self._session_analyzer = session_analyzer or SessionAnalyzer(self._config)
 
-    async def handle(self, raw: bytes, source_ip: str) -> bytes:
+    async def handle(self, raw: bytes, source_ip: str, *, source_port: int | None = None) -> bytes:
+        started = time.perf_counter()
         method, target, headers, body = _parse_raw_http(raw, self._config)
+        http_version = _extract_http_version(raw)
         ctx = build_context(
             source_ip=source_ip,
             method=method,
@@ -82,6 +92,8 @@ class RequestHandler:
         automation_score = self._automation_analyzer.score(ctx)
         session = self._session_analyzer.record(ctx.source_ip, ctx.timestamp.timestamp())
         sim_response = self._simulator.build_response(ctx.method, ctx.path)
+        client_meta = profile_client(ctx, raw_target=target, automation_score=automation_score)
+        elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
         ip_scope = (
             "loopback"
             if is_loopback(ctx.source_ip)
@@ -105,6 +117,10 @@ class RequestHandler:
             "automation_score": automation_score,
             "session_request_count": session.request_count,
             "ip_scope": ip_scope,
+            "source_port": source_port,
+            "http_version": http_version,
+            "raw_request_bytes": len(raw),
+            "processing_ms": elapsed_ms,
             "user_agent": ctx.headers.get("user-agent", "")[:200],
             "host": ctx.headers.get("host", "")[:120],
             "referer": ctx.headers.get("referer", "")[:200],
@@ -136,6 +152,7 @@ class RequestHandler:
                 }
                 for r in results
             ],
+            **client_meta,
         }
         await self._processor.process(ctx, results, metadata=metadata)
         return sim_response.to_bytes()

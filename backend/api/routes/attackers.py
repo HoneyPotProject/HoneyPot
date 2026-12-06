@@ -54,6 +54,10 @@ def _decode_source(row, meta: dict | None = None, flag_info: dict | None = None)
         "latest_behavior_score": behavior_score,
         "behavior_band": _behavior_band(behavior_score),
         "latest_automation_score": automation_score,
+        "latest_client_class": meta.get("client_class", ""),
+        "latest_tool_hint": meta.get("client_tool_hint", ""),
+        "latest_source_port": meta.get("source_port"),
+        "ip_scope": meta.get("ip_scope", "unknown"),
         "watchlist_flag": flag_info.get("flag", "none"),
         "watchlist_note": flag_info.get("note", ""),
     }
@@ -92,7 +96,9 @@ async def get_attacker(
         raise HTTPException(status_code=404, detail="Source IP not found")
     meta_map = await SourceRepository.latest_metadata_by_ips(db, [ip])
     flag_map = await SourceRepository.get_ip_flags(db, [ip])
-    return _decode_source(row, meta_map.get(ip), flag_map.get(ip))
+    payload = _decode_source(row, meta_map.get(ip), flag_map.get(ip))
+    payload["dossier"] = await SourceRepository.build_source_dossier(db, ip)
+    return payload
 
 
 @router.post("/api/attackers/{source_ip}/flag", tags=["Sources"])

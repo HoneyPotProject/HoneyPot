@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Info, RefreshCw, Search } from 'lucide-react';
 import { attackersApi } from '../services/api';
 import { useToast } from '../hooks/useToast';
-import { formatCategory, formatRelativeTime, formatTimestamp, getBehaviorBand } from '../utils/formatters';
+import { formatRelativeTime, getBehaviorBand } from '../utils/formatters';
 import { CategoryBadge } from '../components/common/CategoryBadge';
 import { EmptyView, ErrorView, LoadingPanel } from '../components/common/StateViews';
 
@@ -101,18 +101,16 @@ export function AttackersPage() {
                     <tr>
                       <th>Observed Source IP</th>
                       <th>Watchlist</th>
+                      <th>Client Profile</th>
                       <th>Events</th>
                       <th>Behaviour Score</th>
                       <th>Automation</th>
                       <th>Latest Category</th>
-                      <th>Categories Observed</th>
-                      <th>First Seen</th>
                       <th>Last Seen</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filtered.map((src) => {
-                      const cats = Object.keys(src.category_counts || {});
                       const band = getBehaviorBand(src.latest_behavior_score);
                       const autoPct =
                         src.latest_automation_score !== null && src.latest_automation_score !== undefined
@@ -126,7 +124,7 @@ export function AttackersPage() {
                           onClick={() => navigate(`/attackers/${encodeURIComponent(src.source_ip)}`)}
                         >
                           <td className="mono" style={{ fontWeight: 600, color: 'var(--accent-primary)' }}>
-                            {src.source_ip}
+                            {src.source_ip}{src.latest_source_port ? `:${src.latest_source_port}` : ''}
                           </td>
                           <td>
                             {flag !== 'none' ? (
@@ -144,6 +142,14 @@ export function AttackersPage() {
                               <span style={{ color: 'var(--text-muted)', fontSize: '0.75rem' }}>—</span>
                             )}
                           </td>
+                          <td style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+                            {src.latest_client_class || '—'}
+                            {src.latest_tool_hint ? (
+                              <span className="mono" style={{ color: 'var(--accent-cyan)', marginLeft: 5 }}>
+                                ({src.latest_tool_hint})
+                              </span>
+                            ) : null}
+                          </td>
                           <td className="mono" style={{ fontWeight: 700 }}>{src.total_events}</td>
                           <td className="mono" style={{ color: band.color, fontWeight: 600 }}>
                             {src.latest_behavior_score !== null && src.latest_behavior_score !== undefined
@@ -157,12 +163,6 @@ export function AttackersPage() {
                             ) : (
                               '—'
                             )}
-                          </td>
-                          <td style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
-                            {cats.map((c) => formatCategory(c)).join(', ') || '—'}
-                          </td>
-                          <td className="mono" style={{ color: 'var(--text-secondary)' }}>
-                            {formatTimestamp(src.first_seen)}
                           </td>
                           <td className="mono" style={{ color: 'var(--text-secondary)' }}>
                             {formatRelativeTime(src.last_seen)}

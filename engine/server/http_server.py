@@ -33,6 +33,7 @@ class HoneypotHTTPServer:
         async with self._semaphore:
             peer = writer.get_extra_info("peername")
             source_ip = peer[0] if peer else "127.0.0.1"
+            source_port = peer[1] if peer and len(peer) > 1 else None
             try:
                 max_bytes = self._config.max_header_bytes + self._config.max_body_bytes + 4096
                 raw = await asyncio.wait_for(
@@ -40,7 +41,7 @@ class HoneypotHTTPServer:
                     timeout=self._config.request_timeout_seconds,
                 )
                 if raw:
-                    response = await self._handler.handle(raw, source_ip)
+                    response = await self._handler.handle(raw, source_ip, source_port=source_port)
                     writer.write(response)
                     await writer.drain()
             except TimeoutError:

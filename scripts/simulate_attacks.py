@@ -1,4 +1,4 @@
-"""Sends harmless test payloads to your local honeypot only, grouped by named scenarios."""
+"""Sends harmless multi-type attack scenarios to your local honeypot only."""
 
 from __future__ import annotations
 
@@ -10,63 +10,170 @@ LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 SCENARIOS: dict[str, list[bytes]] = {
     "directory": [
-        b"GET /.env HTTP/1.1\r\nHost: localhost\r\n\r\n",
-        b"GET /.git/config HTTP/1.1\r\nHost: localhost\r\n\r\n",
-        b"GET /wp-admin HTTP/1.1\r\nHost: localhost\r\n\r\n",
-        b"GET /phpmyadmin HTTP/1.1\r\nHost: localhost\r\n\r\n",
+        b"GET /robots.txt HTTP/1.1\r\nHost: localhost\r\nUser-Agent: DirBuster-1.0\r\n\r\n",
+        b"GET /.env HTTP/1.1\r\nHost: localhost\r\nUser-Agent: gobuster/3.6\r\n\r\n",
+        b"GET /.git/config HTTP/1.1\r\nHost: localhost\r\nUser-Agent: nuclei/3.2\r\n\r\n",
+        b"GET /.git/HEAD HTTP/1.1\r\nHost: localhost\r\nUser-Agent: ffuf/v2.1\r\n\r\n",
+        b"GET /backup.zip HTTP/1.1\r\nHost: localhost\r\nUser-Agent: curl/8.5\r\n\r\n",
+        b"GET /wp-admin HTTP/1.1\r\nHost: localhost\r\nUser-Agent: wpscan/3.8\r\n\r\n",
+        b"GET /phpmyadmin HTTP/1.1\r\nHost: localhost\r\nUser-Agent: Nikto/2.5.0\r\n\r\n",
+        b"GET /admin/config HTTP/1.1\r\nHost: localhost\r\nUser-Agent: python-requests/2.31\r\n\r\n",
     ],
-    "injection": [
-        b"GET /search?q=1'+OR+1%3D1-- HTTP/1.1\r\nHost: localhost\r\n\r\n",
-        b"GET /search?q=1'+UNION+SELECT+username,password+FROM+users-- HTTP/1.1\r\nHost: localhost\r\n\r\n",
-        b"GET /q?x=%3Cscript%3Ealert(1)%3C/script%3E HTTP/1.1\r\nHost: localhost\r\n\r\n",
-        b"GET /profile?bio=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E HTTP/1.1\r\nHost: localhost\r\n\r\n",
+    "sqli": [
+        b"GET /search?q=1'+OR+1%3D1-- HTTP/1.1\r\nHost: localhost\r\nUser-Agent: sqlmap/1.8\r\nX-Forwarded-For: 198.51.100.42\r\n\r\n",
+        b"GET /users?id=1'+UNION+SELECT+username,password+FROM+users-- HTTP/1.1\r\nHost: localhost\r\nUser-Agent: sqlmap/1.8\r\n\r\n",
+        b"GET /items?q=1%2527%2520OR%25201%253D1-- HTTP/1.1\r\nHost: localhost\r\nUser-Agent: python-httpx/0.27\r\n\r\n",
+        b"GET /orders?sort=1%20UnIoN/**/SeLeCt%201,2,3-- HTTP/1.1\r\nHost: localhost\r\nUser-Agent: sqlmap/1.8\r\n\r\n",
+        b"GET /reports?id=1+AND+SLEEP(5) HTTP/1.1\r\nHost: localhost\r\nUser-Agent: sqlmap/1.8\r\n\r\n",
+        b"GET /records?id=1;+DROP+TABLE+users HTTP/1.1\r\nHost: localhost\r\nUser-Agent: curl/8.5\r\n\r\n",
+        (
+            b"POST /search HTTP/1.1\r\nHost: localhost\r\nUser-Agent: sqlmap/1.8\r\n"
+            b"Content-Type: application/x-www-form-urlencoded\r\nContent-Length: 14\r\n\r\nq=1'+or+1%3D1-"
+        ),
+    ],
+    "xss": [
+        b"GET /q?x=%3Cscript%3Ealert(1)%3C/script%3E HTTP/1.1\r\nHost: localhost\r\nUser-Agent: Mozilla/5.0\r\n\r\n",
+        b"GET /profile?bio=%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E HTTP/1.1\r\nHost: localhost\r\nUser-Agent: nuclei/3.2\r\n\r\n",
+        b"GET /widget?svg=%3Csvg%20onload%3Dalert(1)%3E HTTP/1.1\r\nHost: localhost\r\nUser-Agent: Mozilla/5.0\r\n\r\n",
+        b"GET /redirect?next=javascript:alert(document.domain) HTTP/1.1\r\nHost: localhost\r\nUser-Agent: curl/8.5\r\n\r\n",
+        b"GET /q?x=%253CScRiPt%253Eprompt(1)%253C/ScRiPt%253E HTTP/1.1\r\nHost: localhost\r\nUser-Agent: python-requests/2.31\r\n\r\n",
+        b"GET /comment?msg=%26lt;script%26gt;alert(1)%26lt;/script%26gt; HTTP/1.1\r\nHost: localhost\r\nReferer: https://evil.example/%3Cscript%3E\r\n\r\n",
     ],
     "traversal": [
-        b"GET /static/..%2f..%2fetc/passwd HTTP/1.1\r\nHost: localhost\r\n\r\n",
-        b"GET /download?file=..%252f..%252fwindows%252fwin.ini HTTP/1.1\r\nHost: localhost\r\n\r\n",
+        b"GET /static/..%2f..%2fetc/passwd HTTP/1.1\r\nHost: localhost\r\nUser-Agent: curl/8.5\r\n\r\n",
+        b"GET /download?file=..%252f..%252fwindows%252fwin.ini HTTP/1.1\r\nHost: localhost\r\nUser-Agent: python-requests/2.31\r\n\r\n",
+        b"GET /view?p=....//....//etc/shadow HTTP/1.1\r\nHost: localhost\r\nUser-Agent: nuclei/3.2\r\n\r\n",
+        b"GET /debug?proc=/proc/self/environ HTTP/1.1\r\nHost: localhost\r\nUser-Agent: wfuzz/3.1\r\n\r\n",
     ],
     "command": [
-        b"GET /run?cmd=%3Bid%3Bcat+/etc/passwd HTTP/1.1\r\nHost: localhost\r\n\r\n",
-        b"GET /ping?host=127.0.0.1+%26%26+whoami HTTP/1.1\r\nHost: localhost\r\n\r\n",
+        b"GET /run?cmd=%3Bid%3Bcat+/etc/passwd HTTP/1.1\r\nHost: localhost\r\nUser-Agent: curl/8.5\r\n\r\n",
+        b"GET /ping?host=127.0.0.1+%26%26+whoami HTTP/1.1\r\nHost: localhost\r\nUser-Agent: python-requests/2.31\r\n\r\n",
+        b"GET /diag?arg=%60id%60 HTTP/1.1\r\nHost: localhost\r\nUser-Agent: Go-http-client/2.0\r\n\r\n",
+        b"GET /shell?exec=$(uname%20-a) HTTP/1.1\r\nHost: localhost\r\nUser-Agent: nuclei/3.2\r\n\r\n",
+        b"GET /bypass?c=cat%24IFS/etc/passwd HTTP/1.1\r\nHost: localhost\r\nUser-Agent: () { :;}; echo shellshock\r\n\r\n",
+        (
+            b"POST /api/tools HTTP/1.1\r\nHost: localhost\r\nUser-Agent: curl/8.5\r\n"
+            b"Content-Type: application/x-www-form-urlencoded\r\nContent-Length: 21\r\n\r\ntarget=host;+/bin/sh+"
+        ),
     ],
     "bruteforce": [
-        b"POST /login HTTP/1.1\r\nHost: localhost\r\nContent-Length: 29\r\n\r\nusername=admin&password=test1",
-        b"POST /login HTTP/1.1\r\nHost: localhost\r\nContent-Length: 29\r\n\r\nusername=admin&password=test2",
-        b"POST /login HTTP/1.1\r\nHost: localhost\r\nContent-Length: 29\r\n\r\nusername=admin&password=test3",
-        b"POST /login HTTP/1.1\r\nHost: localhost\r\nContent-Length: 29\r\n\r\nusername=admin&password=test4",
-        b"POST /login HTTP/1.1\r\nHost: localhost\r\nContent-Length: 29\r\n\r\nusername=admin&password=test5",
+        b"POST /login HTTP/1.1\r\nHost: localhost\r\nUser-Agent: hydra/9.5\r\nContent-Length: 31\r\n\r\nusername=admin&password=fake123",
+        b"POST /login HTTP/1.1\r\nHost: localhost\r\nUser-Agent: hydra/9.5\r\nContent-Length: 30\r\n\r\nusername=root&password=fake456",
+        b"POST /wp-login.php HTTP/1.1\r\nHost: localhost\r\nUser-Agent: wpscan/3.8\r\nContent-Length: 31\r\n\r\nlog=administrator&pwd=fake789",
+        b"POST /admin/login HTTP/1.1\r\nHost: localhost\r\nUser-Agent: python-requests/2.31\r\nContent-Length: 30\r\n\r\nusername=backup&password=test0",
+        b"POST /login HTTP/1.1\r\nHost: localhost\r\nUser-Agent: hydra/9.5\r\nContent-Length: 32\r\n\r\nusername=postgres&password=test1",
+        b"POST /login HTTP/1.1\r\nHost: localhost\r\nUser-Agent: hydra/9.5\r\nContent-Length: 30\r\n\r\nusername=devops&password=test2",
     ],
     "endpoint": [
-        f"GET /probe-path-{i} HTTP/1.1\r\nHost: localhost\r\n\r\n".encode("ascii")
-        for i in range(16)
+        f"GET {p} HTTP/1.1\r\nHost: localhost\r\nUser-Agent: ffuf/v2.1\r\n\r\n".encode("ascii")
+        for p in (
+            "/api/v1/debug",
+            "/api/v2/users",
+            "/graphql",
+            "/actuator/env",
+            "/swagger.json",
+            "/openapi.json",
+            "/metrics",
+            "/healthz",
+            "/server-status",
+            "/console",
+            "/internal/config",
+            "/backup/db.sql",
+            "/v1/secrets",
+            "/test-endpoint-1",
+            "/test-endpoint-2",
+            "/test-endpoint-3",
+            "/test-endpoint-4",
+            "/test-endpoint-5",
+        )
     ],
     "suspicious": [
-        b"TRACE / HTTP/1.1\r\nHost: localhost\r\n\r\n",
-        b"GET / HTTP/1.1\r\nUser-Agent: sqlmap/1.7\r\n\r\n",
+        b"TRACE / HTTP/1.1\r\nHost: localhost\r\nUser-Agent: Nikto/2.5.0\r\n\r\n",
+        b"GET / HTTP/1.1\r\nUser-Agent: sqlmap/1.8\r\n\r\n",
+        b"GET / HTTP/1.1\r\nHost: localhost\r\nUser-Agent: gobuster/3.6\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n",
+    ],
+    "multivector": [
+        (
+            b"POST /search?q=1'+UNION+SELECT+password+FROM+users--&next=%3Cscript%3Ealert(1)%3C/script%3E HTTP/1.1\r\n"
+            b"Host: localhost\r\nUser-Agent: sqlmap/1.8\r\nX-Forwarded-For: 203.0.113.77\r\n"
+            b"Content-Length: 47\r\n\r\nfile=..%2f..%2fetc/passwd&cmd=%3Bid%3Bwhoami"
+        ),
     ],
     "normal": [
         b"GET / HTTP/1.1\r\nHost: localhost\r\nUser-Agent: Mozilla/5.0\r\n\r\n",
         b"GET /search?q=select+a+laptop HTTP/1.1\r\nHost: localhost\r\nUser-Agent: Mozilla/5.0\r\n\r\n",
         b"GET /blog/intro-to-sql HTTP/1.1\r\nHost: localhost\r\nUser-Agent: Mozilla/5.0\r\n\r\n",
+        b"GET /about?name=O'Brien HTTP/1.1\r\nHost: localhost\r\nUser-Agent: Mozilla/5.0\r\n\r\n",
     ],
 }
+
+# Preserve combined "injection" alias cleanly
+SCENARIOS["injection"] = [*SCENARIOS["sqli"], *SCENARIOS["xss"]]
 
 DECOY_PORTS = (2121, 2222, 3307, 8081, 8443)
 
 
-def send(host: str, port: int, payload: bytes) -> int:
+def send_raw(host: str, port: int, payload: bytes) -> tuple[int, str]:
     if host not in LOCAL_HOSTS:
         raise ValueError("Safety guard: simulate_attacks only targets localhost.")
     with socket.create_connection((host, port), timeout=3) as sock:
         sock.sendall(payload)
         sock.settimeout(2)
+        chunks: list[bytes] = []
+        while True:
+            try:
+                part = sock.recv(4096)
+                if not part:
+                    break
+                chunks.append(part)
+                if sum(len(c) for c in chunks) >= 8192:
+                    break
+            except OSError:
+                break
+    raw = b"".join(chunks).decode("utf-8", errors="replace")
+    status = 0
+    if raw.startswith("HTTP/1.1 "):
         try:
-            resp = sock.recv(1024)
-            if resp.startswith(b"HTTP/1.1 "):
-                return int(resp.split(b" ", 2)[1])
-        except (OSError, ValueError, IndexError):
-            pass
-    return 0
+            status = int(raw.split(" ", 2)[1])
+        except (ValueError, IndexError):
+            status = 0
+    return status, raw
+
+
+def send(host: str, port: int, payload: bytes) -> int:
+    status, _ = send_raw(host, port, payload)
+    return status
+
+
+def run_honeytoken_scenario(host: str, port: int, *, delay: float = 0.03) -> list[dict]:
+    """Visit decoy lures, capture hp_decoy_sid trap cookie, then echo it on a follow-up probe."""
+    samples: list[dict] = []
+    for path in ("/robots.txt", "/api/v1/users"):
+        req = f"GET {path} HTTP/1.1\r\nHost: localhost\r\nUser-Agent: nuclei/3.2\r\n\r\n".encode("ascii")
+        st, _ = send_raw(host, port, req)
+        samples.append({"scenario": "honeytoken", "method": "GET", "target": path, "status": st})
+        if delay > 0:
+            time.sleep(delay)
+
+    login_req = b"GET /wp-login.php HTTP/1.1\r\nHost: localhost\r\nUser-Agent: wpscan/3.8\r\n\r\n"
+    st, raw_resp = send_raw(host, port, login_req)
+    samples.append({"scenario": "honeytoken", "method": "GET", "target": "/wp-login.php", "status": st})
+
+    trap_cookie = "hp_decoy_sid=trap_fallback"
+    for line in raw_resp.split("\r\n"):
+        if line.lower().startswith("set-cookie:") and "hp_decoy_sid=" in line:
+            trap_cookie = line.split(":", 1)[1].strip().split(";", 1)[0]
+            break
+
+    if delay > 0:
+        time.sleep(delay)
+
+    follow_req = (
+        f"GET /.env HTTP/1.1\r\nHost: localhost\r\nUser-Agent: wpscan/3.8\r\nCookie: {trap_cookie}\r\n\r\n"
+    ).encode("ascii")
+    st, _ = send_raw(host, port, follow_req)
+    samples.append({"scenario": "honeytoken", "method": "GET", "target": "/.env (trap cookie)", "status": st})
+    return samples
 
 
 def sweep_decoy_ports(host: str, *, delay: float = 0.03) -> list[dict]:
@@ -91,7 +198,7 @@ def run_scenario(
     port: int = 8080,
     scenario: str = "all",
     *,
-    delay: float = 0.03,
+    delay: float = 0.025,
 ) -> dict:
     """Execute one named scenario (or 'all') against localhost and return a summary."""
     if host not in LOCAL_HOSTS:
@@ -102,8 +209,25 @@ def run_scenario(
 
     if scenario == "portscan":
         port_results = sweep_decoy_ports(host, delay=delay)
+    elif scenario == "honeytoken":
+        sent = run_honeytoken_scenario(host, port, delay=delay)
     else:
-        keys = list(SCENARIOS.keys()) if scenario == "all" else [scenario]
+        if scenario == "all":
+            keys = [
+                "directory",
+                "sqli",
+                "xss",
+                "traversal",
+                "command",
+                "bruteforce",
+                "endpoint",
+                "suspicious",
+                "multivector",
+                "normal",
+            ]
+        else:
+            keys = [scenario]
+
         for key in keys:
             if key not in SCENARIOS:
                 raise ValueError(f"Unknown scenario: {key}")
@@ -120,7 +244,9 @@ def run_scenario(
                 )
                 if delay > 0:
                     time.sleep(delay)
+
         if scenario == "all":
+            sent.extend(run_honeytoken_scenario(host, port, delay=delay))
             port_results = sweep_decoy_ports(host, delay=delay)
 
     return {
@@ -128,7 +254,7 @@ def run_scenario(
         "requests_sent": len(sent),
         "decoy_ports_probed": len(port_results),
         "decoy_ports_connected": sum(1 for r in port_results if r["connected"]),
-        "samples": sent[:12],
+        "samples": sent[:16],
         "port_results": port_results,
     }
 
@@ -137,10 +263,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Send harmless local honeypot probes")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
-    parser.add_argument("--delay", type=float, default=0.03)
+    parser.add_argument("--delay", type=float, default=0.025)
     parser.add_argument(
         "--scenario",
-        choices=["all", *SCENARIOS.keys(), "portscan"],
+        choices=["all", *SCENARIOS.keys(), "honeytoken", "portscan"],
         default="all",
         help="Named probe scenario to execute against localhost only",
     )
@@ -150,6 +276,7 @@ def main() -> None:
     if args.list:
         for name, items in SCENARIOS.items():
             print(f"{name}: {len(items)} request(s)")
+        print("honeytoken: 4 request(s) (robots + fake API + wp-login + trap cookie reuse)")
         print(f"portscan: {len(DECOY_PORTS)} decoy TCP ports {DECOY_PORTS}")
         return
 

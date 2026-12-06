@@ -370,6 +370,10 @@ class EventRepository:
         ip_scopes: dict[str, int] = {}
         lure_counts: dict[str, int] = {}
         mitre_counts: dict[str, dict] = {}
+        obfuscation_counts: dict[str, int] = {}
+        client_class_counts: dict[str, int] = {}
+        username_counts: dict[str, int] = {}
+        anomaly_counts: dict[str, int] = {}
         multi_vector_count = 0
         trap_cookie_count = 0
         rule_hit_counts: dict[str, int] = {}
@@ -395,6 +399,20 @@ class EventRepository:
             lure = meta.get("decoy_lure")
             if lure:
                 lure_counts[lure] = lure_counts.get(lure, 0) + 1
+
+            c_class = meta.get("client_class")
+            if c_class:
+                client_class_counts[c_class] = client_class_counts.get(c_class, 0) + 1
+
+            attempted_user = meta.get("attempted_username")
+            if attempted_user:
+                username_counts[attempted_user] = username_counts.get(attempted_user, 0) + 1
+
+            for obf in meta.get("obfuscation_techniques") or []:
+                obfuscation_counts[obf] = obfuscation_counts.get(obf, 0) + 1
+
+            for anom in meta.get("header_anomalies") or []:
+                anomaly_counts[anom] = anomaly_counts.get(anom, 0) + 1
 
             mitre = meta.get("mitre") or get_mitre_info(cat)
             tid = mitre.get("technique_id", "T1595")
@@ -442,12 +460,23 @@ class EventRepository:
                         "decoy_status_code": meta.get("decoy_status_code"),
                         "mitre": mitre,
                         "behavior_score": meta.get("behavior_score"),
+                        "source_port": meta.get("source_port"),
+                        "client_class": c_class or "",
+                        "client_tool_hint": meta.get("client_tool_hint", ""),
+                        "obfuscation_techniques": meta.get("obfuscation_techniques") or [],
+                        "attempted_username": attempted_user or "",
+                        "forwarded_for": meta.get("forwarded_for", ""),
+                        "payload_sha256": meta.get("payload_sha256", ""),
                     }
                 )
 
         top_uas = [
             {"user_agent": k, "count": v}
             for k, v in sorted(ua_counts.items(), key=lambda x: x[1], reverse=True)[:8]
+        ]
+        top_usernames = [
+            {"username": k, "count": v}
+            for k, v in sorted(username_counts.items(), key=lambda x: x[1], reverse=True)[:10]
         ]
         mitre_list = sorted(mitre_counts.values(), key=lambda x: x["count"], reverse=True)
         return {
@@ -458,6 +487,10 @@ class EventRepository:
             "ip_scope_distribution": ip_scopes,
             "lure_distribution": lure_counts,
             "mitre_techniques": mitre_list,
+            "obfuscation_distribution": obfuscation_counts,
+            "client_class_distribution": client_class_counts,
+            "header_anomalies_distribution": anomaly_counts,
+            "usernames_tried": top_usernames,
             "top_user_agents": top_uas,
             "rule_hit_counts": rule_hit_counts,
             "payload_samples": payload_samples,
@@ -570,6 +603,107 @@ class SourceRepository:
                 "updated_at": row.timestamp.isoformat() if row.timestamp else None,
             }
         return flags
+
+    @staticmethod
+    async def build_source_dossier(session: AsyncSession, source_ip: str, limit: int = 200) -> dict:
+        """Aggregate deep attacker/client forensic profile for one observed source IP."""
+        rows = (
+            await session.execute(
+                select(
+                    SecurityEventModel.attack_category,
+                    SecurityEventModel.method,
+                    SecurityEventModel.path,
+                    SecurityEventModel.metadata_json,
+                )
+                .where(SecurityEventModel.source_ip == source_ip)
+                .order_by(desc(SecurityEventModel.timestamp), desc(SecurityEventModel.id))
+                .limit(limit)
+            )
+        ).fetchall()
+
+        tools: dict[str, int] = {}
+        classes: dict[str, int] = {}
+        usernames: dict[str, int] = {}
+        obfuscations: dict[str, int] = {}
+        anomalies: dict[str, int] = {}
+        lures: dict[str, int] = {}
+        mitre_map: dict[str, dict] = {}
+        paths: dict[str, int] = {}
+        forwarded_claims: set[str] = set()
+        ports_seen: list[int] = []
+        trap_cookie_reused = 0
+        latest_scope = "unknown"
+
+        for idx, (cat, method, path, meta_raw) in enumerate(rows):
+            key_path = f"{method} {path}"
+            paths[key_path] = paths.get(key_path, 0) + 1
+            try:
+                meta = json.loads(meta_raw or "{}")
+            except Exception:
+                meta = {}
+
+            if idx == 0 and meta.get("ip_scope"):
+                latest_scope = meta["ip_scope"]
+
+            ua = meta.get("user_agent")
+            if ua:
+                tools[ua] = tools.get(ua, 0) + 1
+            c_class = meta.get("client_class")
+            if c_class:
+                classes[c_class] = classes.get(c_class, 0) + 1
+            u = meta.get("attempted_username")
+            if u:
+                usernames[u] = usernames.get(u, 0) + 1
+            for obf in meta.get("obfuscation_techniques") or []:
+                obfuscations[obf] = obfuscations.get(obf, 0) + 1
+            for anom in meta.get("header_anomalies") or []:
+                anomalies[anom] = anomalies.get(anom, 0) + 1
+            lure = meta.get("decoy_lure")
+            if lure:
+                lures[lure] = lures.get(lure, 0) + 1
+            if meta.get("trap_cookie_reused"):
+                trap_cookie_reused += 1
+            xff = meta.get("forwarded_for")
+            if xff:
+                forwarded_claims.add(xff)
+            sp = meta.get("source_port")
+            if isinstance(sp, int) and sp not in ports_seen and len(ports_seen) < 12:
+                ports_seen.append(sp)
+
+            mitre = meta.get("mitre") or get_mitre_info(cat)
+            tid = mitre.get("technique_id", "T1595")
+            if tid not in mitre_map:
+                mitre_map[tid] = {
+                    "technique_id": tid,
+                    "technique_name": mitre.get("technique_name", ""),
+                    "tactic": mitre.get("tactic", ""),
+                    "count": 0,
+                }
+            mitre_map[tid]["count"] += 1
+
+        return {
+            "ip_scope": latest_scope,
+            "tools_observed": [
+                {"user_agent": k, "count": v}
+                for k, v in sorted(tools.items(), key=lambda x: x[1], reverse=True)[:10]
+            ],
+            "client_classes": classes,
+            "usernames_tried": [
+                {"username": k, "count": v}
+                for k, v in sorted(usernames.items(), key=lambda x: x[1], reverse=True)[:15]
+            ],
+            "obfuscation_counts": obfuscations,
+            "header_anomalies": anomalies,
+            "decoy_lures_triggered": lures,
+            "trap_cookie_reused_count": trap_cookie_reused,
+            "forwarded_ips_claimed": sorted(forwarded_claims)[:10],
+            "source_ports_seen": ports_seen,
+            "mitre_techniques": sorted(mitre_map.values(), key=lambda x: x["count"], reverse=True),
+            "top_paths": [
+                {"path": k, "count": v}
+                for k, v in sorted(paths.items(), key=lambda x: x[1], reverse=True)[:10]
+            ],
+        }
 
     @staticmethod
     async def get_by_ip(session: AsyncSession, ip: str) -> Optional[SourceObservationModel]:

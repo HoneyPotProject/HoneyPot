@@ -1,5 +1,7 @@
 import asyncio
 
+from engine.analyzers.client_profiler import profile_client
+from engine.collectors.request_collector import build_context
 from engine.core.config import EngineConfig
 from engine.core.detection import AttackCategory
 from engine.core.engine import DetectionEngine
@@ -64,3 +66,26 @@ def test_mitre_mapping_and_decoy_lures():
     login = sim.build_response("GET", "/wp-login.php")
     assert login.status_code == 200
     assert b"Set-Cookie: hp_decoy_sid=" in login.to_bytes()
+
+
+def test_client_profiler_extracts_safe_hacker_details_without_passwords():
+    ctx = build_context(
+        source_ip="127.0.0.1",
+        method="POST",
+        target="/login?q=%2527%20UnIoN/**/SeLeCt",
+        headers={
+            "user-agent": "sqlmap/1.8",
+            "x-forwarded-for": "198.51.100.77",
+        },
+        body=b"username=admin_ops&password=supersecretpassword",
+    )
+    meta = profile_client(ctx, raw_target="/login?q=%2527%20UnIoN/**/SeLeCt", automation_score=0.8)
+    assert meta["client_tool_hint"] == "sqlmap"
+    assert meta["attempted_username"] == "admin_ops"
+    assert "supersecretpassword" not in str(meta)
+    assert "double_url_encoding" in meta["obfuscation_techniques"]
+    assert "sql_comment_obfuscation" in meta["obfuscation_techniques"]
+    assert "mixed_case_evasion" in meta["obfuscation_techniques"]
+    assert "missing_host" in meta["header_anomalies"]
+    assert "proxy_headers_present" in meta["header_anomalies"]
+    assert len(meta["payload_sha256"]) == 16

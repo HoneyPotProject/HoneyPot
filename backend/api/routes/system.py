@@ -41,12 +41,16 @@ class SimulateIn(BaseModel):
     scenario: Literal[
         "all",
         "directory",
+        "sqli",
+        "xss",
         "injection",
         "traversal",
         "command",
         "bruteforce",
         "endpoint",
         "suspicious",
+        "multivector",
+        "honeytoken",
         "portscan",
         "normal",
     ] = "all"

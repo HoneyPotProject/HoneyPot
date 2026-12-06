@@ -366,7 +366,37 @@ export function DashboardPage() {
                       scope:{scope}: {cnt}
                     </span>
                   ))}
+                  {Object.entries(forensics?.obfuscation_distribution || {}).map(([obf, cnt]) => (
+                    <span key={obf} className="badge mono" style={{ background: 'var(--accent-primary-soft)', color: 'var(--accent-primary)', border: '1px solid var(--border-strong)', textTransform: 'none' }}>
+                      {obf.replace(/_/g, ' ')}: {cnt}
+                    </span>
+                  ))}
                 </div>
+
+                {(forensics?.usernames_tried || []).length > 0 && (
+                  <div>
+                    <div className="hud-tag" style={{ marginBottom: 4, color: 'var(--sev-critical)' }}>
+                      Attempted Login Usernames (Passwords Redacted)
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                      {forensics.usernames_tried.map((u) => (
+                        <span key={u.username} className="badge mono" style={{ background: 'var(--sev-critical-bg)', color: '#fecdd3', border: '1px solid var(--sev-critical-border)', textTransform: 'none' }}>
+                          {u.username} ({u.count})
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {Object.keys(forensics?.client_class_distribution || {}).length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                    {Object.entries(forensics.client_class_distribution).map(([cls, cnt]) => (
+                      <span key={cls} className="badge" style={{ background: 'rgba(16,185,129,0.12)', color: 'var(--accent-emerald)', border: '1px solid rgba(16,185,129,0.3)', textTransform: 'none' }}>
+                        {cls}: {cnt}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 {(forensics?.top_user_agents || []).length === 0 ? (
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>No header fingerprints captured yet. Trigger probes above to capture full HTTP metadata.</div>
@@ -572,15 +602,25 @@ export function DashboardPage() {
                               <td colSpan={9} style={{ padding: '0.85rem 1.25rem' }}>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.75rem', fontSize: '0.78rem' }}>
                                   <div>
-                                    <div className="hud-tag">User-Agent &amp; Scope</div>
+                                    <div className="hud-tag">Client Profile &amp; Port</div>
                                     <div className="mono" style={{ color: 'var(--accent-cyan)', wordBreak: 'break-all' }}>
-                                      {evt.metadata?.user_agent || '(none)'} · {evt.metadata?.ip_scope || 'unknown'}
+                                      {evt.metadata?.client_class || 'Unknown'}
+                                      {evt.metadata?.source_port ? ` · :${evt.metadata.source_port}` : ''}
+                                      {evt.metadata?.user_agent ? ` · ${evt.metadata.user_agent}` : ''}
                                     </div>
                                   </div>
                                   <div>
-                                    <div className="hud-tag">Detectors Fired</div>
+                                    <div className="hud-tag">Detectors &amp; MITRE</div>
                                     <div className="mono" style={{ color: 'var(--text-primary)' }}>
                                       {detNames.join(', ') || evt.attack_category}
+                                      {evt.metadata?.mitre?.technique_id ? ` [${evt.metadata.mitre.technique_id}]` : ''}
+                                    </div>
+                                  </div>
+                                  <div>
+                                    <div className="hud-tag">Obfuscation &amp; Username</div>
+                                    <div className="mono" style={{ color: 'var(--accent-primary)' }}>
+                                      {(evt.metadata?.obfuscation_techniques || []).join(', ') || 'none'}
+                                      {evt.metadata?.attempted_username ? ` · user=${evt.metadata.attempted_username}` : ''}
                                     </div>
                                   </div>
                                   <div>

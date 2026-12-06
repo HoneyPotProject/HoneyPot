@@ -4,14 +4,17 @@ import { systemApi } from '../../services/api';
 import { useToast } from '../../hooks/useToast';
 
 const SCENARIO_OPTIONS = [
-  { value: 'all', label: 'All 9 Categories + Normal Traffic' },
-  { value: 'directory', label: 'Directory Enumeration (/.env, /.git)' },
-  { value: 'injection', label: 'SQL Injection & XSS' },
-  { value: 'traversal', label: 'Path Traversal (../, double-encoded)' },
-  { value: 'command', label: 'Command Injection (;id, && whoami)' },
-  { value: 'bruteforce', label: 'Brute Force (5x POST /login)' },
-  { value: 'endpoint', label: 'Endpoint Enumeration (16 distinct paths)' },
-  { value: 'suspicious', label: 'Suspicious HTTP (TRACE, sqlmap UA)' },
+  { value: 'all', label: 'All Attack Types + Trap Cookie + Port Scan + Normal' },
+  { value: 'sqli', label: 'SQL Injection Suite (7 variants)' },
+  { value: 'xss', label: 'XSS Payload Suite (6 variants)' },
+  { value: 'directory', label: 'Directory & Recon Lures (8 paths)' },
+  { value: 'traversal', label: 'Path Traversal & Filter Bypasses' },
+  { value: 'command', label: 'Command Injection & Shellshock' },
+  { value: 'bruteforce', label: 'Credential Brute Force (6 usernames)' },
+  { value: 'endpoint', label: 'Wordlist Endpoint Fuzzing (18 paths)' },
+  { value: 'suspicious', label: 'Scanner Fingerprints & Header Smuggling' },
+  { value: 'multivector', label: 'Multi-Vector Combined Attack' },
+  { value: 'honeytoken', label: 'Honeytoken & Trap Cookie Reuse Chain' },
   { value: 'portscan', label: 'Decoy TCP Port Scan (5 ports)' },
   { value: 'normal', label: 'Legitimate Normal Traffic (0 alerts)' },
 ];

@@ -214,6 +214,114 @@ export function AttackerDetailPage() {
             </div>
           </form>
 
+          {state.summary.dossier && (
+            <div className="two-col">
+              <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                <div className="hud-tag" style={{ color: 'var(--accent-primary)' }}>
+                  HACKER / CLIENT FORENSIC DOSSIER
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                  <span className="badge mono" style={{ background: 'rgba(168,85,247,0.16)', color: '#d8b4fe', border: '1px solid rgba(168,85,247,0.35)' }}>
+                    scope: {state.summary.dossier.ip_scope}
+                  </span>
+                  {(state.summary.dossier.source_ports_seen || []).length > 0 && (
+                    <span className="badge mono" style={{ background: 'var(--accent-cyan-soft)', color: 'var(--accent-cyan)', border: '1px solid rgba(56,189,248,0.3)' }}>
+                      ports: {state.summary.dossier.source_ports_seen.slice(0, 5).join(', ')}
+                    </span>
+                  )}
+                  {state.summary.dossier.trap_cookie_reused_count > 0 && (
+                    <span className="badge" style={{ background: 'var(--sev-critical-bg)', color: 'var(--sev-critical)', border: '1px solid var(--sev-critical-border)' }}>
+                      Trap Cookie Reused ({state.summary.dossier.trap_cookie_reused_count}x)
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <div className="hud-tag" style={{ marginBottom: 4 }}>Tools &amp; User-Agents Observed</div>
+                  {(state.summary.dossier.tools_observed || []).length === 0 ? (
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>None recorded yet.</div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                      {state.summary.dossier.tools_observed.slice(0, 5).map((t) => (
+                        <div key={t.user_agent} className="mono" style={{ fontSize: '0.75rem', color: 'var(--accent-cyan)', display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                          <span style={{ wordBreak: 'break-all' }}>{truncate(t.user_agent, 64)}</span>
+                          <span style={{ color: 'var(--accent-primary)' }}>{t.count}x</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {(state.summary.dossier.usernames_tried || []).length > 0 && (
+                  <div>
+                    <div className="hud-tag" style={{ marginBottom: 4, color: 'var(--sev-critical)' }}>
+                      Attempted Login Usernames (Passwords Redacted)
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                      {state.summary.dossier.usernames_tried.map((u) => (
+                        <span key={u.username} className="badge mono" style={{ background: 'var(--sev-critical-bg)', color: '#fecdd3', border: '1px solid var(--sev-critical-border)', textTransform: 'none' }}>
+                          {u.username} ({u.count})
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {(state.summary.dossier.forwarded_ips_claimed || []).length > 0 && (
+                  <div>
+                    <div className="hud-tag" style={{ marginBottom: 4 }}>Unverified Proxy Claims (X-Forwarded-For)</div>
+                    <div className="mono" style={{ fontSize: '0.76rem', color: '#d8b4fe' }}>
+                      {state.summary.dossier.forwarded_ips_claimed.join(', ')}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                <div className="hud-tag" style={{ color: 'var(--accent-flare)' }}>
+                  EVASION, MITRE &amp; TOP TARGETS
+                </div>
+                {Object.keys(state.summary.dossier.obfuscation_counts || {}).length > 0 && (
+                  <div>
+                    <div className="hud-tag" style={{ marginBottom: 4 }}>Obfuscation Techniques Used</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                      {Object.entries(state.summary.dossier.obfuscation_counts).map(([k, v]) => (
+                        <span key={k} className="badge mono" style={{ background: 'var(--accent-primary-soft)', color: 'var(--accent-primary)', border: '1px solid var(--border-strong)', textTransform: 'none' }}>
+                          {k.replace(/_/g, ' ')} ({v})
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {(state.summary.dossier.mitre_techniques || []).length > 0 && (
+                  <div>
+                    <div className="hud-tag" style={{ marginBottom: 4 }}>MITRE ATT&amp;CK Techniques</div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                      {state.summary.dossier.mitre_techniques.map((m) => (
+                        <span key={m.technique_id} className="badge mono" style={{ background: 'rgba(255,94,26,0.16)', color: '#fdba74', border: '1px solid rgba(255,94,26,0.38)', textTransform: 'none' }}>
+                          {m.technique_id} ({m.tactic}) · {m.count}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {(state.summary.dossier.top_paths || []).length > 0 && (
+                  <div>
+                    <div className="hud-tag" style={{ marginBottom: 4 }}>Most Targeted Endpoints</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem' }}>
+                      {state.summary.dossier.top_paths.slice(0, 5).map((p) => (
+                        <div key={p.path} className="mono" style={{ fontSize: '0.74rem', display: 'flex', justifyContent: 'space-between', gap: '0.5rem', color: 'var(--text-secondary)' }}>
+                          <span style={{ wordBreak: 'break-all' }}>{truncate(p.path, 52)}</span>
+                          <span style={{ color: 'var(--accent-primary)' }}>{p.count}x</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
           <div className="panel">
             <div className="panel-header">
               <span className="panel-title">48-Hour Activity Timeline</span>

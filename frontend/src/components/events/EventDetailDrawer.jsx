@@ -206,6 +206,7 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                 <div className="hud-tag">Observed Source IP</div>
                 <Link to={`/attackers/${encodeURIComponent(detail.source_ip)}`} className="mono" onClick={onClose}>
                   {detail.source_ip}
+                  {meta.source_port ? `:${meta.source_port}` : ''}
                 </Link>
               </div>
               <div>
@@ -219,6 +220,70 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                   {meta.decoy_lure ? `(${meta.decoy_lure})` : ''}
                 </div>
               </div>
+              <div>
+                <div className="hud-tag">Client / Tool Profile</div>
+                <div className="mono" style={{ color: 'var(--accent-primary)', fontSize: '0.79rem' }}>
+                  {meta.client_class || 'Unknown'}{meta.client_tool_hint ? ` · ${meta.client_tool_hint}` : ''}
+                </div>
+              </div>
+              <div>
+                <div className="hud-tag">Wire Stats</div>
+                <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
+                  {meta.http_version || 'HTTP/1.1'} · {meta.raw_request_bytes ?? '—'} B
+                  {meta.processing_ms !== undefined ? ` · ${meta.processing_ms}ms` : ''}
+                </div>
+              </div>
+              {meta.attempted_username && (
+                <div>
+                  <div className="hud-tag" style={{ color: 'var(--sev-critical)' }}>Attempted Login Username</div>
+                  <div className="mono" style={{ color: '#fecdd3', fontWeight: 700 }}>
+                    {meta.attempted_username} <span style={{ color: 'var(--text-muted)', fontWeight: 400 }}>(pwd redacted)</span>
+                  </div>
+                </div>
+              )}
+              {meta.forwarded_for && (
+                <div>
+                  <div className="hud-tag">Claimed X-Forwarded-For</div>
+                  <div className="mono" style={{ color: '#d8b4fe' }}>{meta.forwarded_for}</div>
+                </div>
+              )}
+              {meta.payload_sha256 && (
+                <div>
+                  <div className="hud-tag">Payload SHA-256</div>
+                  <div className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                    {meta.payload_sha256}
+                  </div>
+                </div>
+              )}
+              {(meta.obfuscation_techniques || []).length > 0 && (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <div className="hud-tag" style={{ marginBottom: 4 }}>Obfuscation &amp; Evasion Techniques</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                    {meta.obfuscation_techniques.map((obf) => (
+                      <span key={obf} className="badge mono" style={{ background: 'rgba(255,184,0,0.16)', color: 'var(--accent-primary)', border: '1px solid var(--border-strong)', textTransform: 'none' }}>
+                        {obf.replace(/_/g, ' ')}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {(meta.header_anomalies || []).length > 0 && (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <div className="hud-tag" style={{ marginBottom: 4 }}>HTTP Header Fingerprint &amp; Anomalies</div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem', marginBottom: 4 }}>
+                    {meta.header_anomalies.map((anom) => (
+                      <span key={anom} className="badge mono" style={{ background: 'var(--sev-high-bg)', color: 'var(--sev-high)', border: '1px solid var(--sev-high-border)', textTransform: 'none' }}>
+                        {anom.replace(/_/g, ' ')}
+                      </span>
+                    ))}
+                  </div>
+                  {(meta.header_order || []).length > 0 && (
+                    <div className="mono" style={{ fontSize: '0.73rem', color: 'var(--text-muted)' }}>
+                      Order: {meta.header_order.join(' → ')}
+                    </div>
+                  )}
+                </div>
+              )}
               <div style={{ gridColumn: '1 / -1' }}>
                 <div className="hud-tag">Raw Target Path</div>
                 <div className="mono" style={{ wordBreak: 'break-all', color: 'var(--accent-cyan)' }}>

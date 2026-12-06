@@ -18,6 +18,7 @@ if str(ROOT) not in sys.path:
 from backend.config import settings
 from backend.database.connection import AsyncSessionLocal, init_db
 from backend.integration.engine_adapter import EngineAdapter
+from backend.services.honeyport_store import get_config_mtime, load_honeyport_specs
 from engine.core.config import EngineConfig
 from engine.core.engine import DetectionEngine
 from engine.core.factory import build_default_engine
@@ -54,7 +55,8 @@ def _write_status(
             "pid": os.getpid(),
             "honeypot_running": running and server.running,
             "decoy_monitor_running": bool(running and monitor is not None and monitor.running),
-            "decoy_ports": list(DECOY_PORTS),
+            "decoy_ports": monitor.active_ports if monitor is not None else list(DECOY_PORTS),
+            "honeyports": monitor.port_states if monitor is not None else [],
             "queue_depth": adapter.queue_depth,
             "queue_capacity": adapter.queue_capacity,
             "processed_events": adapter.processed_events,
@@ -93,9 +95,10 @@ async def main() -> None:
     )
 
     monitor: ConnectionMonitor | None = None
+    last_cfg_mtime = get_config_mtime()
     if settings.ENABLE_DECOY_PORTS:
         monitor = ConnectionMonitor(
-            ports=DECOY_PORTS,
+            port_specs=load_honeyport_specs(),
             host=settings.HONEYPOT_HOST,
             processor=processor,
         )
@@ -111,7 +114,16 @@ async def main() -> None:
     hb_task: asyncio.Task | None = None
 
     async def _heartbeat_loop() -> None:
+        nonlocal last_cfg_mtime
         while not stop_event.is_set():
+            if monitor is not None:
+                cur_mtime = get_config_mtime()
+                if cur_mtime != last_cfg_mtime:
+                    last_cfg_mtime = cur_mtime
+                    try:
+                        await monitor.sync_specs(load_honeyport_specs())
+                    except Exception:
+                        logger.exception("Failed dynamic HoneyPort sync")
             _write_status(
                 running=True,
                 server=server,
@@ -120,7 +132,7 @@ async def main() -> None:
                 engine=engine,
             )
             try:
-                await asyncio.wait_for(stop_event.wait(), timeout=2.0)
+                await asyncio.wait_for(stop_event.wait(), timeout=1.0)
             except TimeoutError:
                 pass
 

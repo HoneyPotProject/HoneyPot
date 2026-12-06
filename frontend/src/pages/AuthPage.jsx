@@ -65,7 +65,7 @@ export function AuthPage() {
               HoneyGrid SOC
             </h1>
             <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              Obsidian Black SOC Console — Loopback Protected
+              Obsidian Black Command Deck — Loopback Protected
             </p>
           </div>
         </div>

@@ -10,13 +10,14 @@ import {
   Flame,
   Layers,
   Network,
+  Plus,
   RefreshCw,
   ShieldAlert,
   Target,
   Terminal,
   Users,
 } from 'lucide-react';
-import { eventsApi, statisticsApi, systemApi } from '../services/api';
+import { eventsApi, honeyportsApi, statisticsApi, systemApi } from '../services/api';
 import { useStream } from '../hooks/useStream';
 import { useToast } from '../hooks/useToast';
 import {
@@ -45,6 +46,7 @@ export function DashboardPage() {
     stats: null,
     sys: null,
     forensics: null,
+    honeyports: [],
     timeline: [],
     topTargets: [],
     recent: [],
@@ -58,10 +60,11 @@ export function DashboardPage() {
   const loadDashboard = useCallback(
     async (notify = false) => {
       try {
-        const [stats, sys, forensics, tl, targets, evts] = await Promise.all([
+        const [stats, sys, forensics, hpRes, tl, targets, evts] = await Promise.all([
           statisticsApi.summary(),
           systemApi.status().catch(() => null),
           statisticsApi.forensics(250).catch(() => null),
+          honeyportsApi.list().catch(() => ({ honeyports: [] })),
           statisticsApi.timeline(24),
           statisticsApi.topTargets(6),
           eventsApi.list({ page: 1, page_size: 12, sort_by: 'timestamp', sort_dir: 'desc' }),
@@ -70,6 +73,7 @@ export function DashboardPage() {
           stats,
           sys,
           forensics,
+          honeyports: hpRes?.honeyports || [],
           timeline: tl?.timeline || [],
           topTargets: targets?.top_targets || [],
           recent: evts?.events || [],
@@ -79,7 +83,7 @@ export function DashboardPage() {
         if (notify) {
           pushToast({
             type: 'success',
-            title: 'Obsidian telemetry synced',
+            title: 'Onyx telemetry synced',
             message: `${stats?.total_events ?? 0} total events indexed`,
           });
         }
@@ -100,16 +104,18 @@ export function DashboardPage() {
       statisticsApi.summary(),
       systemApi.status().catch(() => null),
       statisticsApi.forensics(250).catch(() => null),
+      honeyportsApi.list().catch(() => ({ honeyports: [] })),
       statisticsApi.timeline(24),
       statisticsApi.topTargets(6),
       eventsApi.list({ page: 1, page_size: 12, sort_by: 'timestamp', sort_dir: 'desc' }),
     ])
-      .then(([stats, sys, forensics, tl, targets, evts]) => {
+      .then(([stats, sys, forensics, hpRes, tl, targets, evts]) => {
         if (!active) return;
         setData({
           stats,
           sys,
           forensics,
+          honeyports: hpRes?.honeyports || [],
           timeline: tl?.timeline || [],
           topTargets: targets?.top_targets || [],
           recent: evts?.events || [],
@@ -176,38 +182,38 @@ export function DashboardPage() {
   const triage = data.stats?.triage_distribution || {};
   const catMap = data.stats?.category_distribution || {};
   const forensics = data.forensics;
+  const activeHpCount = data.honeyports.filter((h) => h.listening).length;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }} className="stagger-in">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }} className="stagger-in">
+      {/* Command Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
-          <div className="hud-tag" style={{ color: 'var(--accent-emerald)' }}>OBSIDIAN BLACK // DECEPTION COMMAND</div>
-          <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Honeypot Command &amp; Deep Forensics</h1>
+          <div className="hud-tag" style={{ color: 'var(--accent-emerald)' }}>ONYX SENTINEL // COMMAND DECK</div>
+          <h1 style={{ fontSize: '1.52rem', fontWeight: 700 }}>Honeypot Operations &amp; Threat Telemetry</h1>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
           {data.sys && (
-            <button
-              type="button"
-              onClick={() => navigate('/system')}
+            <Link
+              to="/honeyports"
               className="btn btn-sm"
               style={{
-                borderColor: data.sys.honeypot_running ? 'rgba(16,185,129,0.45)' : 'var(--border-subtle)',
+                borderColor: data.sys.honeypot_running ? 'rgba(16,185,129,0.42)' : 'var(--border-subtle)',
                 color: data.sys.honeypot_running ? 'var(--accent-emerald)' : 'var(--text-secondary)',
               }}
             >
               <Network size={13} />
-              HTTP :{data.sys.honeypot_port} {data.sys.honeypot_running ? 'Active' : 'Offline'}
-              {data.sys.decoy_ports_enabled ? ` · ${data.sys.decoy_ports?.length || 5} Decoy TCP` : ''}
-            </button>
+              HTTP :{data.sys.honeypot_port} · {activeHpCount}/{data.honeyports.length || 8} HoneyPorts
+            </Link>
           )}
+          <Link to="/honeyports" className="btn btn-sm">
+            <Plus size={13} /> Add HoneyPort
+          </Link>
           <Link to="/defense" className="btn btn-sm btn-danger">
             Active Defense
           </Link>
-          <Link to="/live" className="btn btn-sm">
-            Open Live Feed
-          </Link>
           <button type="button" className="btn btn-primary btn-sm" onClick={handleRefresh} disabled={refreshing}>
-            <RefreshCw size={14} className={refreshing ? 'spin' : ''} /> {refreshing ? 'Syncing...' : 'Sync Now'}
+            <RefreshCw size={14} className={refreshing ? 'spin' : ''} /> {refreshing ? 'Syncing...' : 'Sync'}
           </button>
         </div>
       </div>
@@ -217,108 +223,124 @@ export function DashboardPage() {
 
       {!data.loading && !data.error && data.stats && (
         <>
-          <LabProbeRunner onExecuted={() => loadDashboard(false)} />
-
+          {/* Compact KPI Strip */}
           <div className="kpi-grid">
-            <StatCard label="Total Events" value={data.stats.total_events} hint={`${data.stats.events_last_24h} in last 24h · Avg risk ${forensics?.avg_risk_score ?? 0}/100`} icon={Activity} accent="primary" />
-            <StatCard label="Observed Source IPs" value={data.stats.unique_sources} hint="Not actor identity" icon={Users} accent="cyan" />
-            <StatCard label="Multi-Vector / Canary" value={`${forensics?.multi_vector_events ?? 0} / ${forensics?.canary_triggered_events ?? 0}`} hint="Multi-detector & honeytoken hits" icon={Layers} accent="amber" />
+            <StatCard label="Total Events" value={data.stats.total_events} hint={`${data.stats.events_last_24h} in 24h · Avg risk ${forensics?.avg_risk_score ?? 0}/100`} icon={Activity} accent="primary" />
+            <StatCard label="Observed Sources" value={data.stats.unique_sources} hint="IP address only (not identity)" icon={Users} accent="cyan" />
+            <StatCard label="Multi-Vector / Canary" value={`${forensics?.multi_vector_events ?? 0} / ${forensics?.canary_triggered_events ?? 0}`} hint="Multi-detector & honeytokens" icon={Layers} accent="amber" />
             <StatCard label="High / Critical" value={(data.stats.high_severity_events || 0) + (data.stats.critical_events || 0)} hint={`${data.stats.critical_events} critical`} icon={AlertOctagon} accent="critical" />
-            <StatCard label="Active Detectors" value={`${data.stats.enabled_detectors}${data.sys?.decoy_ports_enabled ? ' + 1' : ''}`} hint={`${data.stats.enabled_detectors} HTTP + decoy TCP monitor`} icon={Cpu} accent="emerald" />
+            <StatCard label="Sensors & HoneyPorts" value={`${data.stats.enabled_detectors} + ${data.honeyports.length || 8}`} hint="HTTP rules + TCP HoneyPorts" icon={Cpu} accent="emerald" />
           </div>
 
-          <div className="radar-split">
-            <div className="panel">
-              <div className="panel-header">
-                <span className="panel-title"><Flame size={16} style={{ color: 'var(--accent-primary)' }} /> 24-Hour Threat Pulse</span>
-                <span className="hud-tag">UTC BUCKETS</span>
+          {/* Asymmetric Bento Hero: Left Radar+KillChain | Right Threat Pulse+Lab */}
+          <div className="bento-hero">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div className="panel hud-card">
+                <div className="panel-header">
+                  <span className="panel-title"><Flame size={15} style={{ color: 'var(--accent-primary)' }} /> 24-Hour Threat Pulse</span>
+                  <span className="hud-tag">UTC STREAM</span>
+                </div>
+                <div className="panel-body">
+                  <TimelineAreaChart points={data.timeline} height={195} />
+                </div>
               </div>
-              <div className="panel-body">
-                <TimelineAreaChart points={data.timeline} height={205} />
-              </div>
+
+              <LabProbeRunner onExecuted={() => loadDashboard(false)} />
             </div>
 
-            <div className="panel">
+            <div className="panel hud-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
               <div className="panel-header">
-                <span className="panel-title">Tactical Vector Radar</span>
-                <span className="hud-tag">LIVE SWEEP</span>
+                <span className="panel-title">Tactical Vector Radar &amp; Kill-Chain</span>
+                <span className="hud-tag">9 CATEGORIES</span>
               </div>
-              <div className="panel-body" style={{ display: 'grid', placeItems: 'center' }}>
+              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '1rem', alignItems: 'center' }}>
                 <SolarThreatRadar
                   categoryDistribution={catMap}
                   totalEvents={data.stats.total_events}
                   onSelectCategory={(cat) => navigate(`/events?category=${encodeURIComponent(cat)}`)}
                 />
+
+                <div style={{ width: '100%', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '0.45rem' }}>
+                  {['Reconnaissance', 'Exploit Probe', 'Credential Access', 'Cloud & Pivot', 'Execution', 'Canary Triggered'].map((stage) => {
+                    const cnt = forensics?.kill_chain_distribution?.[stage] || 0;
+                    const isCanary = stage === 'Canary Triggered';
+                    return (
+                      <div
+                        key={stage}
+                        style={{
+                          padding: '0.46rem 0.56rem',
+                          borderRadius: 7,
+                          background: cnt > 0 ? (isCanary ? 'var(--sev-critical-bg)' : 'rgba(255,255,255,0.05)') : '#070709',
+                          border: cnt > 0 ? (isCanary ? '1px solid var(--sev-critical-border)' : '1px solid var(--border-strong)') : '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        <div style={{ fontSize: '0.67rem', color: cnt > 0 ? 'var(--text-primary)' : 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {stage}
+                        </div>
+                        <div className="mono" style={{ fontSize: '0.96rem', fontWeight: 700, color: isCanary && cnt > 0 ? 'var(--sev-critical)' : 'var(--text-primary)' }}>
+                          {cnt}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Kill-Chain Progression + Decoy TCP Services */}
-          <div className="two-col">
-            <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
-                <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>Adversary Kill-Chain Stages</span>
-                <span className="hud-tag">{forensics?.sampled_events || 0} SAMPLED</span>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: '0.45rem' }}>
-                {['Reconnaissance', 'Exploit Probe', 'Credential Access', 'Cloud & Pivot', 'Execution', 'Canary Triggered'].map((stage) => {
-                  const cnt = forensics?.kill_chain_distribution?.[stage] || 0;
-                  const isCanary = stage === 'Canary Triggered';
-                  return (
-                    <div
-                      key={stage}
-                      style={{
-                        padding: '0.52rem 0.65rem',
-                        borderRadius: 8,
-                        background: cnt > 0 ? (isCanary ? 'var(--sev-critical-bg)' : 'rgba(255,255,255,0.06)') : '#070709',
-                        border: cnt > 0 ? (isCanary ? '1px solid var(--sev-critical-border)' : '1px solid var(--border-strong)') : '1px solid var(--border-subtle)',
-                      }}
-                    >
-                      <div style={{ fontSize: '0.72rem', color: cnt > 0 ? 'var(--text-primary)' : 'var(--text-muted)' }}>{stage}</div>
-                      <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: isCanary && cnt > 0 ? 'var(--sev-critical)' : 'var(--text-primary)' }}>
-                        {cnt}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+          {/* Live Enterprise HoneyPorts Surface Strip */}
+          <div className="panel hud-card panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <span style={{ fontWeight: 600, fontSize: '0.94rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+                <Network size={15} style={{ color: 'var(--accent-cyan)' }} />
+                Active HoneyPorts Matrix ({data.honeyports.length})
+              </span>
+              <Link to="/honeyports" className="btn btn-sm">
+                Open HoneyPorts Studio →
+              </Link>
             </div>
-
-            <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
-                <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>Interactive TCP Service Decoys</span>
-                <span className="hud-tag">{data.sys?.decoy_ports_enabled ? 'BANNERS ACTIVE' : 'DECOY PORTS OFF'}</span>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '0.45rem' }}>
-                {[
-                  { port: 2121, svc: 'ftp-decoy' },
-                  { port: 2222, svc: 'ssh-decoy' },
-                  { port: 3307, svc: 'mysql-decoy' },
-                  { port: 8081, svc: 'proxy-decoy' },
-                  { port: 8443, svc: 'tls-alt-decoy' },
-                ].map(({ port, svc }) => {
-                  const found = (forensics?.decoy_services_probed || []).find((d) => d.port === port);
-                  const hits = found?.hits || 0;
-                  return (
-                    <div
-                      key={port}
-                      style={{
-                        padding: '0.52rem 0.65rem',
-                        borderRadius: 8,
-                        background: hits > 0 ? 'rgba(56, 189, 248, 0.08)' : '#070709',
-                        border: hits > 0 ? '1px solid rgba(56, 189, 248, 0.35)' : '1px solid var(--border-subtle)',
-                      }}
-                    >
-                      <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 700, color: hits > 0 ? 'var(--accent-cyan)' : 'var(--text-secondary)' }}>
-                        :{port} {svc.replace('-decoy', '').toUpperCase()}
-                      </div>
-                      <div className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                        {hits} probe(s)
-                      </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: '0.5rem' }}>
+              {data.honeyports.map((hp) => {
+                const probed = (forensics?.decoy_services_probed || []).find((d) => d.port === hp.port);
+                const hits = Math.max(hp.probe_count || 0, probed?.hits || 0);
+                const sni = hp.last_sni || (probed?.tls_snis || [])[0] || '';
+                const bannerSeen = hp.last_client_banner || (probed?.client_banners || [])[0] || '';
+                return (
+                  <button
+                    key={hp.port}
+                    type="button"
+                    onClick={() => navigate('/honeyports')}
+                    className="tile-btn"
+                    style={{
+                      padding: '0.58rem 0.72rem',
+                      borderRadius: 8,
+                      background: hits > 0 ? 'rgba(56, 189, 248, 0.08)' : '#070709',
+                      border: hits > 0 ? '1px solid rgba(56, 189, 248, 0.36)' : '1px solid var(--border-subtle)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '0.2rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                      <span className="mono" style={{ fontSize: '0.82rem', fontWeight: 700, color: hits > 0 ? 'var(--accent-cyan)' : 'var(--text-primary)' }}>
+                        :{hp.port} {hp.protocol_preset.toUpperCase()}
+                      </span>
+                      <span
+                        className="mono"
+                        style={{
+                          fontSize: '0.67rem',
+                          color: hp.listening ? 'var(--accent-emerald)' : 'var(--text-muted)',
+                        }}
+                      >
+                        {hp.listening ? 'LIVE' : 'IDLE'} · {hits}x
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="mono" style={{ fontSize: '0.71rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', width: '100%' }}>
+                      {sni ? `SNI: ${sni}` : bannerSeen || hp.service_name}
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -326,7 +348,7 @@ export function DashboardPage() {
           <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
               <span style={{ fontWeight: 600, fontSize: '0.92rem' }}>
-                9-Category Detection Coverage <span style={{ fontSize: '0.77rem', color: 'var(--text-muted)', fontWeight: 400 }}>(click any vector)</span>
+                Detection Vectors <span style={{ fontSize: '0.77rem', color: 'var(--text-muted)', fontWeight: 400 }}>(click to filter)</span>
               </span>
               <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.76rem' }}>
                 {['new', 'under_review', 'reviewed', 'false_positive'].map((st) => (
@@ -336,7 +358,7 @@ export function DashboardPage() {
                 ))}
               </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: '0.55rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(155px, 1fr))', gap: '0.5rem' }}>
               {ALL_ATTACK_CATEGORIES.map((cat) => {
                 const count = catMap[cat] || 0;
                 return (
@@ -346,8 +368,8 @@ export function DashboardPage() {
                     onClick={() => navigate(`/events?category=${encodeURIComponent(cat)}`)}
                     className="tile-btn"
                     style={{
-                      padding: '0.6rem 0.78rem',
-                      borderRadius: 9,
+                      padding: '0.58rem 0.76rem',
+                      borderRadius: 8,
                       background: count > 0 ? 'rgba(255, 255, 255, 0.06)' : '#070709',
                       border: count > 0 ? '1px solid var(--border-strong)' : '1px solid var(--border-subtle)',
                       display: 'flex',
@@ -376,8 +398,8 @@ export function DashboardPage() {
                   <Target size={16} style={{ color: 'var(--sev-critical)' }} />
                   MITRE ATT&amp;CK Techniques Observed
                 </span>
-                <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
-                  {Object.entries(forensics?.lure_distribution || {}).map(([lure, cnt]) => (
+                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                  {Object.entries(forensics?.lure_distribution || {}).slice(0, 6).map(([lure, cnt]) => (
                     <span key={lure} className="badge mono" style={{ background: 'var(--accent-emerald-soft)', color: 'var(--accent-emerald)', border: '1px solid rgba(16,185,129,0.35)', textTransform: 'none' }}>
                       lure:{lure} ({cnt})
                     </span>
@@ -389,25 +411,25 @@ export function DashboardPage() {
                   )}
                 </div>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.55rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.5rem' }}>
                 {forensics.mitre_techniques.map((m) => (
                   <div
                     key={m.technique_id}
                     style={{
-                      padding: '0.62rem 0.78rem',
-                      borderRadius: 9,
+                      padding: '0.6rem 0.76rem',
+                      borderRadius: 8,
                       background: '#070709',
                       border: '1px solid var(--border-subtle)',
                       display: 'flex',
                       flexDirection: 'column',
-                      gap: '0.25rem',
+                      gap: '0.24rem',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span className="mono" style={{ color: '#fdba74', fontWeight: 700, fontSize: '0.8rem' }}>
+                      <span className="mono" style={{ color: '#fda4af', fontWeight: 700, fontSize: '0.8rem' }}>
                         {m.technique_id}
                       </span>
-                      <span className="badge" style={{ background: 'rgba(255,94,26,0.16)', color: '#fdba74', fontSize: '0.66rem' }}>
+                      <span className="badge" style={{ background: 'rgba(255,46,76,0.14)', color: '#fda4af', fontSize: '0.66rem' }}>
                         {m.tactic} · {m.count}
                       </span>
                     </div>
@@ -424,10 +446,10 @@ export function DashboardPage() {
           <div className="two-col">
             <div className="panel">
               <div className="panel-header">
-                <span className="panel-title"><Terminal size={15} style={{ color: 'var(--accent-cyan)' }} /> Hidden Client Fingerprints (User-Agents &amp; Scopes)</span>
+                <span className="panel-title"><Terminal size={15} style={{ color: 'var(--accent-cyan)' }} /> Attacker Fingerprints, Usernames &amp; Obfuscation</span>
               </div>
-              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.38rem' }}>
                   {Object.entries(forensics?.method_distribution || {}).map(([m, cnt]) => (
                     <span key={m} className="badge mono" style={{ background: 'var(--accent-cyan-soft)', color: 'var(--accent-cyan)', border: '1px solid rgba(56,189,248,0.3)' }}>
                       {m}: {cnt}
@@ -448,7 +470,7 @@ export function DashboardPage() {
                 {(forensics?.usernames_tried || []).length > 0 && (
                   <div>
                     <div className="hud-tag" style={{ marginBottom: 4, color: 'var(--sev-critical)' }}>
-                      Attempted Login Usernames (Passwords Redacted)
+                      Attempted Usernames Across HTTP / Telnet / FTP (Secrets Redacted)
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
                       {forensics.usernames_tried.map((u) => (
@@ -460,21 +482,11 @@ export function DashboardPage() {
                   </div>
                 )}
 
-                {Object.keys(forensics?.client_class_distribution || {}).length > 0 && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
-                    {Object.entries(forensics.client_class_distribution).map(([cls, cnt]) => (
-                      <span key={cls} className="badge" style={{ background: 'rgba(16,185,129,0.12)', color: 'var(--accent-emerald)', border: '1px solid rgba(16,185,129,0.3)', textTransform: 'none' }}>
-                        {cls}: {cnt}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
                 {(forensics?.top_user_agents || []).length === 0 ? (
-                  <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>No header fingerprints captured yet. Trigger probes above to capture full HTTP metadata.</div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>No header fingerprints captured yet.</div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-                    {forensics.top_user_agents.map((row) => (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.42rem' }}>
+                    {forensics.top_user_agents.slice(0, 6).map((row) => (
                       <div
                         key={row.user_agent}
                         style={{
@@ -482,16 +494,16 @@ export function DashboardPage() {
                           justifyContent: 'space-between',
                           alignItems: 'center',
                           gap: '0.65rem',
-                          padding: '0.45rem 0.7rem',
-                          borderRadius: 8,
+                          padding: '0.44rem 0.68rem',
+                          borderRadius: 7,
                           background: '#070709',
                           border: '1px solid var(--border-subtle)',
                         }}
                       >
-                        <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
+                        <span className="mono" style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
                           {truncate(row.user_agent, 56)}
                         </span>
-                        <span className="mono" style={{ color: 'var(--accent-primary)', fontWeight: 700, fontSize: '0.8rem' }}>
+                        <span className="mono" style={{ color: 'var(--accent-primary)', fontWeight: 700, fontSize: '0.78rem' }}>
                           {row.count}
                         </span>
                       </div>
@@ -509,7 +521,7 @@ export function DashboardPage() {
                 {(forensics?.payload_samples || []).length === 0 ? (
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>No payload evidence fragments yet.</div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem', maxHeight: 300, overflowY: 'auto' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: 310, overflowY: 'auto' }}>
                     {forensics.payload_samples.slice(0, 6).map((sample) => (
                       <button
                         key={sample.event_id}
@@ -517,13 +529,13 @@ export function DashboardPage() {
                         onClick={() => setSelectedId(sample.event_id)}
                         className="tile-btn"
                         style={{
-                          padding: '0.58rem 0.75rem',
-                          borderRadius: 9,
+                          padding: '0.56rem 0.72rem',
+                          borderRadius: 8,
                           background: '#070709',
                           border: '1px solid var(--border-subtle)',
                           display: 'flex',
                           flexDirection: 'column',
-                          gap: '0.32rem',
+                          gap: '0.28rem',
                         }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
@@ -532,14 +544,9 @@ export function DashboardPage() {
                           </span>
                           <SeverityBadge severity={sample.severity} />
                         </div>
-                        <div className="mono" style={{ fontSize: '0.73rem', color: '#fde68a', wordBreak: 'break-all' }}>
+                        <div className="mono" style={{ fontSize: '0.72rem', color: '#fde68a', wordBreak: 'break-all' }}>
                           {truncate(JSON.stringify(sample.evidence), 110)}
                         </div>
-                        {sample.body_preview && (
-                          <div className="mono" style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}>
-                            body: {truncate(sample.body_preview, 80)}
-                          </div>
-                        )}
                       </button>
                     ))}
                   </div>
@@ -553,7 +560,7 @@ export function DashboardPage() {
               <div className="panel-header">
                 <span className="panel-title">Severity &amp; Category Distribution</span>
               </div>
-              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+              <div className="panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
                 <SeverityRing distribution={data.stats.severity_distribution} />
                 <DistributionBarList
                   items={data.stats.category_distribution}
@@ -570,7 +577,7 @@ export function DashboardPage() {
                 {data.topTargets.length === 0 ? (
                   <div style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>No decoy targets probed yet.</div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                     {data.topTargets.map((t) => (
                       <button
                         key={t.path}
@@ -582,7 +589,7 @@ export function DashboardPage() {
                           justifyContent: 'space-between',
                           alignItems: 'center',
                           gap: '0.75rem',
-                          padding: '0.52rem 0.72rem',
+                          padding: '0.5rem 0.72rem',
                           borderRadius: 8,
                           background: '#070709',
                           border: '1px solid var(--border-subtle)',
@@ -602,7 +609,7 @@ export function DashboardPage() {
             </div>
           </div>
 
-          {/* Recent Pattern Matches with Inline Expandable Hidden Forensics */}
+          {/* Recent Pattern Matches */}
           <div className="panel">
             <div className="panel-header">
               <span className="panel-title">Recent Pattern Matches (Expand Row for Hidden Forensics)</span>
@@ -613,7 +620,7 @@ export function DashboardPage() {
             {data.recent.length === 0 ? (
               <EmptyView
                 title="No security events yet"
-                subtitle="Use Execute Scenario above or run scripts/simulate_attacks.py against your local honeypot."
+                subtitle="Execute scenarios above or probe any HoneyPort to watch telemetry appear."
               />
             ) : (
               <div className="table-wrap">
@@ -674,17 +681,19 @@ export function DashboardPage() {
                               <td colSpan={9} style={{ padding: '0.85rem 1.25rem' }}>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.75rem', fontSize: '0.78rem' }}>
                                   <div>
-                                    <div className="hud-tag">Client Profile &amp; Port</div>
+                                    <div className="hud-tag">Client / Protocol &amp; Port</div>
                                     <div className="mono" style={{ color: 'var(--accent-cyan)', wordBreak: 'break-all' }}>
-                                      {evt.metadata?.client_class || 'Unknown'}
+                                      {evt.metadata?.decoy_service || evt.metadata?.client_class || 'Unknown'}
                                       {evt.metadata?.source_port ? ` · :${evt.metadata.source_port}` : ''}
+                                      {evt.metadata?.tls_sni ? ` · SNI=${evt.metadata.tls_sni}` : ''}
+                                      {evt.metadata?.client_banner ? ` · ${evt.metadata.client_banner}` : ''}
                                       {evt.metadata?.user_agent ? ` · ${evt.metadata.user_agent}` : ''}
                                     </div>
                                   </div>
                                   <div>
-                                    <div className="hud-tag">Detectors &amp; MITRE</div>
+                                    <div className="hud-tag">Kill-Chain, Detectors &amp; MITRE</div>
                                     <div className="mono" style={{ color: 'var(--text-primary)' }}>
-                                      {detNames.join(', ') || evt.attack_category}
+                                      {evt.metadata?.kill_chain_stage || 'Reconnaissance'} · {detNames.join(', ') || evt.attack_category}
                                       {evt.metadata?.mitre?.technique_id ? ` [${evt.metadata.mitre.technique_id}]` : ''}
                                     </div>
                                   </div>
@@ -701,14 +710,6 @@ export function DashboardPage() {
                                       {truncate(JSON.stringify(evt.evidence || {}), 140)}
                                     </div>
                                   </div>
-                                  {evt.metadata?.body_preview && (
-                                    <div style={{ gridColumn: '1 / -1' }}>
-                                      <div className="hud-tag">Redacted Body Preview</div>
-                                      <div className="mono" style={{ color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
-                                        {evt.metadata.body_preview}
-                                      </div>
-                                    </div>
-                                  )}
                                 </div>
                               </td>
                             </tr>

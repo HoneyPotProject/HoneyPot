@@ -150,6 +150,7 @@ async def _collect_status(db: AsyncSession | None = None) -> dict:
     if embedded_running:
         honeypot_running = True
         decoy_monitor_running = bool(_connection_monitor is not None and _connection_monitor.running)
+        active_decoy_ports = _connection_monitor.active_ports if _connection_monitor is not None else list(DECOY_PORTS)
         queue_depth = engine_adapter.queue_depth
         queue_capacity = engine_adapter.queue_capacity
         processed_events = max(engine_adapter.processed_events, db_total_events)
@@ -160,6 +161,7 @@ async def _collect_status(db: AsyncSession | None = None) -> dict:
     elif external is not None:
         honeypot_running = True
         decoy_monitor_running = bool(external.get("decoy_monitor_running", False))
+        active_decoy_ports = external.get("decoy_ports") or list(DECOY_PORTS)
         queue_depth = int(external.get("queue_depth", 0))
         queue_capacity = int(external.get("queue_capacity", engine_adapter.queue_capacity))
         processed_events = max(int(external.get("processed_events", 0)), db_total_events)
@@ -170,6 +172,7 @@ async def _collect_status(db: AsyncSession | None = None) -> dict:
     else:
         honeypot_running = False
         decoy_monitor_running = False
+        active_decoy_ports = list(DECOY_PORTS)
         queue_depth = engine_adapter.queue_depth
         queue_capacity = engine_adapter.queue_capacity
         processed_events = max(engine_adapter.processed_events, db_total_events)
@@ -184,7 +187,7 @@ async def _collect_status(db: AsyncSession | None = None) -> dict:
         "honeypot_running": honeypot_running,
         "decoy_ports_enabled": bool(settings.ENABLE_DECOY_PORTS),
         "decoy_monitor_running": decoy_monitor_running,
-        "decoy_ports": list(DECOY_PORTS),
+        "decoy_ports": active_decoy_ports,
         "database_status": db_status,
         "queue_depth": queue_depth,
         "queue_capacity": queue_capacity,

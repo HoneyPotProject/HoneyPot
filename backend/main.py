@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.api.routes import attackers, auth, defense, detectors, events, health, statistics, system
+from backend.api.routes import attackers, auth, defense, detectors, events, health, honeyports, statistics, system
 from backend.api.websockets import events as ws_events
 from backend.config import settings
 from backend.database.connection import AsyncSessionLocal, init_db
@@ -76,8 +76,10 @@ async def lifespan(app: FastAPI):
             _honeypot_server = None
 
         if settings.ENABLE_DECOY_PORTS and _honeypot_server is not None:
+            from backend.services.honeyport_store import load_honeyport_specs
+
             _connection_monitor = ConnectionMonitor(
-                ports=(2121, 2222, 3307, 8081, 8443),
+                port_specs=load_honeyport_specs(),
                 host=settings.HONEYPOT_HOST,
                 processor=processor,
             )
@@ -125,6 +127,7 @@ app.include_router(auth.router)
 app.include_router(events.router)
 app.include_router(attackers.router)
 app.include_router(defense.router)
+app.include_router(honeyports.router)
 app.include_router(statistics.router)
 app.include_router(detectors.router)
 app.include_router(system.router)

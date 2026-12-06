@@ -134,7 +134,9 @@ SCENARIOS: dict[str, list[bytes]] = {
 SCENARIOS["injection"] = [*SCENARIOS["sqli"], *SCENARIOS["xss"]]
 
 DECOY_PORTS = tuple(
-    int(p.strip()) for p in os.getenv("DECOY_PORTS", "2121,2222,3307,8081,8443").split(",") if p.strip()
+    int(p.strip())
+    for p in os.getenv("DECOY_PORTS", "2121,2222,2323,3307,6380,8081,8443,9201").split(",")
+    if p.strip()
 )
 
 
@@ -220,13 +222,30 @@ def run_honeytoken_scenario(host: str, port: int, *, delay: float = 0.03) -> lis
     return samples
 
 
+def _tls_sni_client_hello(host_name: str = "internal-vault.decoy.local") -> bytes:
+    hb = host_name.encode("ascii")
+    sni_entry = b"\x00" + len(hb).to_bytes(2, "big") + hb
+    sni_list = len(sni_entry).to_bytes(2, "big") + sni_entry
+    ext = b"\x00\x00" + len(sni_list).to_bytes(2, "big") + sni_list
+    exts = len(ext).to_bytes(2, "big") + ext
+    body = b"\x03\x03" + (b"\x21" * 32) + b"\x00\x00\x02\x13\x01\x01\x00" + exts
+    hs = b"\x01" + len(body).to_bytes(3, "big") + body
+    return b"\x16\x03\x01" + len(hs).to_bytes(2, "big") + hs
+
+
 _PORT_PROBES: dict[int, bytes] = {
     2121: b"USER admin\r\n",
     2222: b"SSH-2.0-libssh_0.10.4\r\n",
+    2323: b"root\r\n",
     3307: b"\x0f\x00\x00\x01ping-decoy",
+    6380: b"CONFIG GET *\r\n",
     8081: b"CONNECT internal-db:5432 HTTP/1.1\r\nHost: internal-db:5432\r\n\r\n",
-    8443: b"\x16\x03\x01\x00\x12decoy-client-hello",
+    8443: _tls_sni_client_hello("internal-vault.decoy.local"),
+    9201: b"GET /_cat/indices HTTP/1.1\r\nHost: localhost\r\nUser-Agent: nuclei/3.2\r\n\r\n",
 }
+
+
+_BANNER_FIRST_PORTS = frozenset({2121, 2222, 2323, 3307})
 
 
 def sweep_decoy_ports(host: str, *, delay: float = 0.03) -> list[dict]:
@@ -239,22 +258,26 @@ def sweep_decoy_ports(host: str, *, delay: float = 0.03) -> list[dict]:
         try:
             with socket.create_connection((host, port), timeout=1.5) as sock:
                 connected = True
-                sock.settimeout(0.6)
-                try:
-                    pre = sock.recv(256)
-                    if pre:
-                        banner = pre.decode("latin-1", errors="replace").strip()[:80]
-                except OSError:
-                    pass
+                sock.settimeout(0.45)
                 probe = _PORT_PROBES.get(port, b"HELLO honeygrid-probe\r\n")
-                if probe:
-                    sock.sendall(probe)
+                if port in _BANNER_FIRST_PORTS:
                     try:
-                        post = sock.recv(256)
-                        if post and not banner:
-                            banner = post.decode("latin-1", errors="replace").strip()[:80]
+                        pre = sock.recv(256)
+                        if pre:
+                            banner = pre.decode("latin-1", errors="replace").strip()[:80]
                     except OSError:
                         pass
+                    if probe:
+                        sock.sendall(probe)
+                else:
+                    if probe:
+                        sock.sendall(probe)
+                try:
+                    post = sock.recv(256)
+                    if post and not banner:
+                        banner = post.decode("latin-1", errors="replace").strip()[:80]
+                except OSError:
+                    pass
         except OSError:
             connected = False
         results.append({"port": port, "connected": connected, "banner": banner})

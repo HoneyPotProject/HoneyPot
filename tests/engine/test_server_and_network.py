@@ -10,7 +10,12 @@ from engine.detectors.directory_enum import DirectoryEnumerationDetector
 from engine.events.event import SecurityEvent
 from engine.events.event_processor import EventProcessor
 from engine.events.storage_interface import EventSink
-from engine.network.connection_monitor import _scrub_probe_bytes
+from engine.network.connection_monitor import (
+    HoneyPortSpec,
+    _extract_protocol_details,
+    _scrub_probe_bytes,
+    extract_tls_sni,
+)
 from engine.network.port_scan_detector import PortScanDetector
 from engine.rules.mitre import get_mitre_info, get_mitre_info_for_detector
 from engine.server.request_handler import RequestHandler
@@ -142,8 +147,36 @@ def test_decoy_canary_lures_and_tcp_probe_scrubbing():
     assert aws_resp.status_code == 200
     assert "AKIA_DECOY_HONEYGRID_0000" in aws_resp.body
 
-    banner, preview, proto = _scrub_probe_bytes(b"USER admin\r\nPASS supersecretpass\r\n")
+    banner, preview, proto, _sni = _scrub_probe_bytes(b"USER admin\r\nPASS supersecretpass\r\n")
     assert proto == "tcp-payload"
     assert "USER admin" in banner
     assert "supersecretpass" not in preview
     assert "[CREDENTIAL_LINE_REDACTED]" in preview
+
+
+def test_honeyport_tls_sni_and_protocol_extraction():
+    host_b = b"vault.internal.local"
+    sni_entry = b"\x00" + len(host_b).to_bytes(2, "big") + host_b
+    sni_list = len(sni_entry).to_bytes(2, "big") + sni_entry
+    ext = b"\x00\x00" + len(sni_list).to_bytes(2, "big") + sni_list
+    exts = len(ext).to_bytes(2, "big") + ext
+    body = b"\x03\x03" + (b"\x11" * 32) + b"\x00\x00\x02\x13\x01\x01\x00" + exts
+    hs = b"\x01" + len(body).to_bytes(3, "big") + body
+    hello = b"\x16\x03\x01" + len(hs).to_bytes(2, "big") + hs
+
+    assert extract_tls_sni(hello) == "vault.internal.local"
+    b_txt, p_txt, proto, sni = _scrub_probe_bytes(hello)
+    assert proto == "tls-handshake"
+    assert sni == "vault.internal.local"
+    assert "vault.internal.local" in b_txt
+
+    u_telnet, cmds_telnet = _extract_protocol_details("telnet", b"root\r\nPASS secret123\r\n")
+    assert u_telnet == "root"
+    assert "LOGIN_PROMPT" in cmds_telnet
+
+    u_redis, cmds_redis = _extract_protocol_details("redis", b"CONFIG GET *\r\nPING\r\n")
+    assert u_redis == ""
+    assert "CONFIG" in cmds_redis
+
+    spec = HoneyPortSpec(port=6380, service_name="redis-decoy", protocol_preset="redis", tarpit_ms=100)
+    assert spec.port == 6380

@@ -359,26 +359,83 @@ textarea {
   transform: scale(0.985);
 }
 
-/* Responsive App Shell */
+/* Responsive Command Deck Layout (Top-Docked Widescreen Architecture) */
 .app-layout {
   display: flex;
+  flex-direction: column;
   min-height: 100dvh;
 }
 
-.app-sidebar {
-  width: 256px;
-  flex-shrink: 0;
-  background: rgba(6, 6, 8, 0.96);
-  backdrop-filter: blur(18px);
-  border-right: 1px solid var(--border-subtle);
-  display: flex;
-  flex-direction: column;
-  padding: 1.1rem 0.85rem;
-  gap: 1.1rem;
+.command-deck-header {
   position: sticky;
   top: 0;
-  height: 100dvh;
-  z-index: 35;
+  z-index: 40;
+  background: rgba(3, 3, 5, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.deck-top-bar {
+  max-width: 1580px;
+  margin: 0 auto;
+  padding: 0.65rem 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.deck-sub-bar {
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  background: rgba(7, 7, 10, 0.95);
+}
+
+.deck-nav-scroll {
+  max-width: 1580px;
+  margin: 0 auto;
+  padding: 0.45rem 1.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.deck-nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.deck-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.82rem;
+  border-radius: 6px;
+  font-size: 0.81rem;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none !important;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  transition: all 140ms ease;
+}
+
+.deck-nav-pill:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: var(--border-subtle);
+}
+
+.deck-nav-pill.active {
+  color: #050507;
+  background: #fafafa;
+  border-color: #ffffff;
+  font-weight: 700;
+}
+
+.app-sidebar {
+  display: none;
 }
 
 .mobile-menu-btn {
@@ -390,10 +447,37 @@ textarea {
 }
 
 .main-container {
-  padding: 1.35rem 1.45rem 2.5rem;
-  max-width: 1480px;
+  padding: 1.35rem 1.45rem 2.75rem;
+  max-width: 1580px;
   width: 100%;
   margin: 0 auto;
+}
+
+/* Bento Hero Asymmetric Layout */
+.bento-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+/* Chamfer / Tactical HUD Panel Enhancement */
+.hud-card {
+  position: relative;
+  border-color: rgba(255, 255, 255, 0.13);
+}
+
+.hud-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  border-top: 2px solid rgba(16, 185, 129, 0.55);
+  border-right: 2px solid rgba(16, 185, 129, 0.55);
+  border-top-right-radius: var(--radius-lg);
+  pointer-events: none;
 }
 
 @media (max-width: 960px) {
@@ -401,14 +485,30 @@ textarea {
     display: inline-flex;
   }
 
+  .deck-sub-bar {
+    display: none;
+  }
+
+  .deck-top-bar {
+    padding: 0.65rem 0.95rem;
+  }
+
   .app-sidebar {
+    display: flex;
+    flex-direction: column;
     position: fixed;
     left: 0;
     top: 0;
     bottom: 0;
+    width: 264px;
+    background: rgba(6, 6, 8, 0.98);
+    border-right: 1px solid var(--border-strong);
+    padding: 1.1rem 0.9rem;
+    gap: 1rem;
+    z-index: 50;
     transform: translateX(-100%);
     transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
-    box-shadow: 16px 0 48px rgba(0, 0, 0, 0.85);
+    box-shadow: 16px 0 48px rgba(0, 0, 0, 0.9);
   }
 
   .app-sidebar.open {
@@ -419,13 +519,17 @@ textarea {
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(3px);
-    z-index: 30;
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(4px);
+    z-index: 45;
   }
 
   .main-container {
     padding: 1rem 0.95rem 2rem;
+  }
+
+  .bento-hero {
+    grid-template-columns: 1fr;
   }
 }
 

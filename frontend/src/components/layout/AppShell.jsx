@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  Activity,
   BarChart3,
   Cpu,
   LayoutDashboard,
   LogOut,
   Menu,
+  Network,
   Radio,
   Search,
-  Shield,
   ShieldAlert,
   Users,
   X,
@@ -20,13 +19,14 @@ import { useToast } from '../../hooks/useToast';
 import { HexLogo } from '../common/HexLogo';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Command Center', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Command Deck', icon: LayoutDashboard },
+  { to: '/honeyports', label: 'HoneyPorts Studio', icon: Network },
   { to: '/live', label: 'Live Feed', icon: Radio, showLiveCount: true },
-  { to: '/defense', label: 'Active Defense & IOCs', icon: ShieldAlert },
-  { to: '/events', label: 'Events Explorer', icon: Search },
-  { to: '/attackers', label: 'Observed Sources', icon: Users },
+  { to: '/defense', label: 'Active Defense', icon: ShieldAlert },
+  { to: '/events', label: 'Events', icon: Search },
+  { to: '/attackers', label: 'Sources', icon: Users },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
-  { to: '/system', label: 'System & Detectors', icon: Cpu },
+  { to: '/system', label: 'Detectors', icon: Cpu },
 ];
 
 export function AppShell({ children }) {
@@ -71,22 +71,19 @@ export function AppShell({ children }) {
         onClick={() => setSidebarOpen(false)}
       />
 
+      {/* Mobile Navigation Drawer */}
       <aside className={`app-sidebar ${sidebarOpen ? 'open' : ''}`}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.2rem 0.4rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-            <HexLogo size={32} />
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <HexLogo size={30} />
             <div>
-              <div style={{ fontWeight: 700, fontSize: '1.06rem', letterSpacing: '0.02em', color: 'var(--text-primary)' }}>
-                HoneyGrid
-              </div>
-              <div className="hud-tag" style={{ color: 'var(--accent-emerald)' }}>
-                OBSIDIAN BLACK v2
-              </div>
+              <div style={{ fontWeight: 700, fontSize: '1rem' }}>HoneyGrid</div>
+              <div className="hud-tag" style={{ color: 'var(--accent-emerald)' }}>ONYX DECK</div>
             </div>
           </div>
           <button
             type="button"
-            className="btn btn-sm btn-ghost mobile-menu-btn"
+            className="btn btn-sm btn-ghost"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation"
           >
@@ -94,34 +91,21 @@ export function AppShell({ children }) {
           </button>
         </div>
 
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', flex: 1 }}>
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.32rem', flex: 1 }}>
           {NAV_ITEMS.map(({ to, label, icon: Icon, showLiveCount }) => (
             <NavLink
               key={to}
               to={to}
               onClick={() => setSidebarOpen(false)}
-              style={({ isActive }) => ({
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '0.65rem',
-                padding: '0.6rem 0.78rem',
-                borderRadius: '8px',
-                fontSize: '0.87rem',
-                fontWeight: isActive ? 600 : 500,
-                textDecoration: 'none',
-                color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                background: isActive ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
-                border: isActive ? '1px solid var(--border-strong)' : '1px solid transparent',
-                transition: 'all 140ms ease',
-              })}
+              className={({ isActive }) => `deck-nav-pill ${isActive ? 'active' : ''}`}
+              style={{ justifyContent: 'space-between' }}
             >
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <Icon size={16} />
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                <Icon size={15} />
                 <span>{label}</span>
               </span>
               {showLiveCount && events.length > 0 && (
-                <span className="badge mono" style={{ background: 'rgba(16,185,129,0.16)', border: '1px solid rgba(16,185,129,0.4)', color: 'var(--accent-emerald)', fontSize: '0.68rem' }}>
+                <span className="mono" style={{ fontSize: '0.7rem' }}>
                   {events.length}
                 </span>
               )}
@@ -129,72 +113,15 @@ export function AppShell({ children }) {
           ))}
         </nav>
 
-        <div
-          style={{
-            padding: '0.82rem',
-            borderRadius: '11px',
-            background: '#0d0d11',
-            border: '1px solid var(--border-subtle)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.55rem',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-            <span className="hud-tag">OPERATOR</span>
-            <button
-              type="button"
-              onClick={handleReconnect}
-              title="Click to reconnect live stream"
-              className="mono"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.35rem',
-                fontSize: '0.7rem',
-                border: '1px solid var(--border-subtle)',
-                background: '#050507',
-                padding: '0.18rem 0.5rem',
-                borderRadius: 999,
-                color: 'var(--text-secondary)',
-              }}
-            >
-              <span className={`pulse-dot ${dotClass}`} />
-              {statusLabel}
-            </button>
-          </div>
-          <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-            {user?.username || 'Analyst'}
-          </div>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={handleLogout}
-            style={{ width: '100%' }}
-          >
-            <LogOut size={14} /> Sign out
-          </button>
-        </div>
+        <button type="button" className="btn btn-sm" onClick={handleLogout}>
+          <LogOut size={14} /> Sign out ({user?.username || 'Analyst'})
+        </button>
       </aside>
 
-      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-        <header
-          style={{
-            height: 58,
-            padding: '0 1.35rem',
-            borderBottom: '1px solid var(--border-subtle)',
-            background: 'rgba(5, 5, 7, 0.88)',
-            backdropFilter: 'blur(14px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '1rem',
-            position: 'sticky',
-            top: 0,
-            zIndex: 20,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+      {/* Dual-Tier Sticky Command Deck Header */}
+      <header className="command-deck-header">
+        <div className="deck-top-bar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <button
               type="button"
               className="btn btn-sm mobile-menu-btn"
@@ -203,32 +130,88 @@ export function AppShell({ children }) {
             >
               <Menu size={16} />
             </button>
-            <Shield size={15} style={{ color: 'var(--accent-emerald)', flexShrink: 0 }} />
-            <span className="mono" style={{ fontSize: '0.78rem' }}>
-              MULTI-SERVICE DECEPTION GRID // PATTERN EVIDENCE ONLY
-            </span>
+            <NavLink to="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', textDecoration: 'none' }}>
+              <HexLogo size={32} />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: '1.02rem', letterSpacing: '0.02em', color: 'var(--text-primary)', lineHeight: 1.15 }}>
+                  HoneyGrid <span className="mono" style={{ fontSize: '0.72rem', color: 'var(--accent-emerald)', fontWeight: 600 }}>// ONYX BLACK</span>
+                </div>
+                <div className="hud-tag">MULTI-SERVICE DECEPTION &amp; SOC TELEMETRY</div>
+              </div>
+            </NavLink>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <form onSubmit={handleQuickSearch} style={{ display: 'flex', alignItems: 'center' }}>
               <input
                 className="field mono"
-                style={{ width: 200, minHeight: 31, fontSize: '0.76rem', padding: '0.28rem 0.65rem' }}
-                placeholder="Jump IP or payload..."
+                style={{ width: 195, minHeight: 32, fontSize: '0.76rem', padding: '0.26rem 0.65rem' }}
+                placeholder="Jump IP / payload..."
                 value={quickQuery}
                 onChange={(e) => setQuickQuery(e.target.value)}
                 aria-label="Quick search IP or payload"
               />
             </form>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.74rem', color: 'var(--text-muted)' }} className="mono">
-              <Activity size={14} style={{ color: 'var(--accent-emerald)' }} />
-              <span>OBSIDIAN SOC</span>
-            </div>
-          </div>
-        </header>
 
-        <main className="main-container">{children}</main>
-      </div>
+            <button
+              type="button"
+              onClick={handleReconnect}
+              title="Reconnect live telemetry WebSocket"
+              className="btn btn-sm mono"
+              style={{ minHeight: 32, fontSize: '0.72rem', padding: '0.2rem 0.65rem' }}
+            >
+              <span className={`pulse-dot ${dotClass}`} />
+              {statusLabel}
+            </button>
+
+            <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', padding: '0 0.25rem' }}>
+              {user?.username || 'Analyst'}
+            </span>
+
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost"
+              onClick={handleLogout}
+              title="Sign out"
+              style={{ minHeight: 32 }}
+            >
+              <LogOut size={14} />
+            </button>
+          </div>
+        </div>
+
+        {/* Horizontal Tab Navigation Dock */}
+        <div className="deck-sub-bar">
+          <nav className="deck-nav-scroll" aria-label="Primary workspace navigation">
+            {NAV_ITEMS.map(({ to, label, icon: Icon, showLiveCount }) => (
+              <NavLink
+                key={to}
+                to={to}
+                className={({ isActive }) => `deck-nav-pill ${isActive ? 'active' : ''}`}
+              >
+                <Icon size={14} />
+                <span>{label}</span>
+                {showLiveCount && events.length > 0 && (
+                  <span
+                    className="badge mono"
+                    style={{
+                      padding: '0.05rem 0.42rem',
+                      fontSize: '0.66rem',
+                      background: 'rgba(16, 185, 129, 0.22)',
+                      color: 'var(--accent-emerald)',
+                      border: '1px solid rgba(16, 185, 129, 0.42)',
+                    }}
+                  >
+                    {events.length}
+                  </span>
+                )}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+      </header>
+
+      <main className="main-container">{children}</main>
     </div>
   );
 }

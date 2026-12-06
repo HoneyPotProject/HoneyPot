@@ -149,3 +149,25 @@ export const defenseApi = {
     }),
   iocs: (limit = 300) => apiRequest(`/api/defense/iocs${buildQuery({ limit })}`),
 };
+
+export const honeyportsApi = {
+  list: () => apiRequest('/api/honeyports'),
+  add: (body) =>
+    apiRequest('/api/honeyports/add', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  update: (port, body) =>
+    apiRequest(`/api/honeyports/${Number(port)}/update`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  remove: (port) =>
+    apiRequest(`/api/honeyports/${Number(port)}`, {
+      method: 'DELETE',
+    }),
+  probe: (port) =>
+    apiRequest(`/api/honeyports/${Number(port)}/probe`, {
+      method: 'POST',
+    }),
+};

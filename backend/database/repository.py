@@ -433,12 +433,20 @@ class EventRepository:
                         "service": meta.get("decoy_service") or f"tcp-{decoy_port}",
                         "hits": 0,
                         "client_banners": [],
+                        "tls_snis": [],
+                        "commands": [],
                     },
                 )
                 svc_entry["hits"] += 1
                 cb = meta.get("client_banner")
                 if cb and cb not in svc_entry["client_banners"] and len(svc_entry["client_banners"]) < 5:
                     svc_entry["client_banners"].append(cb)
+                sni = meta.get("tls_sni")
+                if sni and sni not in svc_entry["tls_snis"] and len(svc_entry["tls_snis"]) < 5:
+                    svc_entry["tls_snis"].append(sni)
+                for pcmd in meta.get("probe_commands") or []:
+                    if pcmd not in svc_entry["commands"] and len(svc_entry["commands"]) < 6:
+                        svc_entry["commands"].append(pcmd)
 
             lure = meta.get("decoy_lure")
             if lure:

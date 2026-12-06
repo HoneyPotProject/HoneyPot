@@ -299,7 +299,9 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                   <div className="hud-tag" style={{ color: 'var(--accent-cyan)' }}>Interactive TCP Decoy Service</div>
                   <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
                     {meta.decoy_service} (:{meta.decoy_port}) · proto={meta.protocol_hint || 'tcp'}
+                    {meta.tls_sni ? ` · SNI=${meta.tls_sni}` : ''}
                     {meta.client_banner ? ` · client_banner=${meta.client_banner}` : ''}
+                    {(meta.probe_commands || []).length > 0 ? ` · cmds=${meta.probe_commands.join(',')}` : ''}
                     {meta.probe_preview ? ` · probe=${meta.probe_preview}` : ''}
                   </div>
                 </div>

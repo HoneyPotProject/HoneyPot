@@ -12,6 +12,7 @@ import { AttackersPage } from './pages/AttackersPage';
 import { AttackerDetailPage } from './pages/AttackerDetailPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { DefensePage } from './pages/DefensePage';
+import { HoneyPortsStudioPage } from './pages/HoneyPortsStudioPage';
 import { SystemPage } from './pages/SystemPage';
 
 function Splash() {
@@ -52,6 +53,7 @@ export default function App() {
             <Route path="/events" element={<Protected><EventsPage /></Protected>} />
             <Route path="/attackers" element={<Protected><AttackersPage /></Protected>} />
             <Route path="/attackers/:ip" element={<Protected><AttackerDetailPage /></Protected>} />
+            <Route path="/honeyports" element={<Protected><HoneyPortsStudioPage /></Protected>} />
             <Route path="/defense" element={<Protected><DefensePage /></Protected>} />
             <Route path="/analytics" element={<Protected><AnalyticsPage /></Protected>} />
             <Route path="/system" element={<Protected><SystemPage /></Protected>} />

@@ -15,10 +15,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.config import settings  # noqa: E402
+from backend.services.honeyport_store import load_honeyport_specs  # noqa: E402
 
-DECOY_PORTS = tuple(
-    int(p.strip()) for p in os.getenv("DECOY_PORTS", "2121,2222,3307,8081,8443").split(",") if p.strip()
-)
+
+def _active_decoy_ports() -> tuple[int, ...]:
+    specs = [s.port for s in load_honeyport_specs() if s.enabled]
+    return tuple(specs) if specs else (2121, 2222, 2323, 3307, 6380, 8081, 8443, 9201)
 
 
 def _port_in_use(host: str, port: int) -> bool:
@@ -64,9 +66,10 @@ def main() -> None:
         "yes",
     )
 
+    decoy_ports = _active_decoy_ports()
     required_ports = [mgmt_port, hp_port]
     if decoy_enabled:
-        required_ports.extend(DECOY_PORTS)
+        required_ports.extend(decoy_ports)
 
     busy = [p for p in required_ports if _port_in_use(hp_host, p) or _port_in_use(mgmt_host, p)]
     if busy:
@@ -113,7 +116,7 @@ def main() -> None:
     print(f"  Dashboard & API : http://{mgmt_host}:{mgmt_port}")
     print(f"  Honeypot HTTP   : http://{hp_host}:{hp_port}")
     if decoy_enabled:
-        print(f"  Decoy TCP Ports : {', '.join(str(p) for p in DECOY_PORTS)}")
+        print(f"  HoneyPorts TCP  : {', '.join(str(p) for p in decoy_ports)}")
 
     try:
         while True:

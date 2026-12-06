@@ -8,10 +8,14 @@ from backend.api.routes.system import read_external_runtime_status
 from backend.config import settings
 from backend.database.repository import EventRepository
 from engine.rules.signatures import (
+    API_ABUSE_RULES,
     COMMAND_INJECTION_RULES,
+    HONEYTOKEN_RULES,
     PATH_RULES,
     PATH_TRAVERSAL_RULES,
     SQLI_RULES,
+    SSRF_RULES,
+    SSTI_RULES,
     XSS_RULES,
 )
 
@@ -23,6 +27,10 @@ _RULE_COUNTS: dict[str, int] = {
     "xss": len(XSS_RULES),
     "path_traversal": len(PATH_TRAVERSAL_RULES),
     "command_injection": len(COMMAND_INJECTION_RULES),
+    "ssrf_cloud_metadata": len(SSRF_RULES),
+    "ssti_template_injection": len(SSTI_RULES),
+    "api_auth_bypass": len(API_ABUSE_RULES) + 3,
+    "honeytoken_canary": len(HONEYTOKEN_RULES),
 }
 
 

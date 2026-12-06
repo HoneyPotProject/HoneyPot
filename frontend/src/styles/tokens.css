@@ -1,59 +1,59 @@
 :root {
-  /* Galaxy Solar — Cosmic Space Surfaces */
-  --bg-void: #030510;
-  --bg-canvas: #070b1c;
-  --bg-panel: rgba(12, 18, 42, 0.82);
-  --bg-panel-elevated: rgba(18, 28, 62, 0.78);
-  --bg-panel-hover: rgba(28, 42, 88, 0.86);
+  /* Obsidian Black — Matte Carbon & Pitch Surfaces */
+  --bg-void: #000000;
+  --bg-canvas: #050507;
+  --bg-panel: rgba(11, 11, 14, 0.94);
+  --bg-panel-elevated: #121217;
+  --bg-panel-hover: #18181f;
 
-  /* Orbital Hairlines */
-  --border-subtle: rgba(148, 163, 184, 0.18);
-  --border-strong: rgba(255, 184, 0, 0.34);
-  --border-accent: rgba(255, 184, 0, 0.48);
+  /* Architectural Borders */
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.24);
+  --border-accent: rgba(255, 255, 255, 0.45);
 
-  /* Solar Flare & Nebula Accents */
-  --accent-primary: #ffb800;
-  --accent-primary-hover: #ffc933;
-  --accent-primary-soft: rgba(255, 184, 0, 0.15);
-  --accent-flare: #ff5e1a;
-  --accent-nebula: #a855f7;
+  /* Tactical Monochrome + Surgical Threat Signal Accents */
+  --accent-primary: #f4f4f5;
+  --accent-primary-hover: #ffffff;
+  --accent-primary-soft: rgba(255, 255, 255, 0.09);
+  --accent-flare: #f97316;
+  --accent-nebula: #a1a1aa;
   --accent-cyan: #38bdf8;
-  --accent-cyan-soft: rgba(56, 189, 248, 0.14);
+  --accent-cyan-soft: rgba(56, 189, 248, 0.13);
   --accent-emerald: #10b981;
-  --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+  --accent-emerald-soft: rgba(16, 185, 129, 0.13);
 
-  /* Severity Palette (Solar Spectrum) */
+  /* Severity Palette (High-Contrast Threat Spectrum) */
   --sev-info: #38bdf8;
-  --sev-info-bg: rgba(56, 189, 248, 0.15);
-  --sev-info-border: rgba(56, 189, 248, 0.38);
-  --sev-low: #94a3b8;
-  --sev-low-bg: rgba(148, 163, 184, 0.15);
-  --sev-low-border: rgba(148, 163, 184, 0.32);
-  --sev-medium: #ffb800;
-  --sev-medium-bg: rgba(255, 184, 0, 0.15);
-  --sev-medium-border: rgba(255, 184, 0, 0.4);
-  --sev-high: #ff6b2b;
-  --sev-high-bg: rgba(255, 107, 43, 0.16);
-  --sev-high-border: rgba(255, 107, 43, 0.42);
-  --sev-critical: #ff3b5c;
-  --sev-critical-bg: rgba(255, 59, 92, 0.16);
-  --sev-critical-border: rgba(255, 59, 92, 0.44);
+  --sev-info-bg: rgba(56, 189, 248, 0.13);
+  --sev-info-border: rgba(56, 189, 248, 0.36);
+  --sev-low: #a1a1aa;
+  --sev-low-bg: rgba(161, 161, 170, 0.13);
+  --sev-low-border: rgba(161, 161, 170, 0.3);
+  --sev-medium: #f59e0b;
+  --sev-medium-bg: rgba(245, 158, 11, 0.14);
+  --sev-medium-border: rgba(245, 158, 11, 0.38);
+  --sev-high: #fb7124;
+  --sev-high-bg: rgba(251, 113, 36, 0.15);
+  --sev-high-border: rgba(251, 113, 36, 0.42);
+  --sev-critical: #ff2e4c;
+  --sev-critical-bg: rgba(255, 46, 76, 0.16);
+  --sev-critical-border: rgba(255, 46, 76, 0.45);
 
-  /* Starlight Ink */
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #7e8ea8;
-  --text-inverse: #060916;
+  /* Crisp Titanium & Chalk Ink */
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --text-inverse: #050507;
 
   /* Fonts */
   --font-sans: 'Space Grotesk', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-hud: 'Silkscreen', var(--font-mono);
 
-  /* Radii & Shadows */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --shadow-panel: 0 12px 34px rgba(2, 4, 14, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  --shadow-hover: 0 14px 36px rgba(255, 184, 0, 0.16), 0 0 0 1px rgba(255, 184, 0, 0.38);
+  /* Radii & Depth */
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 14px;
+  --shadow-panel: 0 14px 36px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.28);
 }

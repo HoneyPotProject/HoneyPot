@@ -4,18 +4,21 @@ import { systemApi } from '../../services/api';
 import { useToast } from '../../hooks/useToast';
 
 const SCENARIO_OPTIONS = [
-  { value: 'all', label: 'All Attack Types + Trap Cookie + Port Scan + Normal' },
+  { value: 'all', label: 'All Attack Suites + SSRF/SSTI/API + Canary Bait + TCP Banners' },
+  { value: 'ssrf', label: 'SSRF & Cloud Metadata IMDS (5 vectors)' },
+  { value: 'ssti', label: 'SSTI Template & Log4j JNDI RCE (4 vectors)' },
+  { value: 'api_abuse', label: 'API Auth Bypass, JWT None, GraphQL & __proto__ (4 vectors)' },
+  { value: 'honeytoken', label: 'Honeytoken Canary Bait + AWS Creds + Trap Cookie Replay' },
+  { value: 'portscan', label: 'Interactive Decoy TCP Service Banners (2121/2222/3307/8081/8443)' },
   { value: 'sqli', label: 'SQL Injection Suite (7 variants)' },
   { value: 'xss', label: 'XSS Payload Suite (6 variants)' },
-  { value: 'directory', label: 'Directory & Recon Lures (8 paths)' },
+  { value: 'directory', label: 'Directory & Cloud Recon Lures (11 paths)' },
   { value: 'traversal', label: 'Path Traversal & Filter Bypasses' },
   { value: 'command', label: 'Command Injection & Shellshock' },
   { value: 'bruteforce', label: 'Credential Brute Force (6 usernames)' },
   { value: 'endpoint', label: 'Wordlist Endpoint Fuzzing (18 paths)' },
   { value: 'suspicious', label: 'Scanner Fingerprints & Header Smuggling' },
   { value: 'multivector', label: 'Multi-Vector Combined Attack' },
-  { value: 'honeytoken', label: 'Honeytoken & Trap Cookie Reuse Chain' },
-  { value: 'portscan', label: 'Decoy TCP Port Scan (5 ports)' },
   { value: 'normal', label: 'Legitimate Normal Traffic (0 alerts)' },
 ];
 
@@ -89,7 +92,7 @@ export function LabProbeRunner({ onExecuted, compact = false }) {
         flexDirection: 'column',
         gap: '0.75rem',
         borderColor: 'var(--border-strong)',
-        background: 'linear-gradient(135deg, rgba(16, 22, 52, 0.92) 0%, rgba(45, 22, 16, 0.45) 100%)',
+        background: 'linear-gradient(135deg, #0d0d11 0%, #050507 100%)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.65rem' }}>
@@ -101,6 +104,7 @@ export function LabProbeRunner({ onExecuted, compact = false }) {
               borderRadius: 9,
               background: 'var(--accent-primary-soft)',
               color: 'var(--accent-primary)',
+              border: '1px solid var(--border-subtle)',
               display: 'grid',
               placeItems: 'center',
               flexShrink: 0,
@@ -110,7 +114,7 @@ export function LabProbeRunner({ onExecuted, compact = false }) {
           </span>
           <div>
             <div style={{ fontWeight: 600, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
-              Solar Attack Lab &amp; Decoy Sandbox (127.0.0.1 Only)
+              Obsidian Attack Lab &amp; Decoy Sandbox (127.0.0.1 Only)
             </div>
             {!compact && (
               <div style={{ fontSize: '0.77rem', color: 'var(--text-secondary)' }}>
@@ -201,7 +205,7 @@ export function LabProbeRunner({ onExecuted, compact = false }) {
       )}
 
       {customReply && mode === 'custom' && (
-        <div className="row-expand" style={{ padding: '0.65rem 0.8rem', borderRadius: 8, background: 'rgba(4,7,20,0.85)', border: '1px solid var(--border-subtle)' }}>
+        <div className="row-expand" style={{ padding: '0.65rem 0.8rem', borderRadius: 8, background: '#050507', border: '1px solid var(--border-subtle)' }}>
           <div className="mono" style={{ fontSize: '0.76rem', color: 'var(--accent-emerald)', marginBottom: 4 }}>
             Decoy Reply: {customReply.status_line || 'No response'}
           </div>

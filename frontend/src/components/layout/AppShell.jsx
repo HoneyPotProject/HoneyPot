@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Activity,
   BarChart3,
@@ -9,7 +9,8 @@ import {
   Menu,
   Radio,
   Search,
-  Sparkles,
+  Shield,
+  ShieldAlert,
   Users,
   X,
 } from 'lucide-react';
@@ -19,8 +20,9 @@ import { useToast } from '../../hooks/useToast';
 import { HexLogo } from '../common/HexLogo';
 
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { to: '/dashboard', label: 'Command Center', icon: LayoutDashboard },
   { to: '/live', label: 'Live Feed', icon: Radio, showLiveCount: true },
+  { to: '/defense', label: 'Active Defense & IOCs', icon: ShieldAlert },
   { to: '/events', label: 'Events Explorer', icon: Search },
   { to: '/attackers', label: 'Observed Sources', icon: Users },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
@@ -28,10 +30,12 @@ const NAV_ITEMS = [
 ];
 
 export function AppShell({ children }) {
+  const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { status, events, reconnectNow } = useStream();
   const { pushToast } = useToast();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [quickQuery, setQuickQuery] = useState('');
 
   const statusLabel =
     status === 'live' ? 'WS LIVE' : status === 'reconnecting' ? 'RECONNECTING' : 'CONNECTING';
@@ -46,6 +50,18 @@ export function AppShell({ children }) {
   function handleReconnect() {
     reconnectNow();
     pushToast({ type: 'info', title: 'Reconnecting WebSocket stream...' });
+  }
+
+  function handleQuickSearch(e) {
+    e.preventDefault();
+    const q = quickQuery.trim();
+    if (!q) return;
+    if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(q) || q.includes(':')) {
+      navigate(`/attackers/${encodeURIComponent(q)}`);
+    } else {
+      navigate(`/events?search=${encodeURIComponent(q)}`);
+    }
+    setQuickQuery('');
   }
 
   return (
@@ -63,8 +79,8 @@ export function AppShell({ children }) {
               <div style={{ fontWeight: 700, fontSize: '1.06rem', letterSpacing: '0.02em', color: 'var(--text-primary)' }}>
                 HoneyGrid
               </div>
-              <div className="hud-tag" style={{ color: 'var(--accent-primary)' }}>
-                GALAXY SOLAR
+              <div className="hud-tag" style={{ color: 'var(--accent-emerald)' }}>
+                OBSIDIAN BLACK v2
               </div>
             </div>
           </div>
@@ -78,7 +94,7 @@ export function AppShell({ children }) {
           </button>
         </div>
 
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.32rem', flex: 1 }}>
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem', flex: 1 }}>
           {NAV_ITEMS.map(({ to, label, icon: Icon, showLiveCount }) => (
             <NavLink
               key={to}
@@ -89,23 +105,23 @@ export function AppShell({ children }) {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 gap: '0.65rem',
-                padding: '0.62rem 0.78rem',
-                borderRadius: '9px',
-                fontSize: '0.88rem',
+                padding: '0.6rem 0.78rem',
+                borderRadius: '8px',
+                fontSize: '0.87rem',
                 fontWeight: isActive ? 600 : 500,
                 textDecoration: 'none',
-                color: isActive ? 'var(--accent-primary)' : 'var(--text-secondary)',
-                background: isActive ? 'var(--accent-primary-soft)' : 'transparent',
+                color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                background: isActive ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
                 border: isActive ? '1px solid var(--border-strong)' : '1px solid transparent',
                 transition: 'all 140ms ease',
               })}
             >
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <Icon size={17} />
+                <Icon size={16} />
                 <span>{label}</span>
               </span>
               {showLiveCount && events.length > 0 && (
-                <span className="badge mono" style={{ background: 'rgba(255,184,0,0.2)', border: '1px solid var(--border-strong)', color: 'var(--accent-primary)', fontSize: '0.68rem' }}>
+                <span className="badge mono" style={{ background: 'rgba(16,185,129,0.16)', border: '1px solid rgba(16,185,129,0.4)', color: 'var(--accent-emerald)', fontSize: '0.68rem' }}>
                   {events.length}
                 </span>
               )}
@@ -117,7 +133,7 @@ export function AppShell({ children }) {
           style={{
             padding: '0.82rem',
             borderRadius: '11px',
-            background: 'var(--bg-panel-elevated)',
+            background: '#0d0d11',
             border: '1px solid var(--border-subtle)',
             display: 'flex',
             flexDirection: 'column',
@@ -137,7 +153,7 @@ export function AppShell({ children }) {
                 gap: '0.35rem',
                 fontSize: '0.7rem',
                 border: '1px solid var(--border-subtle)',
-                background: 'rgba(4, 7, 20, 0.8)',
+                background: '#050507',
                 padding: '0.18rem 0.5rem',
                 borderRadius: 999,
                 color: 'var(--text-secondary)',
@@ -164,11 +180,11 @@ export function AppShell({ children }) {
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         <header
           style={{
-            height: 56,
+            height: 58,
             padding: '0 1.35rem',
             borderBottom: '1px solid var(--border-subtle)',
-            background: 'rgba(6, 9, 24, 0.82)',
-            backdropFilter: 'blur(12px)',
+            background: 'rgba(5, 5, 7, 0.88)',
+            backdropFilter: 'blur(14px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -187,12 +203,27 @@ export function AppShell({ children }) {
             >
               <Menu size={16} />
             </button>
-            <Sparkles size={16} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
-            <span>Low-Interaction Honeypot Monitor — Pattern Evidence Only</span>
+            <Shield size={15} style={{ color: 'var(--accent-emerald)', flexShrink: 0 }} />
+            <span className="mono" style={{ fontSize: '0.78rem' }}>
+              MULTI-SERVICE DECEPTION GRID // PATTERN EVIDENCE ONLY
+            </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.76rem', color: 'var(--text-muted)' }} className="mono">
-            <Activity size={14} style={{ color: 'var(--accent-emerald)' }} />
-            <span>SOLAR TELEMETRY</span>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <form onSubmit={handleQuickSearch} style={{ display: 'flex', alignItems: 'center' }}>
+              <input
+                className="field mono"
+                style={{ width: 200, minHeight: 31, fontSize: '0.76rem', padding: '0.28rem 0.65rem' }}
+                placeholder="Jump IP or payload..."
+                value={quickQuery}
+                onChange={(e) => setQuickQuery(e.target.value)}
+                aria-label="Quick search IP or payload"
+              />
+            </form>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.74rem', color: 'var(--text-muted)' }} className="mono">
+              <Activity size={14} style={{ color: 'var(--accent-emerald)' }} />
+              <span>OBSIDIAN SOC</span>
+            </div>
           </div>
         </header>
 

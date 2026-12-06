@@ -79,7 +79,7 @@ export function DashboardPage() {
         if (notify) {
           pushToast({
             type: 'success',
-            title: 'Solar telemetry synced',
+            title: 'Obsidian telemetry synced',
             message: `${stats?.total_events ?? 0} total events indexed`,
           });
         }
@@ -181,7 +181,7 @@ export function DashboardPage() {
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }} className="stagger-in">
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
-          <div className="hud-tag" style={{ color: 'var(--accent-primary)' }}>GALAXY SOLAR COMMAND</div>
+          <div className="hud-tag" style={{ color: 'var(--accent-emerald)' }}>OBSIDIAN BLACK // DECEPTION COMMAND</div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Honeypot Command &amp; Deep Forensics</h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
@@ -200,6 +200,9 @@ export function DashboardPage() {
               {data.sys.decoy_ports_enabled ? ` · ${data.sys.decoy_ports?.length || 5} Decoy TCP` : ''}
             </button>
           )}
+          <Link to="/defense" className="btn btn-sm btn-danger">
+            Active Defense
+          </Link>
           <Link to="/live" className="btn btn-sm">
             Open Live Feed
           </Link>
@@ -217,17 +220,17 @@ export function DashboardPage() {
           <LabProbeRunner onExecuted={() => loadDashboard(false)} />
 
           <div className="kpi-grid">
-            <StatCard label="Total Events" value={data.stats.total_events} hint={`${data.stats.events_last_24h} in last 24h`} icon={Activity} accent="primary" />
+            <StatCard label="Total Events" value={data.stats.total_events} hint={`${data.stats.events_last_24h} in last 24h · Avg risk ${forensics?.avg_risk_score ?? 0}/100`} icon={Activity} accent="primary" />
             <StatCard label="Observed Source IPs" value={data.stats.unique_sources} hint="Not actor identity" icon={Users} accent="cyan" />
-            <StatCard label="Multi-Vector Hits" value={forensics?.multi_vector_events ?? 0} hint="2+ detectors fired" icon={Layers} accent="amber" />
+            <StatCard label="Multi-Vector / Canary" value={`${forensics?.multi_vector_events ?? 0} / ${forensics?.canary_triggered_events ?? 0}`} hint="Multi-detector & honeytoken hits" icon={Layers} accent="amber" />
             <StatCard label="High / Critical" value={(data.stats.high_severity_events || 0) + (data.stats.critical_events || 0)} hint={`${data.stats.critical_events} critical`} icon={AlertOctagon} accent="critical" />
-            <StatCard label="Active Detectors" value={`${data.stats.enabled_detectors}${data.sys?.decoy_ports_enabled ? ' + 1' : ''}`} hint="8 HTTP + port-scan monitor" icon={Cpu} accent="emerald" />
+            <StatCard label="Active Detectors" value={`${data.stats.enabled_detectors}${data.sys?.decoy_ports_enabled ? ' + 1' : ''}`} hint={`${data.stats.enabled_detectors} HTTP + decoy TCP monitor`} icon={Cpu} accent="emerald" />
           </div>
 
           <div className="radar-split">
             <div className="panel">
               <div className="panel-header">
-                <span className="panel-title"><Flame size={16} style={{ color: 'var(--accent-primary)' }} /> 24-Hour Solar Threat Pulse</span>
+                <span className="panel-title"><Flame size={16} style={{ color: 'var(--accent-primary)' }} /> 24-Hour Threat Pulse</span>
                 <span className="hud-tag">UTC BUCKETS</span>
               </div>
               <div className="panel-body">
@@ -237,8 +240,8 @@ export function DashboardPage() {
 
             <div className="panel">
               <div className="panel-header">
-                <span className="panel-title">Orbital Vector Radar</span>
-                <span className="hud-tag">LIVE ORBIT</span>
+                <span className="panel-title">Tactical Vector Radar</span>
+                <span className="hud-tag">LIVE SWEEP</span>
               </div>
               <div className="panel-body" style={{ display: 'grid', placeItems: 'center' }}>
                 <SolarThreatRadar
@@ -246,6 +249,75 @@ export function DashboardPage() {
                   totalEvents={data.stats.total_events}
                   onSelectCategory={(cat) => navigate(`/events?category=${encodeURIComponent(cat)}`)}
                 />
+              </div>
+            </div>
+          </div>
+
+          {/* Kill-Chain Progression + Decoy TCP Services */}
+          <div className="two-col">
+            <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>Adversary Kill-Chain Stages</span>
+                <span className="hud-tag">{forensics?.sampled_events || 0} SAMPLED</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: '0.45rem' }}>
+                {['Reconnaissance', 'Exploit Probe', 'Credential Access', 'Cloud & Pivot', 'Execution', 'Canary Triggered'].map((stage) => {
+                  const cnt = forensics?.kill_chain_distribution?.[stage] || 0;
+                  const isCanary = stage === 'Canary Triggered';
+                  return (
+                    <div
+                      key={stage}
+                      style={{
+                        padding: '0.52rem 0.65rem',
+                        borderRadius: 8,
+                        background: cnt > 0 ? (isCanary ? 'var(--sev-critical-bg)' : 'rgba(255,255,255,0.06)') : '#070709',
+                        border: cnt > 0 ? (isCanary ? '1px solid var(--sev-critical-border)' : '1px solid var(--border-strong)') : '1px solid var(--border-subtle)',
+                      }}
+                    >
+                      <div style={{ fontSize: '0.72rem', color: cnt > 0 ? 'var(--text-primary)' : 'var(--text-muted)' }}>{stage}</div>
+                      <div className="mono" style={{ fontSize: '1.05rem', fontWeight: 700, color: isCanary && cnt > 0 ? 'var(--sev-critical)' : 'var(--text-primary)' }}>
+                        {cnt}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>Interactive TCP Service Decoys</span>
+                <span className="hud-tag">{data.sys?.decoy_ports_enabled ? 'BANNERS ACTIVE' : 'DECOY PORTS OFF'}</span>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(135px, 1fr))', gap: '0.45rem' }}>
+                {[
+                  { port: 2121, svc: 'ftp-decoy' },
+                  { port: 2222, svc: 'ssh-decoy' },
+                  { port: 3307, svc: 'mysql-decoy' },
+                  { port: 8081, svc: 'proxy-decoy' },
+                  { port: 8443, svc: 'tls-alt-decoy' },
+                ].map(({ port, svc }) => {
+                  const found = (forensics?.decoy_services_probed || []).find((d) => d.port === port);
+                  const hits = found?.hits || 0;
+                  return (
+                    <div
+                      key={port}
+                      style={{
+                        padding: '0.52rem 0.65rem',
+                        borderRadius: 8,
+                        background: hits > 0 ? 'rgba(56, 189, 248, 0.08)' : '#070709',
+                        border: hits > 0 ? '1px solid rgba(56, 189, 248, 0.35)' : '1px solid var(--border-subtle)',
+                      }}
+                    >
+                      <div className="mono" style={{ fontSize: '0.75rem', fontWeight: 700, color: hits > 0 ? 'var(--accent-cyan)' : 'var(--text-secondary)' }}>
+                        :{port} {svc.replace('-decoy', '').toUpperCase()}
+                      </div>
+                      <div className="mono" style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                        {hits} probe(s)
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -258,7 +330,7 @@ export function DashboardPage() {
               </span>
               <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', fontSize: '0.76rem' }}>
                 {['new', 'under_review', 'reviewed', 'false_positive'].map((st) => (
-                  <span key={st} className="badge" style={{ background: 'rgba(4,7,20,0.7)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', textTransform: 'none' }}>
+                  <span key={st} className="badge" style={{ background: '#070709', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)', textTransform: 'none' }}>
                     {formatTriageLabel(st)}: <strong className="mono" style={{ color: 'var(--text-primary)' }}>{triage[st] || 0}</strong>
                   </span>
                 ))}
@@ -276,7 +348,7 @@ export function DashboardPage() {
                     style={{
                       padding: '0.6rem 0.78rem',
                       borderRadius: 9,
-                      background: count > 0 ? 'rgba(255, 184, 0, 0.1)' : 'rgba(5, 8, 22, 0.6)',
+                      background: count > 0 ? 'rgba(255, 255, 255, 0.06)' : '#070709',
                       border: count > 0 ? '1px solid var(--border-strong)' : '1px solid var(--border-subtle)',
                       display: 'flex',
                       justifyContent: 'space-between',
@@ -301,7 +373,7 @@ export function DashboardPage() {
             <div className="panel panel-body" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <span style={{ fontWeight: 600, fontSize: '0.92rem', display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <Target size={16} style={{ color: 'var(--accent-flare)' }} />
+                  <Target size={16} style={{ color: 'var(--sev-critical)' }} />
                   MITRE ATT&amp;CK Techniques Observed
                 </span>
                 <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
@@ -324,8 +396,8 @@ export function DashboardPage() {
                     style={{
                       padding: '0.62rem 0.78rem',
                       borderRadius: 9,
-                      background: 'rgba(4, 7, 20, 0.7)',
-                      border: '1px solid rgba(255, 94, 26, 0.3)',
+                      background: '#070709',
+                      border: '1px solid var(--border-subtle)',
                       display: 'flex',
                       flexDirection: 'column',
                       gap: '0.25rem',
@@ -362,7 +434,7 @@ export function DashboardPage() {
                     </span>
                   ))}
                   {Object.entries(forensics?.ip_scope_distribution || {}).map(([scope, cnt]) => (
-                    <span key={scope} className="badge mono" style={{ background: 'rgba(168,85,247,0.16)', color: '#d8b4fe', border: '1px solid rgba(168,85,247,0.35)' }}>
+                    <span key={scope} className="badge mono" style={{ background: '#111116', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}>
                       scope:{scope}: {cnt}
                     </span>
                   ))}
@@ -412,7 +484,7 @@ export function DashboardPage() {
                           gap: '0.65rem',
                           padding: '0.45rem 0.7rem',
                           borderRadius: 8,
-                          background: 'rgba(4, 7, 20, 0.7)',
+                          background: '#070709',
                           border: '1px solid var(--border-subtle)',
                         }}
                       >
@@ -447,7 +519,7 @@ export function DashboardPage() {
                         style={{
                           padding: '0.58rem 0.75rem',
                           borderRadius: 9,
-                          background: 'rgba(4, 7, 20, 0.72)',
+                          background: '#070709',
                           border: '1px solid var(--border-subtle)',
                           display: 'flex',
                           flexDirection: 'column',
@@ -512,7 +584,7 @@ export function DashboardPage() {
                           gap: '0.75rem',
                           padding: '0.52rem 0.72rem',
                           borderRadius: 8,
-                          background: 'rgba(4, 7, 20, 0.65)',
+                          background: '#070709',
                           border: '1px solid var(--border-subtle)',
                         }}
                       >
@@ -598,7 +670,7 @@ export function DashboardPage() {
                             </td>
                           </tr>
                           {isExpanded && (
-                            <tr className="row-expand" style={{ background: 'rgba(255, 184, 0, 0.05)' }}>
+                            <tr className="row-expand" style={{ background: 'rgba(255, 255, 255, 0.03)' }}>
                               <td colSpan={9} style={{ padding: '0.85rem 1.25rem' }}>
                                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.75rem', fontSize: '0.78rem' }}>
                                   <div>

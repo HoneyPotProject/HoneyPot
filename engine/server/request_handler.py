@@ -7,6 +7,7 @@ from engine.analyzers.automation import AutomationAnalyzer
 from engine.analyzers.behavior import BehaviorAnalyzer
 from engine.analyzers.client_profiler import profile_client
 from engine.analyzers.session_analyzer import SessionAnalyzer
+from engine.analyzers.threat_intel import assess_threat_intel
 from engine.collectors.request_collector import build_context
 from engine.core.config import EngineConfig
 from engine.core.detection import Severity
@@ -14,7 +15,7 @@ from engine.core.engine import DetectionEngine
 from engine.core.normalizer import normalize
 from engine.events.event_processor import EventProcessor
 from engine.network.ip_utils import is_loopback, is_private
-from engine.rules.mitre import get_mitre_info
+from engine.rules.mitre import get_mitre_info_for_detector
 from engine.server.response_simulator import ResponseSimulator
 
 _SEVERITY_RANK = {
@@ -107,14 +108,29 @@ class RequestHandler:
         mitre_list: list[dict[str, str]] = []
         seen_tids: set[str] = set()
         for r in results:
-            info = get_mitre_info(r.category)
+            info = get_mitre_info_for_detector(r.detector, r.category)
             if info["technique_id"] not in seen_tids:
                 seen_tids.add(info["technique_id"])
                 mitre_list.append(info)
 
+        trap_cookie_reused = "hp_decoy_sid=" in (headers.get("cookie") or "")
+        intel = assess_threat_intel(
+            results,
+            behavior_score=behavior_score,
+            automation_score=automation_score,
+            obfuscation_techniques=client_meta.get("obfuscation_techniques") or [],
+            trap_cookie_reused=trap_cookie_reused,
+            decoy_lure=sim_response.lure_name,
+        )
+
         metadata = {
             "behavior_score": behavior_score,
             "automation_score": automation_score,
+            "risk_score": intel["risk_score"],
+            "risk_grade": intel["risk_grade"],
+            "kill_chain_stage": intel["kill_chain_stage"],
+            "multi_vector_count": intel["multi_vector_count"],
+            "ioc_tags": intel["ioc_tags"],
             "session_request_count": session.request_count,
             "ip_scope": ip_scope,
             "source_port": source_port,
@@ -127,7 +143,7 @@ class RequestHandler:
             "header_count": len(ctx.headers),
             "query_param_count": len(ctx.query_params),
             "body_length": len(body),
-            "trap_cookie_reused": "hp_decoy_sid=" in (headers.get("cookie") or ""),
+            "trap_cookie_reused": trap_cookie_reused,
             "decoy_status_code": sim_response.status_code,
             "decoy_lure": sim_response.lure_name,
             "decoded_path": normalize(ctx.path, plus_as_space=False)[:220],
@@ -139,7 +155,7 @@ class RequestHandler:
             "redacted_headers": {k: v[:160] for k, v in list(ctx.headers.items())[:16]},
             "redacted_query_params": {k: v[:160] for k, v in list(ctx.query_params.items())[:20]},
             "body_preview": ctx.body[:300],
-            "mitre": get_mitre_info(primary.category) if primary else None,
+            "mitre": get_mitre_info_for_detector(primary.detector, primary.category) if primary else None,
             "mitre_techniques": mitre_list,
             "matched_rules": [
                 {

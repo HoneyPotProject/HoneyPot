@@ -65,7 +65,7 @@ export function AuthPage() {
               HoneyGrid SOC
             </h1>
             <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              Galaxy Solar Telemetry Console — Loopback Protected
+              Obsidian Black SOC Console — Loopback Protected
             </p>
           </div>
         </div>
@@ -75,7 +75,7 @@ export function AuthPage() {
               display: 'grid',
               gridTemplateColumns: 'repeat(3, 1fr)',
               gap: '0.35rem',
-              background: 'rgba(4, 7, 20, 0.8)',
+              background: '#050507',
               padding: '0.3rem',
               borderRadius: 9,
               border: '1px solid var(--border-subtle)',

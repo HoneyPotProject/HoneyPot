@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 from pathlib import Path
 import time
 from typing import Literal
@@ -18,7 +19,9 @@ from backend.database.repository import EventRepository, SourceRepository
 
 router = APIRouter()
 
-DECOY_PORTS = (2121, 2222, 3307, 8081, 8443)
+DECOY_PORTS = tuple(
+    int(p.strip()) for p in os.getenv("DECOY_PORTS", "2121,2222,3307,8081,8443").split(",") if p.strip()
+)
 STATUS_FILE = Path(__file__).resolve().parents[3] / "data" / "runtime_status.json"
 
 
@@ -43,6 +46,9 @@ class SimulateIn(BaseModel):
         "directory",
         "sqli",
         "xss",
+        "ssrf",
+        "ssti",
+        "api_abuse",
         "injection",
         "traversal",
         "command",
@@ -51,6 +57,7 @@ class SimulateIn(BaseModel):
         "suspicious",
         "multivector",
         "honeytoken",
+        "canary",
         "portscan",
         "normal",
     ] = "all"

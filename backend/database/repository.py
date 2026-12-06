@@ -374,8 +374,15 @@ class EventRepository:
         client_class_counts: dict[str, int] = {}
         username_counts: dict[str, int] = {}
         anomaly_counts: dict[str, int] = {}
+        kill_chain_counts: dict[str, int] = {}
+        risk_grade_counts: dict[str, int] = {}
+        ioc_tag_counts: dict[str, int] = {}
+        decoy_services: dict[int, dict] = {}
+        risk_scores: list[int] = []
+        proc_times: list[float] = []
         multi_vector_count = 0
         trap_cookie_count = 0
+        canary_triggered_count = 0
         rule_hit_counts: dict[str, int] = {}
         payload_samples: list[dict] = []
 
@@ -395,6 +402,43 @@ class EventRepository:
 
             if meta.get("trap_cookie_reused"):
                 trap_cookie_count += 1
+            if (
+                meta.get("trap_cookie_reused")
+                or "honeytoken_canary" in dets
+                or meta.get("kill_chain_stage") == "Canary Triggered"
+            ):
+                canary_triggered_count += 1
+
+            kc = meta.get("kill_chain_stage") or "Reconnaissance"
+            kill_chain_counts[kc] = kill_chain_counts.get(kc, 0) + 1
+
+            rg = meta.get("risk_grade") or (
+                "CRITICAL" if sev == "critical" else ("HIGH" if sev == "high" else "ELEVATED")
+            )
+            risk_grade_counts[rg] = risk_grade_counts.get(rg, 0) + 1
+            if isinstance(meta.get("risk_score"), (int, float)):
+                risk_scores.append(int(meta["risk_score"]))
+            if isinstance(meta.get("processing_ms"), (int, float)):
+                proc_times.append(float(meta["processing_ms"]))
+
+            for tag in meta.get("ioc_tags") or []:
+                ioc_tag_counts[tag] = ioc_tag_counts.get(tag, 0) + 1
+
+            decoy_port = meta.get("decoy_port")
+            if isinstance(decoy_port, int):
+                svc_entry = decoy_services.setdefault(
+                    decoy_port,
+                    {
+                        "port": decoy_port,
+                        "service": meta.get("decoy_service") or f"tcp-{decoy_port}",
+                        "hits": 0,
+                        "client_banners": [],
+                    },
+                )
+                svc_entry["hits"] += 1
+                cb = meta.get("client_banner")
+                if cb and cb not in svc_entry["client_banners"] and len(svc_entry["client_banners"]) < 5:
+                    svc_entry["client_banners"].append(cb)
 
             lure = meta.get("decoy_lure")
             if lure:
@@ -467,6 +511,9 @@ class EventRepository:
                         "attempted_username": attempted_user or "",
                         "forwarded_for": meta.get("forwarded_for", ""),
                         "payload_sha256": meta.get("payload_sha256", ""),
+                        "risk_score": meta.get("risk_score"),
+                        "risk_grade": meta.get("risk_grade", ""),
+                        "kill_chain_stage": meta.get("kill_chain_stage", ""),
                     }
                 )
 
@@ -483,6 +530,13 @@ class EventRepository:
             "sampled_events": len(rows),
             "multi_vector_events": multi_vector_count,
             "trap_cookie_reused_events": trap_cookie_count,
+            "canary_triggered_events": canary_triggered_count,
+            "avg_risk_score": round(sum(risk_scores) / len(risk_scores), 1) if risk_scores else 0.0,
+            "avg_processing_ms": round(sum(proc_times) / len(proc_times), 2) if proc_times else 0.0,
+            "kill_chain_distribution": kill_chain_counts,
+            "risk_grade_distribution": risk_grade_counts,
+            "ioc_tags_distribution": ioc_tag_counts,
+            "decoy_services_probed": sorted(decoy_services.values(), key=lambda x: x["port"]),
             "method_distribution": method_counts,
             "ip_scope_distribution": ip_scopes,
             "lure_distribution": lure_counts,
@@ -494,6 +548,76 @@ class EventRepository:
             "top_user_agents": top_uas,
             "rule_hit_counts": rule_hit_counts,
             "payload_samples": payload_samples,
+        }
+
+    @staticmethod
+    async def export_ioc_bundle(session: AsyncSession, limit: int = 300) -> dict:
+        """Build a deduplicated threat intelligence IOC bundle from recent events."""
+        rows = (
+            await session.execute(
+                select(
+                    SecurityEventModel.source_ip,
+                    SecurityEventModel.attack_category,
+                    SecurityEventModel.severity,
+                    SecurityEventModel.path,
+                    SecurityEventModel.metadata_json,
+                )
+                .order_by(desc(SecurityEventModel.timestamp), desc(SecurityEventModel.id))
+                .limit(limit)
+            )
+        ).fetchall()
+
+        ips: dict[str, dict] = {}
+        payload_hashes: set[str] = set()
+        paths: dict[str, int] = {}
+        user_agents: dict[str, int] = {}
+        usernames: set[str] = set()
+        mitre_ids: set[str] = set()
+
+        for sip, cat, sev, path, meta_raw in rows:
+            entry = ips.setdefault(sip, {"source_ip": sip, "hits": 0, "highest_severity": sev, "categories": set()})
+            entry["hits"] += 1
+            entry["categories"].add(cat)
+            if sev == "critical" or (sev == "high" and entry["highest_severity"] not in ("critical", "high")):
+                entry["highest_severity"] = sev
+            paths[path] = paths.get(path, 0) + 1
+            try:
+                meta = json.loads(meta_raw or "{}")
+            except Exception:
+                meta = {}
+            if meta.get("payload_sha256"):
+                payload_hashes.add(meta["payload_sha256"])
+            if meta.get("user_agent"):
+                ua = meta["user_agent"]
+                user_agents[ua] = user_agents.get(ua, 0) + 1
+            if meta.get("attempted_username"):
+                usernames.add(meta["attempted_username"])
+            if isinstance(meta.get("mitre"), dict) and meta["mitre"].get("technique_id"):
+                mitre_ids.add(meta["mitre"]["technique_id"])
+
+        return {
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "sampled_events": len(rows),
+            "source_ips": [
+                {
+                    "source_ip": v["source_ip"],
+                    "hits": v["hits"],
+                    "highest_severity": v["highest_severity"],
+                    "categories": sorted(v["categories"]),
+                }
+                for v in sorted(ips.values(), key=lambda x: x["hits"], reverse=True)[:50]
+            ],
+            "payload_sha256": sorted(payload_hashes)[:100],
+            "top_targeted_paths": [
+                {"path": k, "hits": v}
+                for k, v in sorted(paths.items(), key=lambda x: x[1], reverse=True)[:25]
+            ],
+            "attacker_user_agents": [
+                {"user_agent": k, "hits": v}
+                for k, v in sorted(user_agents.items(), key=lambda x: x[1], reverse=True)[:25]
+            ],
+            "attempted_usernames": sorted(usernames)[:50],
+            "mitre_techniques": sorted(mitre_ids),
         }
 
 
@@ -629,6 +753,9 @@ class SourceRepository:
         lures: dict[str, int] = {}
         mitre_map: dict[str, dict] = {}
         paths: dict[str, int] = {}
+        kill_chain_stages: dict[str, int] = {}
+        decoy_services_touched: dict[str, int] = {}
+        max_risk_score = 0
         forwarded_claims: set[str] = set()
         ports_seen: list[int] = []
         trap_cookie_reused = 0
@@ -669,6 +796,15 @@ class SourceRepository:
             sp = meta.get("source_port")
             if isinstance(sp, int) and sp not in ports_seen and len(ports_seen) < 12:
                 ports_seen.append(sp)
+            kc = meta.get("kill_chain_stage")
+            if kc:
+                kill_chain_stages[kc] = kill_chain_stages.get(kc, 0) + 1
+            rs = meta.get("risk_score")
+            if isinstance(rs, (int, float)) and int(rs) > max_risk_score:
+                max_risk_score = int(rs)
+            dsvc = meta.get("decoy_service")
+            if dsvc:
+                decoy_services_touched[dsvc] = decoy_services_touched.get(dsvc, 0) + 1
 
             mitre = meta.get("mitre") or get_mitre_info(cat)
             tid = mitre.get("technique_id", "T1595")
@@ -698,6 +834,9 @@ class SourceRepository:
             "trap_cookie_reused_count": trap_cookie_reused,
             "forwarded_ips_claimed": sorted(forwarded_claims)[:10],
             "source_ports_seen": ports_seen,
+            "kill_chain_stages": kill_chain_stages,
+            "max_risk_score": max_risk_score,
+            "decoy_services_touched": decoy_services_touched,
             "mitre_techniques": sorted(mitre_map.values(), key=lambda x: x["count"], reverse=True),
             "top_paths": [
                 {"path": k, "count": v}

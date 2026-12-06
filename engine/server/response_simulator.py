@@ -65,6 +65,30 @@ _FAKE_USERS_HONEYTOKEN = (
     '"token_hint":"HONEYTOKEN_DECOY_0000_DO_NOT_USE"}'
 )
 
+_AWS_CREDENTIALS_CANARY = (
+    "[default]\n"
+    "aws_access_key_id = AKIA_DECOY_HONEYGRID_0000\n"
+    "aws_secret_access_key = hp_canary_decoy_0000000000000000\n"
+    "region = us-east-1\n"
+)
+
+_AWS_IMDS_CREDENTIALS_JSON = (
+    '{"Code":"Success","Type":"AWS-HMAC","AccessKeyId":"AKIA_DECOY_HONEYGRID_0000",'
+    '"SecretAccessKey":"hp_canary_decoy_0000000000000000","Token":"HONEYTOKEN_DECOY_0000_DO_NOT_USE"}'
+)
+
+_GIT_CONFIG_CANARY = (
+    "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n"
+    "[remote \"origin\"]\n\turl = ssh://git@repo-decoy.internal.local/core.git\n"
+)
+
+_ACTUATOR_ENV_CANARY = (
+    '{"activeProfiles":["staging-decoy"],"propertySources":[{"name":"decoyConfig",'
+    '"properties":{"app.canary.token":{"value":"hp_canary_decoy"}}}]}\n'
+)
+
+_GRAPHQL_DECOY = '{"errors":[{"message":"PersistedQueryNotFound","extensions":{"code":"PERSISTED_QUERY_NOT_FOUND"}}]}'
+
 
 def _decoy_trap_id(path: str) -> str:
     return hashlib.sha256(f"hp-decoy:{path}".encode("utf-8")).hexdigest()[:16]
@@ -112,6 +136,18 @@ class ResponseSimulator:
             return SimulatedResponse(200, "OK", _FAKE_API_STATUS, "application/json", lure_name="api_status_stub")
         if clean_path in ("/api/users", "/api/v1/users"):
             return SimulatedResponse(200, "OK", _FAKE_USERS_HONEYTOKEN, "application/json", lure_name="honeytoken_users_json")
+        if clean_path == "/.aws/credentials":
+            return SimulatedResponse(200, "OK", _AWS_CREDENTIALS_CANARY, "text/plain; charset=utf-8", lure_name="aws_credentials_canary")
+        if clean_path in ("/latest/meta-data", "/latest/meta-data/iam/security-credentials"):
+            return SimulatedResponse(200, "OK", "honeygrid-decoy-role\n", "text/plain; charset=utf-8", lure_name="aws_imds_canary")
+        if clean_path.startswith("/latest/meta-data/iam/security-credentials/"):
+            return SimulatedResponse(200, "OK", _AWS_IMDS_CREDENTIALS_JSON, "application/json", lure_name="aws_imds_canary")
+        if clean_path == "/.git/config":
+            return SimulatedResponse(200, "OK", _GIT_CONFIG_CANARY, "text/plain; charset=utf-8", lure_name="git_config_canary")
+        if clean_path in ("/actuator/env", "/api/v1/internal/config"):
+            return SimulatedResponse(200, "OK", _ACTUATOR_ENV_CANARY, "application/json", lure_name="actuator_canary_json")
+        if clean_path == "/graphql":
+            return SimulatedResponse(400, "Bad Request", _GRAPHQL_DECOY, "application/json", lure_name="graphql_decoy")
         if clean_path == "/wp-login.php":
             if method.upper() == "POST":
                 return SimulatedResponse(401, "Unauthorized", "ERROR: Invalid username or password.", "text/plain", lure_name="wp_login_reject")

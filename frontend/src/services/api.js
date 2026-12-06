@@ -135,3 +135,17 @@ export const systemApi = {
       body: JSON.stringify(body),
     }),
 };
+
+export const defenseApi = {
+  overview: () => apiRequest('/api/defense/overview'),
+  evaluateQuarantine: (body) =>
+    apiRequest('/api/defense/quarantine-evaluate', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  firewallExport: (fmt = 'iptables', includeHighRisk = true) =>
+    apiRequest(`/api/defense/firewall-export${buildQuery({ fmt, include_high_risk: includeHighRisk })}`, {
+      rawText: fmt !== 'json',
+    }),
+  iocs: (limit = 300) => apiRequest(`/api/defense/iocs${buildQuery({ limit })}`),
+};

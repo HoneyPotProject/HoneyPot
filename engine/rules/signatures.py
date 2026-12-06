@@ -32,6 +32,15 @@ PATH_RULES: tuple[PathRule, ...] = (
     PathRule("/admin", "prefix", Severity.LOW, 0.5, "admin page"),
     PathRule("/wp-admin", "prefix", Severity.LOW, 0.5, "WordPress admin"),
     PathRule("/wp-login.php", "exact", Severity.LOW, 0.5, "WordPress login"),
+    PathRule("/.aws", "prefix", Severity.CRITICAL, 0.95, "cloud credentials directory"),
+    PathRule("/latest/meta-data", "prefix", Severity.CRITICAL, 0.95, "cloud instance metadata API"),
+    PathRule("/actuator", "prefix", Severity.HIGH, 0.85, "Spring Boot actuator endpoint"),
+    PathRule("/server-status", "exact", Severity.MEDIUM, 0.75, "Apache server-status leak"),
+    PathRule("/.ds_store", "exact", Severity.MEDIUM, 0.75, "macOS Finder directory index"),
+    PathRule("/.htpasswd", "exact", Severity.HIGH, 0.9, "HTTP basic auth password file"),
+    PathRule("/web.config", "exact", Severity.HIGH, 0.85, "IIS configuration file"),
+    PathRule("/api/v1/internal", "prefix", Severity.HIGH, 0.85, "internal canary API route"),
+    PathRule("/backup/db.sql", "exact", Severity.HIGH, 0.9, "database dump canary"),
 )
 @dataclass(frozen=True)
 class PatternRule:
@@ -271,4 +280,157 @@ SCANNER_USER_AGENT_TOKENS: tuple[str, ...] = (
     "zaproxy",
     "hydra",
     "wpscan",
+    "zgrab",
+    "censys",
+    "shodan",
+    "dalfox",
+    "commix",
+    "dirsearch",
+    "subfinder",
+)
+
+# ---------------------------------------------------------------------------
+# SSRF & Cloud Instance Metadata rules
+# ---------------------------------------------------------------------------
+SSRF_RULES: tuple[PatternRule, ...] = (
+    PatternRule(
+        name="cloud_imds_ip",
+        pattern=re.compile(
+            r"(?:169\.254\.169\.254|169\.254\.170\.2|100\.100\.100\.200|metadata\.google\.internal|fd00:ec2::254)",
+            re.IGNORECASE,
+        ),
+        severity=Severity.CRITICAL,
+        confidence=0.95,
+        description="cloud instance metadata IP/host probe",
+    ),
+    PatternRule(
+        name="dangerous_uri_scheme",
+        pattern=re.compile(
+            r"\b(?:file|gopher|dict|ldap|ldaps|php|jar|netdoc)://",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.9,
+        description="internal SSRF protocol scheme",
+    ),
+    PatternRule(
+        name="loopback_ssrf_url",
+        pattern=re.compile(
+            r"https?://(?:127\.0\.0\.1|0\.0\.0\.0|localhost|\[::1\])(?::\d{1,5})?/",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.82,
+        description="loopback SSRF callback URL in parameter",
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# Server-Side Template Injection (SSTI) & JNDI rules
+# ---------------------------------------------------------------------------
+SSTI_RULES: tuple[PatternRule, ...] = (
+    PatternRule(
+        name="log4j_jndi_lookup",
+        pattern=re.compile(
+            r"\$\{\s{0,3}(?:jndi|lower|upper|env|sys|ctx)\s{0,3}:",
+            re.IGNORECASE,
+        ),
+        severity=Severity.CRITICAL,
+        confidence=0.95,
+        description="JNDI / expression injection lookup",
+    ),
+    PatternRule(
+        name="template_eval_probe",
+        pattern=re.compile(
+            r"(?:\{\{|\#\{)\s{0,5}(?:\d{1,6}\s{0,3}[*+-/]\s{0,3}\d{1,6}|config\b|self\b|request\b|lipsum\b|cycler\b)",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.88,
+        description="template engine expression evaluation probe",
+    ),
+    PatternRule(
+        name="python_dunder_escape",
+        pattern=re.compile(
+            r"__(?:mro|subclasses|globals|builtins|import|class)__",
+            re.IGNORECASE,
+        ),
+        severity=Severity.CRITICAL,
+        confidence=0.92,
+        description="Python object introspection dunder chain",
+    ),
+    PatternRule(
+        name="freemarker_directive",
+        pattern=re.compile(
+            r"<#assign\b|\?new\s{0,3}\(|T\s{0,3}\(\s{0,3}java\.lang\.",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.9,
+        description="Freemarker / SpringEL RCE expression",
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# API Abuse, Auth Bypass & Prototype Pollution rules
+# ---------------------------------------------------------------------------
+API_ABUSE_RULES: tuple[PatternRule, ...] = (
+    PatternRule(
+        name="jwt_alg_none",
+        # Base64URL {"alg":"none" or {"alg":"NONE"
+        pattern=re.compile(r"eyJhbGciOiJ(?:ub25l|Tk9ORSI)", re.IGNORECASE),
+        severity=Severity.HIGH,
+        confidence=0.92,
+        description="JWT alg=none signature bypass attempt",
+    ),
+    PatternRule(
+        name="prototype_pollution",
+        pattern=re.compile(
+            r"__proto__|constructor(?:\.|\[|\[\s{0,2}['\x22])prototype",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.88,
+        description="JavaScript prototype pollution key",
+    ),
+    PatternRule(
+        name="graphql_introspection",
+        pattern=re.compile(r"\b__(?:schema|type)\b\s{0,5}[{(]", re.IGNORECASE),
+        severity=Severity.MEDIUM,
+        confidence=0.8,
+        description="GraphQL schema introspection dump",
+    ),
+    PatternRule(
+        name="mass_assignment_privilege",
+        pattern=re.compile(
+            r"(?:is_admin|isAdmin|role)\s{0,3}(?:=|:)\s{0,3}['\x22]?(?:true|1|superadmin|admin)['\x22]?",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.82,
+        description="privilege flag mass-assignment attempt",
+    ),
+)
+
+# ---------------------------------------------------------------------------
+# Honeytoken & Planted Canary Bait rules
+# ---------------------------------------------------------------------------
+HONEYTOKEN_RULES: tuple[PatternRule, ...] = (
+    PatternRule(
+        name="planted_aws_canary",
+        pattern=re.compile(r"AKIA_DECOY_HONEYGRID|honeygrid-decoy-role", re.IGNORECASE),
+        severity=Severity.CRITICAL,
+        confidence=0.95,
+        description="reused planted AWS IAM decoy canary",
+    ),
+    PatternRule(
+        name="planted_token_canary",
+        pattern=re.compile(
+            r"HONEYTOKEN_DECOY_0000_DO_NOT_USE|hp_canary_decoy|repo-decoy\.internal\.local",
+            re.IGNORECASE,
+        ),
+        severity=Severity.CRITICAL,
+        confidence=0.95,
+        description="reused planted credential/repo canary",
+    ),
 )

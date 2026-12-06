@@ -20,36 +20,21 @@ from backend.database.connection import AsyncSessionLocal, init_db
 from backend.integration.engine_adapter import EngineAdapter
 from engine.core.config import EngineConfig
 from engine.core.engine import DetectionEngine
-from engine.detectors.brute_force import BruteForceDetector
-from engine.detectors.command_injection import CommandInjectionDetector
-from engine.detectors.directory_enum import DirectoryEnumerationDetector
-from engine.detectors.endpoint_enum import EndpointEnumerationDetector
-from engine.detectors.path_traversal import PathTraversalDetector
-from engine.detectors.sql_injection import SqlInjectionDetector
-from engine.detectors.suspicious_request import SuspiciousRequestDetector
-from engine.detectors.xss import XSSDetector
+from engine.core.factory import build_default_engine
 from engine.events.event_processor import EventProcessor
 from engine.network.connection_monitor import ConnectionMonitor
 from engine.server.http_server import HoneypotHTTPServer
 from engine.server.request_handler import RequestHandler
 
 logger = logging.getLogger(__name__)
-DECOY_PORTS = (2121, 2222, 3307, 8081, 8443)
+DECOY_PORTS = tuple(
+    int(p.strip()) for p in os.getenv("DECOY_PORTS", "2121,2222,3307,8081,8443").split(",") if p.strip()
+)
 STATUS_FILE = ROOT / "data" / "runtime_status.json"
 
 
 def build_engine(config: EngineConfig | None = None) -> DetectionEngine:
-    cfg = config or EngineConfig()
-    engine = DetectionEngine()
-    engine.register_detector(DirectoryEnumerationDetector())
-    engine.register_detector(EndpointEnumerationDetector(cfg))
-    engine.register_detector(SqlInjectionDetector())
-    engine.register_detector(XSSDetector())
-    engine.register_detector(PathTraversalDetector())
-    engine.register_detector(CommandInjectionDetector())
-    engine.register_detector(BruteForceDetector(cfg))
-    engine.register_detector(SuspiciousRequestDetector(cfg))
-    return engine
+    return build_default_engine(config)
 
 
 def _write_status(

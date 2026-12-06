@@ -138,9 +138,9 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
         style={{
           width: 'min(650px, 100vw)',
           height: '100%',
-          background: 'rgba(8, 12, 29, 0.98)',
+          background: 'rgba(7, 7, 10, 0.98)',
           borderLeft: '1px solid var(--border-strong)',
-          boxShadow: '-16px 0 48px rgba(0, 0, 0, 0.65)',
+          boxShadow: '-16px 0 48px rgba(0, 0, 0, 0.85)',
           overflowY: 'auto',
           padding: '1.25rem 1.4rem',
           display: 'flex',
@@ -182,12 +182,22 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
               <SeverityBadge severity={detail.severity} />
               <CategoryBadge category={detail.attack_category} />
               {mitre && (
-                <span className="badge mono" style={{ background: 'rgba(255,94,26,0.16)', color: '#fdba74', border: '1px solid rgba(255,94,26,0.38)' }}>
+                <span className="badge mono" style={{ background: 'rgba(255,46,76,0.14)', color: '#fda4af', border: '1px solid rgba(255,46,76,0.36)' }}>
                   <Target size={11} /> {mitre.technique_id} · {mitre.tactic}
                 </span>
               )}
+              {meta.kill_chain_stage && (
+                <span className="badge mono" style={{ background: 'var(--accent-emerald-soft)', color: 'var(--accent-emerald)', border: '1px solid rgba(16,185,129,0.35)' }}>
+                  {meta.kill_chain_stage}
+                </span>
+              )}
+              {meta.risk_score !== undefined && (
+                <span className="badge mono" style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--text-primary)', border: '1px solid var(--border-strong)' }}>
+                  Risk {meta.risk_score}/100 ({meta.risk_grade || 'HIGH'})
+                </span>
+              )}
               {meta.ip_scope && (
-                <span className="badge" style={{ background: 'rgba(168,85,247,0.16)', color: '#d8b4fe', border: '1px solid rgba(168,85,247,0.35)' }}>
+                <span className="badge" style={{ background: '#111116', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}>
                   <Globe size={11} /> {meta.ip_scope}
                 </span>
               )}
@@ -244,7 +254,7 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
               {meta.forwarded_for && (
                 <div>
                   <div className="hud-tag">Claimed X-Forwarded-For</div>
-                  <div className="mono" style={{ color: '#d8b4fe' }}>{meta.forwarded_for}</div>
+                  <div className="mono" style={{ color: 'var(--accent-cyan)' }}>{meta.forwarded_for}</div>
                 </div>
               )}
               {meta.payload_sha256 && (
@@ -284,6 +294,16 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                   )}
                 </div>
               )}
+              {meta.decoy_service && (
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <div className="hud-tag" style={{ color: 'var(--accent-cyan)' }}>Interactive TCP Decoy Service</div>
+                  <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', wordBreak: 'break-all' }}>
+                    {meta.decoy_service} (:{meta.decoy_port}) · proto={meta.protocol_hint || 'tcp'}
+                    {meta.client_banner ? ` · client_banner=${meta.client_banner}` : ''}
+                    {meta.probe_preview ? ` · probe=${meta.probe_preview}` : ''}
+                  </div>
+                </div>
+              )}
               <div style={{ gridColumn: '1 / -1' }}>
                 <div className="hud-tag">Raw Target Path</div>
                 <div className="mono" style={{ wordBreak: 'break-all', color: 'var(--accent-cyan)' }}>
@@ -301,7 +321,7 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
             </div>
 
             {/* Tab Switcher */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem', background: 'rgba(4,7,20,0.9)', padding: '0.32rem', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.4rem', background: '#050507', padding: '0.32rem', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
               {[
                 { id: 'rules', label: `Rules (${matchedRules.length})`, icon: Layers },
                 { id: 'envelope', label: 'Decoded & HTTP', icon: FileCode2 },
@@ -407,7 +427,7 @@ export function EventDetailDrawer({ eventId, onClose, onSelectEvent, onAnnotated
                           style={{
                             padding: '0.48rem 0.65rem',
                             borderRadius: 6,
-                            background: 'rgba(4, 7, 20, 0.92)',
+                            background: '#050507',
                             border: '1px solid var(--border-subtle)',
                             fontSize: '0.74rem',
                             color: '#fde68a',

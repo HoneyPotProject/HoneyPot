@@ -70,6 +70,33 @@ MITRE_MAPPING: dict[str, MitreTechnique] = {
     ),
 }
 
+_DETECTOR_MITRE_OVERRIDES: dict[str, MitreTechnique] = {
+    "ssrf_cloud_metadata": MitreTechnique(
+        technique_id="T1552.005",
+        technique_name="Unsecured Credentials: Cloud Instance Metadata API",
+        tactic="Credential Access",
+        summary="Probing internal URLs or cloud IMDS endpoints via SSRF",
+    ),
+    "ssti_template_injection": MitreTechnique(
+        technique_id="T1059",
+        technique_name="Command and Scripting Interpreter (SSTI / JNDI)",
+        tactic="Execution",
+        summary="Submitting template or expression payloads targeting code execution",
+    ),
+    "api_auth_bypass": MitreTechnique(
+        technique_id="T1548",
+        technique_name="Abuse Elevation Control Mechanism (API / Auth Bypass)",
+        tactic="Privilege Escalation",
+        summary="Attempting JWT alg=none, prototype pollution, or proxy header override",
+    ),
+    "honeytoken_canary": MitreTechnique(
+        technique_id="T1078",
+        technique_name="Valid Accounts / Planted Honeytoken Reuse",
+        tactic="Credential Access",
+        summary="Attacker interacted with or replayed planted decoy canary bait",
+    ),
+}
+
 
 def get_mitre_info(category: AttackCategory | str) -> dict[str, str]:
     key = category.value if hasattr(category, "value") else str(category)
@@ -81,6 +108,18 @@ def get_mitre_info(category: AttackCategory | str) -> dict[str, str]:
             "tactic": "Reconnaissance",
             "summary": "Unclassified automated probing behavior",
         }
+    return {
+        "technique_id": tech.technique_id,
+        "technique_name": tech.technique_name,
+        "tactic": tech.tactic,
+        "summary": tech.summary,
+    }
+
+
+def get_mitre_info_for_detector(detector_name: str, category: AttackCategory | str) -> dict[str, str]:
+    tech = _DETECTOR_MITRE_OVERRIDES.get(detector_name)
+    if tech is None:
+        return get_mitre_info(category)
     return {
         "technique_id": tech.technique_id,
         "technique_name": tech.technique_name,

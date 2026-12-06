@@ -16,7 +16,9 @@ if str(ROOT) not in sys.path:
 
 from backend.config import settings  # noqa: E402
 
-DECOY_PORTS = (2121, 2222, 3307, 8081, 8443)
+DECOY_PORTS = tuple(
+    int(p.strip()) for p in os.getenv("DECOY_PORTS", "2121,2222,3307,8081,8443").split(",") if p.strip()
+)
 
 
 def _port_in_use(host: str, port: int) -> bool:

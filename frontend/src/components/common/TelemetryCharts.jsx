@@ -33,15 +33,15 @@ export function TimelineAreaChart({ points = [], height = 190 }) {
     <div style={{ position: 'relative' }}>
       <svg viewBox={`0 0 ${width} ${height}`} style={{ width: '100%', height: 'auto', display: 'block' }}>
         <defs>
-          <linearGradient id="solarLineGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#FFB800" />
-            <stop offset="55%" stopColor="#FF5E1A" />
-            <stop offset="100%" stopColor="#A855F7" />
+          <linearGradient id="obsidianLineGrad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stopColor="#10B981" />
+            <stop offset="55%" stopColor="#FFFFFF" />
+            <stop offset="100%" stopColor="#FF2E4C" />
           </linearGradient>
-          <linearGradient id="solarPulseFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#FFB800" stopOpacity="0.38" />
-            <stop offset="55%" stopColor="#FF5E1A" stopOpacity="0.14" />
-            <stop offset="100%" stopColor="#A855F7" stopOpacity="0.01" />
+          <linearGradient id="obsidianPulseFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.16" />
+            <stop offset="60%" stopColor="#10B981" stopOpacity="0.08" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0.01" />
           </linearGradient>
         </defs>
 
@@ -49,16 +49,16 @@ export function TimelineAreaChart({ points = [], height = 190 }) {
           const y = padY + innerH * (1 - frac);
           return (
             <g key={frac}>
-              <line x1={padX} y1={y} x2={width - padX} y2={y} stroke="rgba(148,163,184,0.22)" strokeDasharray="3 4" />
-              <text x={4} y={y + 4} fill="#7e8ea8" fontSize="10" fontFamily="Space Mono, monospace">
+              <line x1={padX} y1={y} x2={width - padX} y2={y} stroke="rgba(255,255,255,0.12)" strokeDasharray="3 4" />
+              <text x={4} y={y + 4} fill="#71717a" fontSize="10" fontFamily="Space Mono, monospace">
                 {Math.round(maxVal * frac)}
               </text>
             </g>
           );
         })}
 
-        <path d={areaPath} fill="url(#solarPulseFill)" />
-        <path d={linePath} fill="none" stroke="url(#solarLineGrad)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={areaPath} fill="url(#obsidianPulseFill)" />
+        <path d={linePath} fill="none" stroke="url(#obsidianLineGrad)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
 
         {coords.map((c, idx) => (
           <g key={c.time + idx}>
@@ -66,8 +66,8 @@ export function TimelineAreaChart({ points = [], height = 190 }) {
               cx={c.x}
               cy={c.y}
               r={hoverIdx === idx ? 5.8 : 3.4}
-              fill={hoverIdx === idx ? '#38BDF8' : '#FFB800'}
-              stroke="#040714"
+              fill={hoverIdx === idx ? '#38BDF8' : '#FAFAFA'}
+              stroke="#050507"
               strokeWidth="1.6"
             />
             <rect
@@ -95,11 +95,11 @@ export function TimelineAreaChart({ points = [], height = 190 }) {
       >
         <span>{points[0]?.time ? new Date(points[0].time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</span>
         {active ? (
-          <span style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>
+          <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
             {new Date(active.time).toLocaleString()} — {active.count} event(s)
           </span>
         ) : (
-          <span>Hover solar nodes to inspect bucket count</span>
+          <span>Hover nodes to inspect telemetry bucket</span>
         )}
         <span>
           {points[points.length - 1]?.time
@@ -111,7 +111,7 @@ export function TimelineAreaChart({ points = [], height = 190 }) {
   );
 }
 
-export function DistributionBarList({ items = [], color = 'linear-gradient(90deg, #FFB800 0%, #FF5E1A 100%)', formatLabel = formatCategory, onSelect }) {
+export function DistributionBarList({ items = [], color = 'linear-gradient(90deg, #fafafa 0%, #38bdf8 100%)', formatLabel = formatCategory, onSelect }) {
   const entries = Object.entries(items).sort((a, b) => b[1] - a[1]);
   if (!entries.length) {
     return <div style={{ color: 'var(--text-muted)', fontSize: '0.84rem' }}>No category hits yet.</div>;
@@ -139,11 +139,11 @@ export function DistributionBarList({ items = [], color = 'linear-gradient(90deg
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', width: '100%' }}>
             <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{formatLabel(key)}</span>
-            <span className="mono" style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>
+            <span className="mono" style={{ color: 'var(--text-primary)', fontWeight: 700 }}>
               {count}
             </span>
           </div>
-          <div style={{ height: 7, width: '100%', borderRadius: 999, background: 'rgba(148,163,184,0.16)', overflow: 'hidden' }}>
+          <div style={{ height: 6, width: '100%', borderRadius: 999, background: 'rgba(255,255,255,0.09)', overflow: 'hidden' }}>
             <div
               style={{
                 height: '100%',
@@ -184,7 +184,7 @@ export function SeverityRing({ distribution = {} }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '1.4rem', flexWrap: 'wrap' }}>
       <svg width="138" height="138" viewBox="0 0 138 138">
-        <circle cx="69" cy="69" r={radius} fill="none" stroke="rgba(148,163,184,0.16)" strokeWidth="14" />
+        <circle cx="69" cy="69" r={radius} fill="none" stroke="rgba(255,255,255,0.09)" strokeWidth="14" />
         <g transform="rotate(-90 69 69)">
           {segments.map((seg) => (
             <circle
@@ -200,10 +200,10 @@ export function SeverityRing({ distribution = {} }) {
             />
           ))}
         </g>
-        <text x="69" y="66" textAnchor="middle" fill="#f8fafc" fontSize="20" fontWeight="700" fontFamily="Space Mono, monospace">
+        <text x="69" y="66" textAnchor="middle" fill="#fafafa" fontSize="20" fontWeight="700" fontFamily="Space Mono, monospace">
           {total}
         </text>
-        <text x="69" y="83" textAnchor="middle" fill="#7e8ea8" fontSize="10" fontFamily="Space Grotesk, sans-serif">
+        <text x="69" y="83" textAnchor="middle" fill="#71717a" fontSize="10" fontFamily="Space Grotesk, sans-serif">
           EVENTS
         </text>
       </svg>
@@ -261,9 +261,9 @@ export function HourlyPulseBars({ hours = [] }) {
                   borderRadius: '4px 4px 1px 1px',
                   background:
                     h.count > 0
-                      ? 'linear-gradient(180deg, #FFB800 0%, #FF5E1A 55%, #A855F7 100%)'
-                      : 'rgba(148,163,184,0.16)',
-                  opacity: hovered && hovered.hour !== h.hour ? 0.55 : 1,
+                      ? 'linear-gradient(180deg, #fafafa 0%, #38bdf8 55%, #10b981 100%)'
+                      : 'rgba(255,255,255,0.08)',
+                  opacity: hovered && hovered.hour !== h.hour ? 0.5 : 1,
                   transition: 'height 380ms ease, opacity 150ms ease',
                 }}
               />
@@ -274,7 +274,7 @@ export function HourlyPulseBars({ hours = [] }) {
           );
         })}
       </div>
-      <div className="mono" style={{ fontSize: '0.73rem', color: hovered ? 'var(--accent-primary)' : 'var(--text-muted)', textAlign: 'right' }}>
+      <div className="mono" style={{ fontSize: '0.73rem', color: hovered ? 'var(--text-primary)' : 'var(--text-muted)', textAlign: 'right' }}>
         {hovered
           ? `${String(hovered.hour).padStart(2, '0')}:00 UTC — ${hovered.count} event(s)`
           : 'Hover bar to inspect UTC hour'}

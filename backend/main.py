@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from backend.api.routes import attackers, auth, detectors, events, health, statistics, system
+from backend.api.routes import attackers, auth, defense, detectors, events, health, statistics, system
 from backend.api.websockets import events as ws_events
 from backend.config import settings
 from backend.database.connection import AsyncSessionLocal, init_db
@@ -20,15 +20,7 @@ from backend.integration.engine_adapter import EngineAdapter
 from backend.middleware.rate_limit import RateLimitMiddleware
 from backend.services.live_feed import LiveFeedPoller
 from engine.core.config import EngineConfig
-from engine.core.engine import DetectionEngine
-from engine.detectors.brute_force import BruteForceDetector
-from engine.detectors.command_injection import CommandInjectionDetector
-from engine.detectors.directory_enum import DirectoryEnumerationDetector
-from engine.detectors.endpoint_enum import EndpointEnumerationDetector
-from engine.detectors.path_traversal import PathTraversalDetector
-from engine.detectors.sql_injection import SqlInjectionDetector
-from engine.detectors.suspicious_request import SuspiciousRequestDetector
-from engine.detectors.xss import XSSDetector
+from engine.core.factory import build_default_engine
 from engine.events.event_processor import EventProcessor
 from engine.network.connection_monitor import ConnectionMonitor
 from engine.server.http_server import HoneypotHTTPServer
@@ -41,18 +33,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-def _build_detection_engine(cfg: EngineConfig | None = None) -> DetectionEngine:
-    config = cfg or EngineConfig()
-    eng = DetectionEngine()
-    eng.register_detector(DirectoryEnumerationDetector())
-    eng.register_detector(EndpointEnumerationDetector(config))
-    eng.register_detector(SqlInjectionDetector())
-    eng.register_detector(XSSDetector())
-    eng.register_detector(PathTraversalDetector())
-    eng.register_detector(CommandInjectionDetector())
-    eng.register_detector(BruteForceDetector(config))
-    eng.register_detector(SuspiciousRequestDetector(config))
-    return eng
+def _build_detection_engine(cfg: EngineConfig | None = None):
+    return build_default_engine(cfg)
 
 
 _engine_config = EngineConfig()
@@ -142,6 +124,7 @@ app.include_router(health.router)
 app.include_router(auth.router)
 app.include_router(events.router)
 app.include_router(attackers.router)
+app.include_router(defense.router)
 app.include_router(statistics.router)
 app.include_router(detectors.router)
 app.include_router(system.router)

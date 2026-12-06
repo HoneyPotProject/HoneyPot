@@ -15,7 +15,7 @@ router = APIRouter()
 
 
 class IpFlagIn(BaseModel):
-    flag: Literal["none", "watchlisted", "high_risk", "trusted"] = "watchlisted"
+    flag: Literal["none", "watchlisted", "high_risk", "quarantined", "trusted"] = "watchlisted"
     note: str = Field(default="", max_length=300)
 
 
@@ -54,6 +54,9 @@ def _decode_source(row, meta: dict | None = None, flag_info: dict | None = None)
         "latest_behavior_score": behavior_score,
         "behavior_band": _behavior_band(behavior_score),
         "latest_automation_score": automation_score,
+        "latest_risk_score": meta.get("risk_score"),
+        "latest_risk_grade": meta.get("risk_grade", ""),
+        "latest_kill_chain_stage": meta.get("kill_chain_stage", ""),
         "latest_client_class": meta.get("client_class", ""),
         "latest_tool_hint": meta.get("client_tool_hint", ""),
         "latest_source_port": meta.get("source_port"),

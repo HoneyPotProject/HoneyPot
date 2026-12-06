@@ -68,10 +68,10 @@ export const ALL_ATTACK_CATEGORIES = [
 ];
 
 export const SEVERITY_COLORS = {
-  critical: '#ff3b5c',
-  high: '#ff6b2b',
-  medium: '#ffb800',
-  low: '#94a3b8',
+  critical: '#ff2e4c',
+  high: '#fb7124',
+  medium: '#f59e0b',
+  low: '#a1a1aa',
   info: '#38bdf8',
 };
 

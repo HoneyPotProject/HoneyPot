@@ -198,6 +198,7 @@ export function AttackerDetailPage() {
               <select className="field" value={flagVal} onChange={(e) => setFlagVal(e.target.value)}>
                 <option value="watchlisted">Watchlisted</option>
                 <option value="high_risk">High Risk</option>
+                <option value="quarantined">Quarantined (SOAR)</option>
                 <option value="trusted">Trusted / Lab</option>
                 <option value="none">Clear Tag</option>
               </select>
@@ -221,9 +222,14 @@ export function AttackerDetailPage() {
                   HACKER / CLIENT FORENSIC DOSSIER
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                  <span className="badge mono" style={{ background: 'rgba(168,85,247,0.16)', color: '#d8b4fe', border: '1px solid rgba(168,85,247,0.35)' }}>
+                  <span className="badge mono" style={{ background: '#070709', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}>
                     scope: {state.summary.dossier.ip_scope}
                   </span>
+                  {state.summary.dossier.max_risk_score > 0 && (
+                    <span className="badge mono" style={{ background: 'var(--sev-critical-bg)', color: 'var(--sev-critical)', border: '1px solid var(--sev-critical-border)' }}>
+                      max risk: {state.summary.dossier.max_risk_score}/100
+                    </span>
+                  )}
                   {(state.summary.dossier.source_ports_seen || []).length > 0 && (
                     <span className="badge mono" style={{ background: 'var(--accent-cyan-soft)', color: 'var(--accent-cyan)', border: '1px solid rgba(56,189,248,0.3)' }}>
                       ports: {state.summary.dossier.source_ports_seen.slice(0, 5).join(', ')}
@@ -270,7 +276,7 @@ export function AttackerDetailPage() {
                 {(state.summary.dossier.forwarded_ips_claimed || []).length > 0 && (
                   <div>
                     <div className="hud-tag" style={{ marginBottom: 4 }}>Unverified Proxy Claims (X-Forwarded-For)</div>
-                    <div className="mono" style={{ fontSize: '0.76rem', color: '#d8b4fe' }}>
+                    <div className="mono" style={{ fontSize: '0.76rem', color: 'var(--accent-cyan)' }}>
                       {state.summary.dossier.forwarded_ips_claimed.join(', ')}
                     </div>
                   </div>

@@ -66,8 +66,12 @@ class EventProcessor:
         *,
         port: int,
         timestamp: datetime | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> SecurityEvent:
         """Convert a network-layer DetectionResult (e.g. port scan) into a SecurityEvent."""
+        merged_meta: dict[str, Any] = {"decoy_port": port, "mitre": get_mitre_info(result.category)}
+        if metadata:
+            merged_meta.update(metadata)
         event = SecurityEvent(
             event_id=str(uuid.uuid4()),
             source_ip=source_ip,
@@ -83,7 +87,7 @@ class EventProcessor:
             request_id=str(uuid.uuid4()),
             detector_names=[result.detector],
             related_results=[result],
-            metadata={"decoy_port": port, "mitre": get_mitre_info(result.category)},
+            metadata=merged_meta,
         )
         await self._sink.save(event)
         return event

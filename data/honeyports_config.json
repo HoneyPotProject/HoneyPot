@@ -1,0 +1,74 @@
+[
+  {
+    "port": 2121,
+    "service_name": "ftp-decoy",
+    "protocol_preset": "ftp",
+    "banner": "220 ProFTPD 1.3.8 Server (HoneyGrid Intranet Staging)\r\n",
+    "tarpit_ms": 0,
+    "enabled": true
+  },
+  {
+    "port": 2222,
+    "service_name": "ssh-decoy",
+    "protocol_preset": "ssh",
+    "banner": "SSH-2.0-OpenSSH_8.9p1 Ubuntu-3ubuntu0.6\r\n",
+    "tarpit_ms": 0,
+    "enabled": true
+  },
+  {
+    "port": 2323,
+    "service_name": "telnet-decoy",
+    "protocol_preset": "telnet",
+    "banner": "HoneyGrid Edge Router v4.2\r\nlogin: ",
+    "tarpit_ms": 0,
+    "enabled": true
+  },
+  {
+    "port": 2525,
+    "service_name": "smtp-canary",
+    "protocol_preset": "telnet",
+    "banner": "220 mail-decoy.internal.local ESMTP Postfix",
+    "tarpit_ms": 0,
+    "enabled": true
+  },
+  {
+    "port": 3307,
+    "service_name": "mysql-decoy",
+    "protocol_preset": "mysql",
+    "banner": ":\u0000\u0000\u0000\n5.7.44-decoy-log\u0000\u0001\u0000\u0000\u0000honeypot\u0000\u00ff\u00f7!\u0002\u0000",
+    "tarpit_ms": 0,
+    "enabled": true
+  },
+  {
+    "port": 6380,
+    "service_name": "redis-decoy",
+    "protocol_preset": "redis",
+    "banner": "",
+    "tarpit_ms": 0,
+    "enabled": true
+  },
+  {
+    "port": 8081,
+    "service_name": "proxy-decoy",
+    "protocol_preset": "proxy",
+    "banner": "",
+    "tarpit_ms": 0,
+    "enabled": true
+  },
+  {
+    "port": 8443,
+    "service_name": "tls-alt-decoy",
+    "protocol_preset": "tls",
+    "banner": "",
+    "tarpit_ms": 0,
+    "enabled": true
+  },
+  {
+    "port": 9201,
+    "service_name": "elastic-decoy",
+    "protocol_preset": "elastic",
+    "banner": "",
+    "tarpit_ms": 0,
+    "enabled": true
+  }
+]

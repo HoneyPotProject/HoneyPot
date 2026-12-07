@@ -47,8 +47,8 @@ engine_adapter = EngineAdapter(queue_size=settings.EVENT_QUEUE_SIZE)
 # Stateful Analyzers
 behavior_analyzer = BehaviorAnalyzer()
 automation_analyzer = AutomationAnalyzer()
-session_analyzer = SessionAnalyzer()
-port_scan_detector = PortScanDetector()
+session_analyzer = SessionAnalyzer(engine_config.session_idle_gap_seconds)
+port_scan_detector = PortScanDetector(engine_config)
 
 # Register core detectors
 detection_engine.register_detector(DirectoryEnumerationDetector())
@@ -107,9 +107,11 @@ async def lifespan(app: FastAPI):
     # 5. Optional Decoy Port Monitor
     if settings.ENABLE_DECOY_PORTS:
         _connection_monitor = ConnectionMonitor(
+            ports=settings.decoy_ports_list,
             host=settings.HONEYPOT_HOST,
             port_scan_detector=port_scan_detector,
             processor=processor,
+            config=engine_config,
         )
         try:
             await _connection_monitor.start()
@@ -123,9 +125,11 @@ async def lifespan(app: FastAPI):
     logger.info("=== Backend Shutting Down ===")
     if _connection_monitor:
         await _connection_monitor.stop()
+        _connection_monitor = None
 
     if _honeypot_server:
         await _honeypot_server.stop()
+        _honeypot_server = None
 
     await engine_adapter.stop()
     logger.info("=== Shutdown complete ===")

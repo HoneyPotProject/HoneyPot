@@ -197,23 +197,123 @@ PATH_TRAVERSAL_RULES: tuple[PatternRule, ...] = (
 # ─── 5. COMMAND INJECTION ─────────────────────────────────────────────
 
 # Shell operators + command words (both required or piped/chained)
-_CMD_OPERATORS = r"(?:;|&&|\|\||`|\$\(|\b\s*\|\s*)"
+_CMD_OPERATORS = r"(?:;|&&|\|\||`|\$\(|(?:^|[\s\w\x22')\]+=])\|(?!\|))"
 _CMD_WORDS = (
-    r"\b(?:cat|ls|pwd|whoami|id|uname|wget|curl|nc|netcat|ncat|bash|sh|"
-    r"python|python3|perl|ruby|php|nslookup|ping|chmod|chown|kill|rm)\b"
+    r"\b(?:cat|ls|pwd|whoami|id|uname|wget|curl|nc|netcat|ncat|socat|"
+    r"bash|sh|dash|zsh|ash|ksh|csh|python|python2|python3|perl|ruby|php|"
+    r"nslookup|dig|ping|chmod|chown|kill|rm|printenv|mkfifo|base64|"
+    r"ifconfig|netstat|telnet|ssh|scp|awk|sed|xargs|grep|head|tail)\b"
 )
+_SUBSHELL_WORDS = (
+    r"\b(?:cat|ls|pwd|whoami|id|uname|wget|curl|nc|netcat|ncat|socat|"
+    r"bash|sh|dash|zsh|python|python2|python3|perl|ruby|php|nslookup|dig|ping|"
+    r"chmod|chown|kill|rm|env|printenv|echo|printf|base64|awk|sed|grep|find|"
+    r"head|tail|ps|ifconfig|netstat|ss|arp|cmd(?:\.exe)?|powershell(?:\.exe)?|pwsh(?:\.exe)?)\b"
+)
+_BIN_PREFIX = r"(?:/(?:usr/(?:local/)?)?s?bin/)"
 
 COMMAND_INJECTION_RULES: tuple[PatternRule, ...] = (
     PatternRule(
+        name="reverse_shell",
+        pattern=re.compile(
+            r"(?:/dev/(?:tcp|udp)/[^\s/]{1,64}/\d{1,5}"
+            r"|\b(?:bash|sh|dash|zsh)\s{1,3}-i\b"
+            r"|\bnc(?:at)?\s{1,3}[^\n]{0,60}?-[ec]\b"
+            r"|\bmkfifo\s{1,3}[^\s;]{1,80}"
+            r"|\bsocat\s{1,3}[^\n]{0,60}?(?:exec|tcp):)",
+            re.IGNORECASE,
+        ),
+        severity=Severity.CRITICAL,
+        confidence=0.95,
+        description="Reverse shell or interactive shell payload",
+    ),
+    PatternRule(
+        name="shellshock",
+        pattern=re.compile(r"\(\s*\)\s{0,3}\{\s{0,3}:\s{0,3};\s{0,3}\}\s{0,3};", re.IGNORECASE),
+        severity=Severity.CRITICAL,
+        confidence=0.95,
+        description="Shellshock Bash function injection",
+    ),
+    PatternRule(
+        name="subshell_execution",
+        pattern=re.compile(
+            rf"(?:\$\(|\x60)\s{{0,3}}(?:{_BIN_PREFIX})?{_SUBSHELL_WORDS}",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.9,
+        description="Command substitution subshell execution",
+    ),
+    PatternRule(
+        name="ifs_bypass",
+        pattern=re.compile(
+            rf"(?:\$\{{?ifs\}}?(?:[^\n]{{0,40}}?{_CMD_WORDS}|/(?:etc|bin|usr|tmp|var)/)"
+            rf"|{_CMD_WORDS}\$\{{?ifs\}}?)",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.9,
+        description="Shell IFS separator bypass attempt",
+    ),
+    PatternRule(
+        name="newline_command_injection",
+        pattern=re.compile(
+            rf"\n\s{{0,3}}(?:{_BIN_PREFIX})?{_CMD_WORDS}(?!\s*=)",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.85,
+        description="Newline-delimited OS command injection",
+    ),
+    PatternRule(
+        name="binary_path_execution",
+        pattern=re.compile(
+            r"(?:;|&&|\|\||\||[\n`]|\$\()\s{0,3}/(?:usr/(?:local/)?)?s?bin/"
+            r"(?:sh|bash|dash|zsh|ash|ksh|csh|cat|nc|netcat|ncat|curl|wget|"
+            r"python[23]?|perl|ruby|php|id|whoami|uname)\b"
+            r"|/bin/(?:ba)?sh\s{1,3}-[ic]\b",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.88,
+        description="Direct Unix binary path execution attempt",
+    ),
+    PatternRule(
+        name="windows_command_injection",
+        pattern=re.compile(
+            r"(?:;|&&|\|\||\||&\s{0,3}|\n|`|\$\()\s{0,3}"
+            r"(?:cmd(?:\.exe)?\s{1,3}/[ck]\b"
+            r"|cmd\.exe\b"
+            r"|powershell(?:\.exe)?\b"
+            r"|pwsh(?:\.exe)?\b"
+            r"|certutil(?:\.exe)?\b"
+            r"|bitsadmin(?:\.exe)?\b"
+            r"|mshta(?:\.exe)?\b"
+            r"|regsvr32(?:\.exe)?\b"
+            r"|rundll32(?:\.exe)?\b"
+            r"|systeminfo(?:\.exe)?\b"
+            r"|tasklist(?:\.exe)?\b"
+            r"|ipconfig(?:\.exe)?\b"
+            r"|net(?:\.exe)?\s{1,3}(?:user|localgroup|share)\b)",
+            re.IGNORECASE,
+        ),
+        severity=Severity.HIGH,
+        confidence=0.88,
+        description="Windows shell or living-off-the-land binary injection",
+    ),
+    PatternRule(
         name="operator_and_command",
-        pattern=re.compile(rf"{_CMD_OPERATORS}\s*{_CMD_WORDS}", re.IGNORECASE),
+        pattern=re.compile(rf"{_CMD_OPERATORS}\s{{0,3}}{_CMD_WORDS}(?!\s*=)", re.IGNORECASE),
         severity=Severity.HIGH,
         confidence=0.85,
         description="Shell command separator followed by system utility",
     ),
     PatternRule(
         name="command_and_operator",
-        pattern=re.compile(rf"{_CMD_WORDS}\s*{_CMD_OPERATORS}", re.IGNORECASE),
+        pattern=re.compile(
+            rf"{_CMD_WORDS}(?!\s*=)\s{{0,3}}(?:;|&&|\|\||\|(?!\|)|`|\$\()",
+            re.IGNORECASE,
+        ),
         severity=Severity.HIGH,
         confidence=0.75,
         description="System utility chained with shell operator",

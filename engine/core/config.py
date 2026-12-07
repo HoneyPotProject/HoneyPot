@@ -33,11 +33,16 @@ class EngineConfig:
     # Port scan
     port_scan_distinct_ports: int = 5
     port_scan_window_seconds: int = 30
+    port_scan_cooldown_seconds: int = 30
+    decoy_ports: tuple[int, ...] = (2222, 2121, 3307, 8081, 9090)
 
     # Sessions
     session_idle_gap_seconds: int = 1_800
 
     def __post_init__(self) -> None:
         for name, value in self.__dict__.items():
-            if isinstance(value, (int, float)) and value <= 0:
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value <= 0:
                 raise ValueError(f"{name} must be greater than 0")
+        for port in self.decoy_ports:
+            if isinstance(port, bool) or not isinstance(port, int) or not (1 <= port <= 65_535):
+                raise ValueError(f"Invalid decoy port: {port!r}")

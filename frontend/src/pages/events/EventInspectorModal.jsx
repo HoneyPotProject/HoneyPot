@@ -467,12 +467,21 @@ export function EventInspectorModal({
             <button
               type="button"
               className={styles.copyBtn}
-              onClick={() =>
-                copyValue('curl', `curl -X ${active.method || 'GET'} "http://target${active.path || '/'}"`)
-              }
+              onClick={() => {
+                if (active.method === 'TCP') {
+                  const safeIp = String(active.source_ip || '127.0.0.1').replace(/'/g, "'\\''");
+                  const portMatch = String(active.path || '').match(/:(\d+)/);
+                  const portArg = portMatch ? portMatch[1] : '2222,2121,3307,8081,9090';
+                  copyValue('curl', `nc -vz '${safeIp}' ${portArg}`);
+                  return;
+                }
+                const safeMethod = String(active.method || 'GET').replace(/[^A-Z]/gi, '') || 'GET';
+                const safeUrl = `http://target${active.path || '/'}`.replace(/'/g, "'\\''");
+                copyValue('curl', `curl -X ${safeMethod} '${safeUrl}'`);
+              }}
             >
               {copiedKey === 'curl' ? <Check size={13} /> : <Terminal size={13} />}
-              {copiedKey === 'curl' ? 'Copied' : 'Copy cURL'}
+              {copiedKey === 'curl' ? 'Copied' : active.method === 'TCP' ? 'Copy Probe' : 'Copy cURL'}
             </button>
           </div>
 

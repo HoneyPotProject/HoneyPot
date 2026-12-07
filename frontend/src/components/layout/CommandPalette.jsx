@@ -6,8 +6,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Crosshair,
   Flame,
+  Radar,
   Search,
   Sparkles,
+  Terminal,
 } from 'lucide-react';
 import { useEffects } from '../../hooks/useEffects';
 import { TOP_LEVEL_ROUTES } from '../../config/routeConfig';
@@ -118,6 +120,22 @@ export function CommandPalette({ isOpen, onClose }) {
         hint: 'low',
         icon: Flame,
         run: () => navigateWithTransition(navigate, '/events?severity=low', { currentPath: location.pathname }),
+      },
+      {
+        id: 'cat-port-scan',
+        group: 'Attack Vectors',
+        label: 'Filter Events: Port Scan',
+        hint: 'port_scan',
+        icon: Radar,
+        run: () => navigateWithTransition(navigate, '/events?attack_category=port_scan', { currentPath: location.pathname }),
+      },
+      {
+        id: 'cat-command-injection',
+        group: 'Attack Vectors',
+        label: 'Filter Events: Command Injection',
+        hint: 'command_injection',
+        icon: Terminal,
+        run: () => navigateWithTransition(navigate, '/events?attack_category=command_injection', { currentPath: location.pathname }),
       },
       {
         id: 'pref-effects',

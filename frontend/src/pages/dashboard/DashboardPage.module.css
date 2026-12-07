@@ -101,6 +101,13 @@
   background: var(--tva-paper);
   border: 2px solid var(--color-ink);
   box-shadow: var(--shadow-1);
+  cursor: pointer;
+  transition: transform var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.vectorChip:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-2);
 }
 
 .vectorName {

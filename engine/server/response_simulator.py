@@ -35,9 +35,25 @@ Disallow: /.git
 """
 
 
+_HTML_DIAGNOSTIC = b"""<!DOCTYPE html>
+<html>
+<head><title>Network Diagnostics</title></head>
+<body>
+<h2>System Network Utility</h2>
+<form method="POST" action="/ping">
+  <label>Target Host: <input type="text" name="host" placeholder="127.0.0.1"/></label>
+  <button type="submit">Run Check</button>
+</form>
+</body>
+</html>"""
+
+_JSON_CMD_ERROR = b'{"status":"error","code":400,"message":"Invalid or missing command parameter"}'
+
+
 def simulate_response(path: str, method: str = "GET") -> bytes:
     """Generate a realistic fake HTTP response byte string."""
     clean_path = path.lower().split("?")[0].rstrip("/") or "/"
+    upper_method = method.upper()
 
     if clean_path in ("/login", "/wp-login.php", "/signin"):
         body = _HTML_LOGIN
@@ -47,6 +63,19 @@ def simulate_response(path: str, method: str = "GET") -> bytes:
         body = _HTML_FORBIDDEN
         status = b"403 Forbidden"
         content_type = b"text/html; charset=utf-8"
+    elif clean_path in ("/ping", "/run", "/exec", "/cmd", "/shell"):
+        if upper_method == "POST":
+            body = _JSON_CMD_ERROR
+            status = b"400 Bad Request"
+            content_type = b"application/json"
+        else:
+            body = _HTML_DIAGNOSTIC
+            status = b"200 OK"
+            content_type = b"text/html; charset=utf-8"
+    elif clean_path.startswith("/cgi-bin") or clean_path in ("/api/ping", "/api/diag"):
+        body = _JSON_CMD_ERROR
+        status = b"403 Forbidden"
+        content_type = b"application/json"
     elif clean_path == "/robots.txt":
         body = _ROBOTS_TXT
         status = b"200 OK"
@@ -56,6 +85,7 @@ def simulate_response(path: str, method: str = "GET") -> bytes:
         status = b"404 Not Found"
         content_type = b"text/html; charset=utf-8"
 
+    payload_body = b"" if upper_method == "HEAD" else body
     response = (
         b"HTTP/1.1 " + status + b"\r\n"
         b"Server: Apache/2.4.52 (Ubuntu)\r\n"
@@ -63,6 +93,6 @@ def simulate_response(path: str, method: str = "GET") -> bytes:
         b"Content-Length: " + str(len(body)).encode("ascii") + b"\r\n"
         b"Connection: close\r\n"
         b"\r\n"
-        + body
+        + payload_body
     )
     return response

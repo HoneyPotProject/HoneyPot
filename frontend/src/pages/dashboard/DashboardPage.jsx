@@ -2,6 +2,7 @@
 // Dark-first Space SOC Dashboard with 12-col grid & honest telemetry states.
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Activity,
   AlertOctagon,
@@ -13,6 +14,7 @@ import {
 import { apiRequest } from '../../services/api';
 import { useEventStream } from '../../hooks/useEventStream';
 import { useToast } from '../../hooks/useToast';
+import { navigateWithTransition } from '../../utils/viewTransition';
 import { truncate } from '../../utils/formatters';
 import { Button } from '../../components/ui/Button';
 import { ThreatRadar } from '../../components/effects/ThreatRadar';
@@ -29,6 +31,7 @@ import { EventInspectorModal } from '../events/EventInspectorModal';
 import styles from './DashboardPage.module.css';
 
 export function DashboardPage() {
+  const navigate = useNavigate();
   const { pushToast } = useToast();
   const [stats, setStats] = useState(null);
   const [events, setEvents] = useState([]);
@@ -325,10 +328,22 @@ export function DashboardPage() {
             ) : (
               <div className={styles.vectorGrid}>
                 {categories.map(([cat, count]) => (
-                  <div key={cat} className={styles.vectorChip}>
+                  <button
+                    key={cat}
+                    type="button"
+                    className={styles.vectorChip}
+                    onClick={() =>
+                      navigateWithTransition(
+                        navigate,
+                        `/events?attack_category=${encodeURIComponent(cat)}`,
+                        { direction: 'forward' }
+                      )
+                    }
+                    title={`Filter events by ${cat.replace(/_/g, ' ')}`}
+                  >
                     <span className={styles.vectorName}>{cat.replace(/_/g, ' ')}</span>
                     <span className={styles.vectorCount}>{count}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}

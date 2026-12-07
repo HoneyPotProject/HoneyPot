@@ -35,6 +35,7 @@ _CLASS_NAME_MAP = {
     "brute_force": "BruteForceDetector",
     "endpoint_enumeration": "EndpointEnumerationDetector",
     "suspicious_request": "SuspiciousRequestDetector",
+    "port_scan": "PortScanDetector",
 }
 
 

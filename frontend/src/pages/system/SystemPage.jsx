@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Activity, Cpu, Database, Radio, RefreshCw } from 'lucide-react';
 import { apiRequest } from '../../services/api';
+import { useToast } from '../../hooks/useToast';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import {
@@ -17,8 +18,10 @@ import {
 import styles from './SystemPage.module.css';
 
 export function SystemPage() {
+  const { pushToast } = useToast();
   const [metrics, setMetrics] = useState(null);
   const [detectors, setDetectors] = useState([]);
+  const [togglingName, setTogglingName] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -48,6 +51,29 @@ export function SystemPage() {
       active = false;
     };
   }, [loadSystem]);
+
+  const handleToggleDetector = async (detector) => {
+    setTogglingName(detector.name);
+    try {
+      const updated = await apiRequest(`/api/detectors/${encodeURIComponent(detector.name)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ enabled: !detector.enabled }),
+      });
+      setDetectors((prev) => prev.map((d) => (d.name === detector.name ? updated : d)));
+      pushToast({
+        type: 'success',
+        title: `${detector.name} ${updated.enabled ? 'enabled' : 'disabled'}`,
+      });
+    } catch (err) {
+      pushToast({
+        type: 'error',
+        title: 'Detector update failed',
+        message: err.message || 'Unable to update detector state.',
+      });
+    } finally {
+      setTogglingName(null);
+    }
+  };
 
   const queuePct = metrics ? Math.round((metrics.queue_utilization || 0) * 100) : 0;
 
@@ -143,6 +169,25 @@ export function SystemPage() {
               />
             </div>
             <div className={styles.metricBox}>
+              <span className="hud-label">Decoy Port Monitor</span>
+              <StatusDot
+                status={
+                  metrics.decoy_ports_running
+                    ? 'connected'
+                    : metrics.decoy_ports_enabled
+                      ? 'reconnecting'
+                      : 'offline'
+                }
+                label={
+                  metrics.decoy_ports_running
+                    ? `Active (${(metrics.decoy_ports || []).join(', ')})`
+                    : metrics.decoy_ports_enabled
+                      ? 'Configured / Not Bound'
+                      : 'Disabled'
+                }
+              />
+            </div>
+            <div className={styles.metricBox}>
               <span className="hud-label">Database</span>
               <StatusDot
                 status={metrics.database_status === 'ok' ? 'connected' : 'critical'}
@@ -176,9 +221,10 @@ export function SystemPage() {
                 <tr>
                   <th>Detector</th>
                   <th>Category</th>
+                  <th>Mode / Rules</th>
                   <th>Status</th>
                   <th>Detections</th>
-                  <th>Version</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -186,13 +232,25 @@ export function SystemPage() {
                   <tr key={d.name}>
                     <td><strong className="mono-value">{d.name}</strong></td>
                     <td style={{ textTransform: 'capitalize' }}>{String(d.category || '').replace(/_/g, ' ')}</td>
+                    <td className="mono-value">
+                      {d.mode || 'stateless'} · {d.rule_count ?? 0}
+                    </td>
                     <td>
                       <Badge variant={d.enabled ? 'success' : 'default'}>
                         {d.enabled ? 'ENABLED' : 'DISABLED'}
                       </Badge>
                     </td>
                     <td className="mono-value">{d.detection_count ?? 0}</td>
-                    <td className="mono-value">{d.version || '1.0'}</td>
+                    <td>
+                      <Button
+                        variant={d.enabled ? 'outline' : 'primary'}
+                        size="sm"
+                        loading={togglingName === d.name}
+                        onClick={() => handleToggleDetector(d)}
+                      >
+                        {d.enabled ? 'Disable' : 'Enable'}
+                      </Button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

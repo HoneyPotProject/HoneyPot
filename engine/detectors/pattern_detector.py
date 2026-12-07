@@ -33,10 +33,14 @@ class PatternDetector(BaseDetector):
 
         return targets
 
+    def _normalize_target(self, target: str) -> str:
+        """Normalize a raw target string prior to signature matching."""
+        return normalize(target)
+
     def analyze(self, context: RequestContext) -> list[DetectionResult]:
         raw_targets = self._get_targets(context)
         # Normalize each target to defeat encoding tricks
-        normalized_targets = [normalize(t) for t in raw_targets if t]
+        normalized_targets = [self._normalize_target(t) for t in raw_targets if t]
 
         results: list[DetectionResult] = []
         seen_rules: set[str] = set()

@@ -9,7 +9,12 @@ router = APIRouter()
 
 
 async def _collect_status() -> dict:
-    from backend.main import detection_engine, engine_adapter, _honeypot_server
+    from backend.main import (
+        _connection_monitor,
+        _honeypot_server,
+        detection_engine,
+        engine_adapter,
+    )
     from backend.services.ws_manager import ws_manager
 
     db_status = "error"
@@ -23,13 +28,23 @@ async def _collect_status() -> dict:
     except Exception:
         db_status = "error"
 
-    engine_running = bool(getattr(detection_engine, "running", False))
     honeypot_running = bool(_honeypot_server and _honeypot_server.running)
+    engine_running = bool(detection_engine.detectors) and honeypot_running
+    decoy_running = bool(_connection_monitor and _connection_monitor.running)
+    decoy_ports = (
+        _connection_monitor.bound_ports
+        if decoy_running and _connection_monitor
+        else settings.decoy_ports_list
+    )
 
     return {
         "backend_status": "healthy",
-        "engine_running": engine_running and honeypot_running,
+        "engine_running": engine_running,
         "honeypot_running": honeypot_running,
+        "decoy_ports_enabled": settings.ENABLE_DECOY_PORTS,
+        "decoy_ports_running": decoy_running,
+        "decoy_ports": decoy_ports,
+        "decoy_connections": _connection_monitor.connection_count if _connection_monitor else 0,
         "database_status": db_status,
         "queue_depth": engine_adapter.queue_depth,
         "queue_capacity": engine_adapter.queue_capacity,

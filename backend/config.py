@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     EVENT_QUEUE_SIZE: int
     LOG_LEVEL: str
     ENABLE_DECOY_PORTS: bool
+    DECOY_PORTS: str = "2222,2121,3307,8081,9090"
     AUTH_RATE_LIMIT_PER_MINUTE: int
     API_RATE_LIMIT_PER_MINUTE: int
 
@@ -47,6 +48,19 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def decoy_ports_list(self) -> list[int]:
+        ports: list[int] = []
+        for raw in self.DECOY_PORTS.split(","):
+            token = raw.strip()
+            if not token:
+                continue
+            port = int(token)
+            if not (1 <= port <= 65_535):
+                raise ValueError(f"Decoy port out of range: {port}")
+            ports.append(port)
+        return ports
 
 
 settings = Settings()

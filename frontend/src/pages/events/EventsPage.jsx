@@ -44,11 +44,13 @@ const SEVERITY_OPTIONS = [
 
 const CATEGORY_OPTIONS = [
   { value: '', label: 'All Categories' },
+  { value: 'port_scan', label: 'Port Scan' },
+  { value: 'command_injection', label: 'Command Injection' },
   { value: 'sql_injection', label: 'SQL Injection' },
   { value: 'xss', label: 'XSS' },
   { value: 'path_traversal', label: 'Path Traversal' },
-  { value: 'command_injection', label: 'Command Injection' },
   { value: 'directory_enumeration', label: 'Directory Enumeration' },
+  { value: 'endpoint_enumeration', label: 'Endpoint Enumeration' },
   { value: 'brute_force', label: 'Brute Force' },
   { value: 'suspicious_request', label: 'Suspicious Request' },
 ];
@@ -80,7 +82,7 @@ export function EventsPage() {
   const [page, setPage] = useState(1);
   const [pageSize] = useState(20);
   const [severityFilter, setSeverityFilter] = useState(() => searchParams.get('severity') || '');
-  const [categoryFilter, setCategoryFilter] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState(() => searchParams.get('attack_category') || '');
   const [ipFilter, setIpFilter] = useState(() => searchParams.get('source_ip') || '');
   const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const debouncedSearch = useDebounce(search, 250);
@@ -105,6 +107,7 @@ export function EventsPage() {
   const feedGridRef = useRef(null);
 
   const urlSeverity = searchParams.get('severity') || '';
+  const urlCategory = searchParams.get('attack_category') || '';
   const urlIp = searchParams.get('source_ip') || '';
   const urlSearch = searchParams.get('search') || '';
   useEffect(() => {
@@ -113,6 +116,10 @@ export function EventsPage() {
       if (!active) return;
       if (urlSeverity) {
         setSeverityFilter(urlSeverity);
+        setPage(1);
+      }
+      if (urlCategory) {
+        setCategoryFilter(urlCategory);
         setPage(1);
       }
       if (urlIp) {
@@ -127,7 +134,7 @@ export function EventsPage() {
     return () => {
       active = false;
     };
-  }, [urlSeverity, urlIp, urlSearch]);
+  }, [urlSeverity, urlCategory, urlIp, urlSearch]);
 
   const buildFilterParams = useCallback(
     (includePagination = true, searchOverride = null) => {
@@ -703,7 +710,14 @@ export function EventsPage() {
             aria-label="Filter by attack category"
             value={categoryFilter}
             onChange={(e) => {
-              setCategoryFilter(e.target.value);
+              const val = e.target.value;
+              setCategoryFilter(val);
+              if (urlCategory) {
+                const next = new URLSearchParams(searchParams);
+                if (val) next.set('attack_category', val);
+                else next.delete('attack_category');
+                setSearchParams(next);
+              }
               setPage(1);
             }}
           >

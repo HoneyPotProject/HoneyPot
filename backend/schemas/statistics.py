@@ -19,11 +19,19 @@ class DetectorOut(BaseModel):
     enabled: bool = True
     detection_count: int = 0
     version: str = "1.0"
+    mode: str = "stateless"
+    rule_count: int = 0
+    details: dict = Field(default_factory=dict)
 
 
 class SystemStatusOut(BaseModel):
     backend_status: str
     engine_running: bool
+    honeypot_running: bool = False
+    decoy_ports_enabled: bool = False
+    decoy_ports_running: bool = False
+    decoy_ports: list[int] = Field(default_factory=list)
+    decoy_connections: int = 0
     database_status: str
     queue_depth: int
     queue_capacity: int

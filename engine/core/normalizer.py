@@ -9,9 +9,17 @@ MAX_INPUT_LENGTH = 8192
 
 # Compiled once at import time, reused on every call.
 _WHITESPACE = re.compile(r"\s+")
+_HORIZONTAL_WHITESPACE = re.compile(r"[ \t\f\v]+")
+_NEWLINES = re.compile(r"(?:\r\n|\r|\n)+")
 
 
-def normalize(value: str, *, max_rounds: int = 3, plus_as_space: bool = False) -> str:
+def normalize(
+    value: str,
+    *,
+    max_rounds: int = 3,
+    plus_as_space: bool = False,
+    preserve_newlines: bool = False,
+) -> str:
     """Decode, clean and lowercase untrusted text.
 
     Steps:
@@ -19,7 +27,7 @@ def normalize(value: str, *, max_rounds: int = 3, plus_as_space: bool = False) -
       2. Bounded repeated URL-decoding (at most max_rounds rounds).
       3. Remove null bytes.
       4. Unicode NFKC normalization (look-alikes -> standard form).
-      5. Collapse runs of whitespace into one space.
+      5. Collapse runs of whitespace into one space (preserving '\\n' when requested).
       6. Lowercase.
 
     Never resolves "..": the path-traversal detector needs to see it.
@@ -46,7 +54,11 @@ def normalize(value: str, *, max_rounds: int = 3, plus_as_space: bool = False) -
     result = unicodedata.normalize("NFKC", result)
 
     # Step 5: collapse whitespace.
-    result = _WHITESPACE.sub(" ", result)
+    if preserve_newlines:
+        result = _NEWLINES.sub("\n", result)
+        result = _HORIZONTAL_WHITESPACE.sub(" ", result)
+    else:
+        result = _WHITESPACE.sub(" ", result)
 
     # Step 6: lowercase.
     return result.lower()

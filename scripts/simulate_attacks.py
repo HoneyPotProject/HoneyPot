@@ -123,10 +123,24 @@ def scenario_suspicious() -> list[bytes]:
     ]
 
 
+def scenario_command_injection() -> list[bytes]:
+    """Covers semicolon, pipe, newline, subshell, IFS bypass, Windows, and Shellshock."""
+    return [
+        build_request("GET", "/run?cmd=%3Bid%3Bcat+/etc/passwd"),
+        build_request("GET", "/ping?host=127.0.0.1%7Cwhoami"),
+        build_request("GET", "/ping?host=127.0.0.1%0aid"),
+        build_request("GET", "/run?cmd=$(uname+-a)"),
+        build_request("GET", "/run?cmd=cat${IFS}/etc/passwd"),
+        build_request("GET", "/run?cmd=%26+cmd.exe+/c+whoami"),
+        build_request("GET", "/cgi-bin/status", headers={"User-Agent": "() { :; }; /bin/bash -c id"}),
+    ]
+
+
 SCENARIOS: dict[str, Callable[[], list[bytes]]] = {
     "normal": scenario_normal,
     "directory": scenario_directory_scan,
     "injection": scenario_injection,
+    "command_injection": scenario_command_injection,
     "login": scenario_login_burst,
     "enumeration": scenario_enumeration,
     "suspicious": scenario_suspicious,
@@ -211,7 +225,7 @@ def main() -> int:
     except ConnectionRefusedError:
         print(
             f"\nConnection refused on {args.host}:{args.port}. "
-            "Start the honeypot engine first (scripts/run_honeypot.py).",
+            "Start the honeypot engine first (scripts/run_all.py).",
             file=sys.stderr,
         )
         return 1
